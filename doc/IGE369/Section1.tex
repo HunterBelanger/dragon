@@ -71,13 +71,13 @@ The input data always ends with a call to the {\tt END:} module.
 \end{center} 
 \end{figure}
 
-\subsection{The {\tt GEO:} module}
+\subsection{The {\tt GEOD:} module}
 
-The {\tt GEO:} module is used to create or modify a geometry. The geometry definition module in TRIVAC permits all the characteristics (coordinates, material mixture type indices and boundary conditions) of a simple or complex geometry to be specified. The method used to specify the geometry is independent of the discretization module to be used subsequently. Each geometry is represented by a name ({\tt character*12}) and is saved in a {\sc lcm} object or an {\sc xsm} file under its given name. It is always possible to modify a given existing geometry or copy it into a neighbouring {\sc lcm} object under a new name. The calling specifications are:
+The {\tt GEOD:} module is used to create or modify a geometry. The geometry definition module in TRIVAC permits all the characteristics (coordinates, material mixture type indices and boundary conditions) of a simple or complex geometry to be specified. The method used to specify the geometry is independent of the discretization module to be used subsequently. Each geometry is represented by a name ({\tt character*12}) and is saved in a {\sc lcm} object or an {\sc xsm} file under its given name. It is always possible to modify a given existing geometry or copy it into a neighbouring {\sc lcm} object under a new name. The calling specifications are:
 
-\begin{DataStructure}{Structure \dstr{GEO:}}
-$\{$ \dusa{GEOM1} \moc{:=} \moc{GEO: ::} \dstr{geo\_data1} $|$ \\
-\dusa{GEOM1} \moc{:=} \moc{GEO:} $\{$ \dusa{GEOM1} $|$ \dusa{GEOM2} $\}$ \moc{::} \dstr{geo\_data2} $\}$
+\begin{DataStructure}{Structure \dstr{GEOD:}}
+$\{$ \dusa{GEOM1} \moc{:=} \moc{GEOD: ::} \dstr{geo\_data1} $|$ \\
+\dusa{GEOM1} \moc{:=} \moc{GEOD:} $\{$ \dusa{GEOM1} $|$ \dusa{GEOM2} $\}$ \moc{::} \dstr{geo\_data2} $\}$
 \end{DataStructure}
 
 \noindent
@@ -97,7 +97,7 @@ $\{$ \dusa{GEOM1} \moc{:=} \moc{GEO: ::} \dstr{geo\_data1} $|$ \\
 
 \vskip 0.2cm
 
-\subsubsection{Data input for module {\tt GEO:}}\label{sect:geo_data1}
+\subsubsection{Data input for module {\tt GEOD:}}\label{sect:geo_data1}
 
 Structures \dstr{geo\_data1} and \dstr{geo\_data2} serve to define the
 principle components of a geometry (dimensions, materials, boundary
@@ -158,7 +158,7 @@ mesh-splitting).
 
 \item[\moc{EDIT}] keyword used to set \dusa{iprint}.
 
-\item[\dusa{iprint}] index used to control the printing in module {\tt GEO:}. =0 for no print; =1 for minimum printing (default value); =2 for printing the geometry state vector.
+\item[\dusa{iprint}] index used to control the printing in module {\tt GEOD:}. =0 for no print; =1 for minimum printing (default value); =2 for printing the geometry state vector.
 
 \item[\dstr{descBC}] structure allowing the boundary conditions surrounding the geometry to be treated.
 
@@ -517,7 +517,7 @@ We will now give a few examples which will permit users to better understand the
 \item Slab geometry (see Fig. \fig(plaque)):
 
 \begin{verbatim}
-GEOMETRY1 := GEO: :: CAR1D 6
+GEOMETRY1 := GEOD: :: CAR1D 6
  X- VOID X+ ALBE 1.2
  MESHX 0.0 0.1 0.3 0.5 0.6 0.8 1.0
  SPLITX 2 2 2 1 2 1
@@ -537,7 +537,7 @@ GEOMETRY1 := GEO: :: CAR1D 6
 \item Two-dimensional hexagonal geometry (see Fig. \fig(hexcel)):
 
 \begin{verbatim}
-GEOMETRY4 := GEO: :: HEX 12
+GEOMETRY4 := GEOD: :: HEX 12
  HBC S30 ALBE 1.6
  SIDE 1.3
  MIX 1 1 1 2 2 2 3 3 3 4 5 6
@@ -916,7 +916,7 @@ title may contain up to 72 characters. The default when \moc{TITL} is not specif
 
 \item[\dusa{maxpts}] maximum dimensions of the problem to be considered.  The
 default value is set to the number of regions previously computed by the {\tt
-GEO:} module but this value is insufficient if symmetries or mesh-splitting
+GEOD:} module but this value is insufficient if symmetries or mesh-splitting
 are specified.
 
 \item[\moc{PRIM}] keyword to set a primal finite element (classical)
@@ -1062,7 +1062,7 @@ title may contain up to 72 characters. The default when \moc{TITL} is not specif
 
 \item[\dusa{maxpts}] maximum dimensions of the problem to be considered.  The
 default value is set to the number of regions previously computed by the {\tt
-GEO:} module but this value is insufficient if symmetries or mesh-splitting
+GEOD:} module but this value is insufficient if symmetries or mesh-splitting
 are specified.
 
 \item[\moc{PRIM}] keyword to set a discretization based on the variational collocation method.
@@ -1585,13 +1585,15 @@ equal to the dominance ratio of the iterative matrix.
 The {\tt OUT:} module is used to compute the reaction rates and to store them in an extended {\sc macrolib} (type {\tt L\_MACROLIB}) corresponding to a solution (type {\tt L\_FLUX}) of the matrix system. The calling specifications are:
 
 \begin{DataStructure}{Structure \dstr{OUT:}}
-\dusa{MACRO2} \moc{:=} \moc{OUT:} $[$ \dusa{MACRO2} $]~\{$ \dusa{FLUX} $|$  \dusa{IFLU} $\}$ \dusa{TRACK} \dusa{MACRO} \dusa{GEOM} \moc{::} \dstr{out\_data}
+\dusa{MACRO2} \moc{:=} \moc{OUT:} $[$ \dusa{MACRO2} $]~\{$ \dusa{FLUX} $|$  \dusa{IFLU} $\}$ \dusa{TRACK} \dusa{MACRO}
+\dusa{GEOM} $[$ \dusa{MATEX} $]$ \\
+\hskip 0.5cm \moc{::} \dstr{out\_data}
 \end{DataStructure}
 
 \noindent where
 \begin{ListeDeDescription}{mmmmmm}
 
-\item[\dusa{MACRO2}] {\tt character*12} name of the {\sc lcm} object (type {\tt L\_MACROLIB}) containing the extended {\sc macrolib}.
+\item[\dusa{MACRO2}] {\tt character*12} name of the optional {\sc lcm} object (type {\tt L\_MACROLIB}) containing the extended {\sc macrolib}.
 
 \item[\dusa{FLUX}] {\tt character*12} name of the {\sc lcm} object (type {\tt L\_FLUX}) containing a solution.
 
@@ -1604,6 +1606,8 @@ is set in data structure \dstr{out\_data}.
 \item[\dusa{MACRO}] {\tt character*12} name of the {\sc lcm} object (type {\tt L\_MACROLIB}) containing the reference {\sc macrolib}.
 
 \item[\dusa{GEOM}] {\tt character*12} name of the {\sc lcm} object (type {\tt L\_GEOM}) containing the reference {\sc geometry}.
+
+\item[\dusa{MATEX}] {\tt character*12} name of the optional {\sc lcm} object (type {\tt L\_MATEX}) created by DONJON.
 
 \item[\dstr{out\_data}] structure containing the data to module {\tt OUT:}\label{sect:out_data}.
 
@@ -1619,12 +1623,12 @@ $[$ \moc{MODE} \dusa{imode} $]$ \\
 $[~\{$ \moc{DIRE} $|$ \moc{PROD} $\}~]$ \\
 $[~\{$ \moc{POWR} \dusa{power} $|$ \moc{FISS} \dusa{number} $|$ \moc{SOUR} \dusa{snumb} $\}~]$ \\
 $[$ \moc{COND} $[~\{$ \moc{NONE} $|$ (\dusa{icond}(i), i=1,ngcond) $\}~]~]$ \\
-$[$ \moc{INTG} $\{$ \moc{NONE} $|$ \moc{IN} $|$ \moc{MIX} $|$ (\dusa{ihom}(i), i=1,nreg) $|$ \\
+$[$ \moc{INTG} $\{$ \moc{NONE} $|$ \moc{COMP} $|$ \moc{MATX} $|$ \moc{IN} $|$ \moc{MIX} $|$ (\dusa{ihom}(i), i=1,nreg) $|$ \\
 \hskip 0.5cm \moc{VAL} \dusa{nhom} $[[$ \moc{RECT} \dusa{xm} \dusa{xp} \dusa{ym} \dusa{yp} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]~[[$ \moc{TRIA} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]$ \\
 \hskip 0.5cm $[[$ \moc{QUAD} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} \dusa{x4} \dusa{y4} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]~[$ \moc{REMIX} (\dusa{imix2}(ii),ii=1,nhom) $]~\}~]$ \\
 ;
 \end{DataStructure}
-
+\goodbreak
 \noindent where
 \begin{ListeDeDescription}{mmmmmm}
 
@@ -1664,6 +1668,10 @@ and \dusa{icond} is not set, all energy groups are condensed together.
 
 \item[\moc{NONE}] keyword to specify that no group condensation of the flux is
 to be performed, so that \dusa{ngcond}$=$\dusa{ngroup} (default option).
+
+\item[\moc{COMP}] keyword used to specify that a complete homogenization is to take place. 
+
+\item[\moc{MATX}] keyword for computing the reaction rates on the geometry mesh before the {\tt USPLIT:} was called in DONJON. In this case, the RHS object \dusa{MATEX} must be provided.
 
 \item[\moc{INTG}] keyword used to compute the reaction rates.
 
@@ -2298,7 +2306,7 @@ title may contain up to 72 characters. The default when \moc{TITL} is not specif
 
 \item[\dusa{maxpts}] maximum dimensions of the problem to be considered.  The
 default value is set to the number of regions previously computed by the {\tt
-GEO:} module but this value is insufficient if symmetries or mesh-splitting
+GEOD:} module but this value is insufficient if symmetries or mesh-splitting
 are specified.
 
 \item[\moc{HYPE}] keyword used to specify the type of nodal expansion base functions used to represent the transverse integrated flux.
