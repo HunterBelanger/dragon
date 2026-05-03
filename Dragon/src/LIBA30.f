@@ -400,7 +400,7 @@
               ENDIF
   550         DEALLOCATE(XS)
             ENDDO
-            IF(IMPX.GT.1) CALL LCMLIB(KPLIB)
+            IF(IMPX.GT.2) CALL LCMLIB(KPLIB)
           ENDIF
         ENDDO
         DO JMX=IMX,NBISO

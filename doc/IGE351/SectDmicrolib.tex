@@ -472,10 +472,13 @@ The following records and sub-directories will be found on the first level of a
 \RealEnr
   {FISSIONYIELD}{$N_{\mathrm{ndp}} \times N_{\mathrm{dfi}}\times N_{\mathrm{dfp}}$}{1}
   {$Y_{k,{i\to j}}$ is the fission yield for each direct fissile isotope $i$ to each fission fragment $j$ in fission yield
-  macrogroup $k$.}
+  set $k$.}
 \OptRealEnr
-  {ENERGY-YIELD}{$N_{\mathrm{ndp}+1}$}{$N_\mathrm{ndp}\ge 2$}{eV}
-  {$E_{k}^{\rm fiss}$ are the energy limits of fission yield macrogroups.}
+  {ENERGY-YIELD}{$N_{\mathrm{ndp}}+1$}{$N_\mathrm{ndp}\ge 2$}{eV}
+  {$E_{k}^{\rm fiss}$ are the incident neutron energy limits of each fission yield set. This record is present if {\tt FISSIONYIELD} is defined over macrogroups.}
+\OptRealEnr
+  {PENERG-YIELD}{$N_{\mathrm{ndp}}$}{$N_\mathrm{ndp}\ge 2$}{eV}
+  {$E_{k}^{\rm fiss}$ are the incident neutron energies of each fission yield set. This record is present if {\tt FISSIONYIELD} is defined at pointwise energies.}
 \end{DescriptionEnregistrement}
 
 In all cases, the first component $R_{1,:}^{\rm d}$ contains the decay energy of the isotopes present in the burnup chain. The remaining components $r>1$ of the {\tt DEPLETE-ENER} record have different meaning, depending of the object containing the record:
