@@ -18,4 +18,5 @@ fi
 ls -l
 mv *.eps $1/"$MACH"
 mv *.m $1/"$MACH"
+mv *.dat $1/"$MACH"
 echo "glow_colorset.save completed"
