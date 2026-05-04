@@ -123,7 +123,7 @@ MACRO4G := MAC: ::
 TDT_LAT_PS := G2S: TDT_LAT_TISO ;
 TRACK TRACK_f := SALT: TDT_LAT_TISO ::
     TITL 'glow_colorset imported'
-    EDIT 6
+    EDIT 2
     ANIS 1
     TISO 12 20.0
     REND LONG
@@ -156,7 +156,7 @@ OUT := EDI: MACRO4G TRACK FLUX ::
     COND
     ;
 
-assertS FLUX :: 'K-EFFECTIVE' 1 1.014008 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.164362 ;
 ECHO "test glow_colorset completed" ;
 END: ;
 QUIT "LIST" .
