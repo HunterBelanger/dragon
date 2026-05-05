@@ -6,8 +6,8 @@
 *  Define STRUCTURES and MODULES used
 *-----------------------------------------------------
 SEQ_ASCII TDT_LAT_TISO :: FILE './test_hex_assembly_sixth.dat' ;
-SEQ_ASCII TDT_LAT_PS :: FILE './sa60_tiso.eps' ;
-SEQ_ASCII TDT_LAT_M :: FILE './sa60_tiso.m' ;
+SEQ_ASCII TDT_LAT_PS :: FILE './sa60_tspc.eps' ;
+SEQ_ASCII TDT_LAT_M :: FILE './sa60_tspc.m' ;
 MODULE
     G2S: MAC: SALT: MCCGT: ASM: FLU: EDI: TLM: DELETE: END: ;
 LINKED_LIST
