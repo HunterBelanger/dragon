@@ -70,6 +70,7 @@ tests :
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q pincell_sap.x2m
 ifeq ($(salome),1)
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_sa60.x2m
+	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_ra60_ic.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_colorset.x2m
 endif
 ifeq ($(apolib),1)
