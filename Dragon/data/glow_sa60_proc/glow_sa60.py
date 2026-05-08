@@ -1,7 +1,7 @@
 """
 Hexagonal assembly made of a central pin fuel cell sorrounded by 6 rings of
 pin fuel cells. Symmetry is exploited by considering a one-sixth of the
-complete hexagonal layout.
+complete hexagonal layout. Specular boundary conditions.
 """
 import os
 import sys
