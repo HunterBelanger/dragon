@@ -46,6 +46,7 @@ tests :
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q tmatxs2.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q trowland_shem295_jeff3.1.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q uo2_kec1_ecco1962_light.x2m
+	./rdragon -c $(fcompilerSuite) -p $(nomp) -q fa1_2level_370.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q lumpSS.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q ASSBLY_CASEA_1level_multicompo.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q OSC_CASEA_1level_rse.x2m
@@ -71,6 +72,7 @@ tests :
 ifeq ($(salome),1)
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_sa60.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_ra60_ic.x2m
+	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_r120.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_colorset.x2m
 endif
 ifeq ($(apolib),1)

@@ -51,7 +51,7 @@ PWR := GEO: :: CAR2D 4 4
   ;
 Fil_SAL Fil_SAL.ps := G2S: PWR ;
 T_EXC TF_EXC := SALT: Fil_SAL ::
-     EDIT 3
+     EDIT 1
      TISO 2 10.0
      LONG
 ;

@@ -1,12 +1,12 @@
 *-----------------------------------------------------
 *  Name          : glow_ra60_ic.x2m
 *  Author        : Davide Manzione
-*  MODEL TO TEST GLOW ASSEMBLY GEOMETRIES WITH GLOW
+*  MODEL TO TEST RA60 ASSEMBLY GEOMETRIES WITH GLOW
 *  Surfacic multicell approximation
 *-----------------------------------------------------
 *  Define STRUCTURES and MODULES used
 *-----------------------------------------------------
-SEQ_ASCII TDT_LAT_TISO :: FILE './fa2_macro.dat' ;
+SEQ_ASCII TDT_LAT_TISO :: FILE './fa_ra60_macro.dat' ;
 SEQ_ASCII TDT_LAT_PS :: FILE './ra60_ic.eps' ;
 SEQ_ASCII TDT_LAT_M :: FILE './ra60_ic.m' ;
 MODULE
@@ -113,7 +113,7 @@ OUT := EDI: MACRO4G TRACK FLUX ::
     COND
     ;
 
-assertS FLUX :: 'K-EFFECTIVE' 1 1.067493 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.070053 ;
 ECHO "test glow_ra60_ic completed" ;
 END: ;
 QUIT "LIST" .

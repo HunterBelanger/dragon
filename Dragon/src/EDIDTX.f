@@ -63,7 +63,7 @@
 *         and B2(4) is homogeneous.
 * IGOVE   Golfier-Vergain flag (=0/1: don't/use Golfier-Vergain equ'n).
 * CUREIN  infinite multiplication factor.
-* NTAUXT  number of reaction rate edits (=15+2*NDEL).
+* NTAUXT  number of reaction rate edits (=12+NW+2*NDEL).
 * TIMEF   time stamp in day/burnup/irradiation.
 * NMLEAK  number of leakage zones.
 *

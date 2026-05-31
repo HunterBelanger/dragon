@@ -178,7 +178,7 @@ print(f"--- Geometry generated in {time.time() - start_time} seconds ---")
 
 # Perform the geometry analysis and export the TDT file of the surface
 # geometry. Assume RA60 symmetry.
-export_layout_to_tdt(fa_2,"fa2_macro",tdt_setup=TdtSetup(
+export_layout_to_tdt(fa_2,"fa_ra60_macro",tdt_setup=TdtSetup(
     # geom_type=GeometryType.SECTORIZED, 
     type_geo=LayoutGeometryType.ROTATION,
     symmetry_type=SymmetryType.SIXTH, 
