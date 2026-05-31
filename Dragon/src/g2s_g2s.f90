@@ -151,6 +151,8 @@ subroutine G2S(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
      drawMix=2
   else if (text12 == 'DRAWELEM') then
      drawMix=3
+  else if (text12 == 'DRAWMACRO') then
+     drawMix=4
   else if (text12 == 'ZOOMX') then
     call REDGET(indic,nitma,zoomx(1),text12,dflott)
     if (indic /= 2) call XABORT('G2S: real data expected(1).')
@@ -228,7 +230,7 @@ subroutine G2S(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
      if (alloc_ok /= 0) call XABORT("G2S: g2s_g2s(1) => allocation pb(2)")
      call generateTrack(sizeP,sizeSA,nbNode,lgMaxGig,gig,merg)
      nbFlux=maxval(merg(:nbNode))
-     nbMacro=maxval(imacro(:nbFlux))
+     nbMacro=maxval(imacro(:nbNode))
   else
      if (JENTRY(NENTRY) == 0) call XABORT('G2S: a RHS ascii file is expected')
      !initialisation de TabSegArc
@@ -241,13 +243,11 @@ subroutine G2S(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
      call initializebCData()  
      allocate(merg(nbNode),imacro(nbNode),stat=alloc_ok)
      if (alloc_ok /= 0) call XABORT("G2S: g2s_g2s(2) => allocation pb")
-     call generateTabSegArc(ipSal,sizeSA,nbNode,nbCLP,nbFlux,merg,impx)
-     imacro(:nbFlux) = 1
-     nbMacro=1
+     call generateTabSegArc(ipSal,sizeSA,nbNode,nbCLP,nbFlux,nbMacro,merg,imacro,impx)
   endif
 
   !impression des segArc charges
-  if (ipPs /= -1) call drawSegArc(ipPs,sizeSA,drawMix,zoomx,zoomy)
+  if (ipPs /= -1) call drawSegArc(ipPs,sizeSA,drawMix,imacro,zoomx,zoomy)
 
   if (c_associated(ipGeo_1)) then
      !creation du fichier de commande SAL

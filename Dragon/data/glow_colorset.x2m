@@ -120,7 +120,7 @@ MACRO4G := MAC: ::
 *-----------------------------------------------------
 *  TISO Tracking of the imported geometry
 *-----------------------------------------------------
-TDT_LAT_PS := G2S: TDT_LAT_TISO ;
+TDT_LAT_PS := G2S: TDT_LAT_TISO :: EDIT 0 ;
 TRACK TRACK_f := SALT: TDT_LAT_TISO ::
     TITL 'glow_colorset imported'
     EDIT 2
