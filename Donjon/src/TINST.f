@@ -249,11 +249,17 @@
            LNOTHING=.FALSE.
            CALL REDGET(ITYP,NITMA,FLOT,TEXT,DFLOT)
            IF(ITYP.NE.3)
-     +      CALL XABORT('@TINST: CHARACTER DATA EXPECTED(4).')
+     +       CALL XABORT('@TINST: CHARACTER DATA EXPECTED(3).')
+           IF(TEXT.EQ.'MICRO') THEN
+             LMIC=.TRUE.
+             CALL REDGET(ITYP,NITMA,FLOT,TEXT,DFLOT)
+           IF(ITYP.NE.3)
+     +       CALL XABORT('@TINST: CHARACTER DATA EXPECTED(4).')
+           ENDIF
            IF(TEXT.EQ.'CHAN') THEN
              CALL REDGET(ITYP,NITMA,FLOT,NAMCHA,DFLOT)
              IF(ITYP.NE.3)
-     +        CALL XABORT('@TINST: CHARACTER DATA EXPECTED(5).')
+     +         CALL XABORT('@TINST: CHARACTER DATA EXPECTED(5).')
              CALL REDGET(ITYP,NITMA,FLOT,TEXT,DFLOT)
              IF(ITYP.NE.1)
      +         CALL XABORT('@TINST: INTEGER DATA EXPECTED(3).')
@@ -278,9 +284,7 @@
      +             CALL XABORT('@TINST: INTEGER DATA EXPECTED(5).')
                 IF (NITMA.GT.NF)
      +             CALL XABORT('@TINST: WRONG NUMBER OF FUEL TYPE. ')
-                DO 12 I=1,NSS
-                 IDX(I) = NITMA
- 12             CONTINUE
+                IDX(:NSS) = NITMA
              ELSE
                CALL XABORT('@TINST: INVALID KEYWORD '//TEXT)
              ENDIF
@@ -372,9 +376,7 @@
       ALLOCATE(NSSV(NCH))
       CALL LCMLEN(IPMAP,'REF-SCHEME',ILONG,ITYP)
       IF(ILONG.EQ.0) THEN
-         DO 25 I=1,NCH
-            NSSV(I) = 0
-   25    CONTINUE
+         NSSV(:NCH) = 0
       ELSEIF(ILONG.NE.NCH) THEN
          CALL XABORT('@TINST: REF-SCHEME HAS NOT THE CORRECT LENGHT')
       ELSE
