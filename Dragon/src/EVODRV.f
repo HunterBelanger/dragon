@@ -385,7 +385,7 @@
          KPLIB=IPISO(ISOT) ! set ISOT-th isotope
          IF(.NOT.C_ASSOCIATED(KPLIB)) THEN
            WRITE(HSMG,'(17HEVODRV: ISOTOPE '',3A4,16H'' IS NOT AVAILAB,
-     >     22HLE IN THE MICROLIB(1).)') (ISONAM(I0,ISOT),I0=1,3)
+     >     22HLE IN THE MICROLIB(1).)') ISONAM(:3,ISOT)
            CALL XABORT(HSMG)
          ENDIF
          CALL LCMLEN(KPLIB,'PIFI',NDFI,ITYLCM)
@@ -404,13 +404,18 @@
                WRITE(IUNOUT,510) 'FISSION PRODUCT',IS,(KPF(I,IBM),
      1         I=1,NDFP)
                WRITE(HSMG,'(39HEVODRV: UNABLE TO FIND FP INDEX FOR ISO,
-     1         5HTOPE ,3A4,5H (1).)')(ISONAM(I0,ISOT),I0=1,3)
+     1         5HTOPE ,3A4,1H.)') ISONAM(:3,ISOT)
                CALL XABORT(HSMG)
             ENDIF
             DO 55 I=1,NDFI
-               IF(IPIFI(I).EQ.0) GO TO 55
+               JSOT=IPIFI(I)
+               IF(JSOT.EQ.0) GO TO 55
                DO JST=1,NVAR
-                  IF(ABS(JM(IBM,JST)).EQ.IPIFI(I)) THEN
+                  KSOT=ABS(JM(IBM,JST))
+                  IF(KSOT.EQ.0) CYCLE
+                  IF((ISONAM(1,KSOT).EQ.ISONAM(1,JSOT)).AND.
+     1               (ISONAM(2,KSOT).EQ.ISONAM(2,JSOT)).AND.
+     2               (ISONAM(3,KSOT).EQ.ISONAM(3,JSOT))) THEN
                      IFISS=0
                      DO J=1,NFISS
                         IF(KFISS(J,IBM).EQ.JST) THEN
@@ -428,8 +433,8 @@
                      GO TO 55
                   ENDIF
                ENDDO
-               WRITE(HSMG,'(39HEVODRV: UNABLE TO FIND FP INDEX FOR ISO,
-     1         5HTOPE ,3A4,5H (2).)')(ISONAM(I0,ISOT),I0=1,3)
+               WRITE(HSMG,'(39HEVODRV: UNABLE TO FIND FP INDEX FOR FIS,
+     1         13HSILE ISOTOPE ,3A4,1H.)') ISONAM(:3,JSOT)
                CALL XABORT(HSMG)
    55       CONTINUE
             DEALLOCATE(PYIELD,IPIFI)
