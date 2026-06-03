@@ -64,7 +64,7 @@ If you want all data (note the disk space ~10GB) follow these steps:
 mkdir dragon
 cd dragon
 git clone https://git.oecd-nea.org/dragon/5.1
-git clone https://git.oecd-nea.org/dragon/libraries
+git lfs clone https://git.oecd-nea.org/dragon/libraries
 ```
 
 For those with limited disk space, you will need to specify which data files you want.
