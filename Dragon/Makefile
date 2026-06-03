@@ -74,6 +74,7 @@ ifeq ($(salome),1)
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_ra60_ic.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_r120.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_colorset.x2m
+	./rdragon -c $(fcompilerSuite) -p $(nomp) -q glow_bwr.x2m
 endif
 ifeq ($(apolib),1)
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q tapollo1.x2m
