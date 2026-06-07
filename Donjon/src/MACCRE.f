@@ -77,7 +77,7 @@
           DATA2(:NMXNEW)=0.0
           CALL LCMGET(KPOLD,NAME,DATA)
           IF(LMAP)THEN
-*         RECOVER EXISTING DATA
+*           RECOVER EXISTING DATA
             CALL LCMLEN(KPNEW,NAME,LENGT2,ITYP2)
             IF(LENGT2.NE.0)CALL LCMGET(KPNEW,NAME,DATA2)
           ENDIF
@@ -86,11 +86,11 @@
           IF(MIX(IBM).EQ.0)GOTO 20
           ITOT=ITOT+1
           IF(LMAP)THEN
-*         ONLY FUEL DATA WILL BE COPIED
+*           ONLY FUEL DATA WILL BE COPIED
             IF(MIX(IBM).GT.0)GOTO 20
             J=-MIX(IBM)
           ELSE
-*         FUEL DATA WILL NOT BE COPIED
+*           FUEL DATA WILL NOT BE COPIED
             IF(MIX(IBM).LT.0)GOTO 20
             J=MIX(IBM)
           ENDIF
