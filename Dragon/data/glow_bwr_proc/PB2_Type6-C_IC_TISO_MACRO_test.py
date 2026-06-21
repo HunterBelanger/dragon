@@ -31,6 +31,7 @@ SYM_TO_LAYOUT_AND_BOUNDARY = {
                         "TSPC": {"layout": LayoutGeometryType.RECTANGLE_EIGHT, "boundary": BoundaryType.AXIAL_SYMMETRY}},
 }
 
+
 tdt_output_path = ".." # modify according to where you wish to save output tdt files
 # check of output path exists and create if not
 cwd = os.getcwd()
@@ -38,6 +39,7 @@ if not os.path.isabs(tdt_output_path):
     tdt_output_path = os.path.join(cwd, tdt_output_path)
 if not os.path.exists(tdt_output_path):
     os.makedirs(tdt_output_path)
+
 
 apply_diagonal_symmetry = True
 ### Geometric specifications : 
@@ -66,6 +68,17 @@ lattice_description = [
 
 n_rows = 8
 n_cols = 8
+
+macro_groupings_2x2 = [
+    ["MACRO01", "MACRO02", "MACRO02", "MACRO03", "MACRO03", "MACRO04", "MACRO04", "MACRO05"],
+    ["MACRO06", "MACRO07", "MACRO07", "MACRO08", "MACRO08", "MACRO09", "MACRO09", "MACRO10"],
+    ["MACRO06", "MACRO07", "MACRO07", "MACRO08", "MACRO08", "MACRO09", "MACRO09", "MACRO10"],
+    ["MACRO11", "MACRO12", "MACRO12", "MACRO13", "MACRO13", "MACRO14", "MACRO14", "MACRO15"],
+    ["MACRO11", "MACRO12", "MACRO12", "MACRO13", "MACRO13", "MACRO14", "MACRO14", "MACRO15"],
+    ["MACRO16", "MACRO17", "MACRO17", "MACRO18", "MACRO18", "MACRO19", "MACRO19", "MACRO20"],
+    ["MACRO16", "MACRO17", "MACRO17", "MACRO18", "MACRO18", "MACRO19", "MACRO19", "MACRO20"],
+    ["MACRO21", "MACRO22", "MACRO22", "MACRO23", "MACRO23", "MACRO24", "MACRO24", "MACRO25"],
+    ]
 
 # Assembly scale : 
 assembly_pitch = 15.24
@@ -121,6 +134,7 @@ tube_spacing = inner_wing_length / float(number_tubes_per_wing)
 extra_moderator_gap = (tube_spacing - 2.0*absorber_tube_outer_radius) / 2.0
 first_tube_offset = central_structure_half_span + absorber_tube_outer_radius + extra_moderator_gap
 
+
 def computeVolumeBasedRadii(fuel_radius, gap_radius, clad_radius, fuel_volume_fractions):
     """
     Helper to define fuel region radii for fuel pins
@@ -150,6 +164,7 @@ def computeVolumeBasedRadii(fuel_radius, gap_radius, clad_radius, fuel_volume_fr
         ## print warning as this would be (fuel zones + gap zone) without clad. 
         print("Warning : gap radius is larger than fuel radius but no clad radius provided, this would lead to a pin with fuel zones and outer gap zone but no clad. Please check the input radii.")
     return pin_radii
+
 
 def is_degenerate(geometry):
     """
@@ -181,6 +196,7 @@ def is_degenerate(geometry):
             return True
 
     return False
+
 
 def generate_macro_subregions(macro_rect, macro_name, coolant_rect, channel_box_rect):
     """
@@ -255,6 +271,7 @@ def generate_macro_subregions(macro_rect, macro_name, coolant_rect, channel_box_
         print(f"  Warning: Failed to compute MODERATOR subregion for {macro_name}: {e}")
 
     return result
+
 
 def generate_corner_channel_box_regions(x0, y0, x1, y1, ap, n_rows, n_cols, coolant_rect, channel_box_rect, center):
     """
@@ -331,7 +348,8 @@ def generate_corner_channel_box_regions(x0, y0, x1, y1, ap, n_rows, n_cols, cool
             corner_cb_geom = wrap_shape(corner_cb_geom)
 
             if corner_cb_geom is not None and not is_degenerate(corner_cb_geom):
-                macro_name = f"MACRO{macro_row}{macro_col}"
+                macro_name = macro_groupings_2x2[macro_row][macro_col]
+                
                 result[corner_id] = {
                     'geometry': corner_cb_geom,
                     'macro': macro_name
@@ -339,18 +357,19 @@ def generate_corner_channel_box_regions(x0, y0, x1, y1, ap, n_rows, n_cols, cool
             else:
                 result[corner_id] = {
                     'geometry': None,
-                    'macro': f"MACRO{macro_row}{macro_col}"
+                    'macro': macro_name
                 }
 
         except Exception as e:
             print(f"  Warning: Failed to compute channel box region for corner {corner_id}: {e}")
-            macro_name = f"MACRO{macro_row}{macro_col}"
+            macro_name = macro_groupings_2x2[macro_row][macro_col]
             result[corner_id] = {
                 'geometry': None,
                 'macro': macro_name
             }
 
     return result
+
 
 def _corner_transform(corner, x, y, ap):
     """
@@ -386,6 +405,7 @@ def _corner_transform(corner, x, y, ap):
         return (ap - x, ap - y)
     else:
         raise ValueError(f"Unknown corner '{corner}'.")
+
 
 def _remap_rounded_corner_indices(corner_indices, cross_corner):
     """
@@ -423,6 +443,7 @@ def _remap_rounded_corner_indices(corner_indices, cross_corner):
         result = [(_mirror_y[idx], r) for idx, r in result]
     return result
 
+
 def build_control_cross_elements(ap, assembly_center=(None, None, None)):
     """
     Build the elements describing the control cross
@@ -435,6 +456,7 @@ def build_control_cross_elements(ap, assembly_center=(None, None, None)):
         (x, y, z) center of the assembly_universe. Defaults to (ap/2, ap/2, 0).
         Region centers are converted from absolute assembly coords to local
         (center-relative) coords.
+
 
     Returns 
     -------
@@ -520,6 +542,15 @@ def build_control_cross_elements(ap, assembly_center=(None, None, None)):
     elements["CTRL_V_SHEATH"]["macro"] = "CTRL_V"
     elements["CTRL_V_SHEATH"]["material"] = sheath_material
 
+    ### Corner at intersection between H and V wings
+    
+    elements["CTRL_CORNER"] = {}
+    corner = control_cross_vertical_wing * control_cross_horizontal_wing
+    corner_in_assembly_footprint = corner * assembly_bounding_rect
+    elements["CTRL_CORNER"]["geometry"] = corner_in_assembly_footprint
+    elements["CTRL_CORNER"]["macro"] = "CTRL_CORNER"
+    elements["CTRL_CORNER"]["material"] = sheath_material
+
     # build hollow sheath region and absorber pins 
     base_material = "MODERATOR"
     elements["CTRL_H_HOLLOW"] = {}
@@ -548,6 +579,7 @@ def build_control_cross_elements(ap, assembly_center=(None, None, None)):
     elements["CTRL_H_HOLLOW"]["offset"] = (delta_centers_x_inner_sheath, delta_centers_y_inner_sheath, 0.0)
     elements["CTRL_H_HOLLOW"]["macro"] = "CTRL_H"
     elements["CTRL_H_HOLLOW"]["material"] = base_material
+
 
     # inner region for hollow sheath in vertical wing :
     cx, cy = _corner_transform(cross_center, 0.0, ap - (central_structure_half_span + (blade_half_span - sheath_thickness - central_structure_half_span)/2.0), ap)
@@ -647,6 +679,7 @@ def build_control_cross_elements(ap, assembly_center=(None, None, None)):
     rounded_sheath_tip = tip_rectangle_v*v_wing_in_assembly_footprint
     moder_around_tip = tip_rectangle_v - v_wing_in_assembly_footprint
     extra_moder_outside_of_tip_rectangle = rounded_modertator_tip_v - tip_rectangle_v
+
     # build regions information and store in elements
     macro = "CTRL_V"
     elements["CTRL_V_TIP_SHEATH"] = {}
@@ -663,6 +696,35 @@ def build_control_cross_elements(ap, assembly_center=(None, None, None)):
     elements["CTRL_V_TIP_EXTRA_MODER"]["macro"] = macro 
     elements["CTRL_V_TIP_EXTRA_MODER"]["material"] = "MODERATOR"
     elements["CTRL_V_TIP_EXTRA_MODER"]["geometry"] = extra_moder_outside_of_tip_rectangle
+
+
+
+    ### Introduce rectangular macros in the prolongation of cross arms
+    # horizontal :
+    cx, cy = _corner_transform(cross_center, blade_half_span + ((n_cols-1)*pin_pitch+offset_x - blade_half_span)/2, ap - blade_thickness/4.0, ap)
+    prolong_rect_h = Rectangle(
+        name = "prolong_H",
+        height=blade_thickness/2,
+        width=((n_cols-1)*pin_pitch+offset_x - blade_half_span),
+        center=(cx, cy, 0.0)
+    )
+    elements["CTRL_PROLONG_H"] = {}
+    elements["CTRL_PROLONG_H"]["macro"] = "CTRL_H"
+    elements["CTRL_PROLONG_H"]["material"] = "MODERATOR"
+    elements["CTRL_PROLONG_H"]["geometry"] = prolong_rect_h
+
+    # vertical :
+    cx, cy = _corner_transform(cross_center, blade_thickness/4.0, ap - (blade_half_span + ((n_cols-1)*pin_pitch+offset_y - blade_half_span)/2), ap)
+    prolong_rect_v = Rectangle(
+        name = "prolong_V",
+        width=blade_thickness/2,
+        height=((n_cols-1)*pin_pitch+offset_y - blade_half_span),
+        center=(cx, cy, 0.0)
+    )
+    elements["CTRL_PROLONG_V"] = {}
+    elements["CTRL_PROLONG_V"]["macro"] = "CTRL_V"
+    elements["CTRL_PROLONG_V"]["material"] = "MODERATOR"
+    elements["CTRL_PROLONG_V"]["geometry"] = prolong_rect_v
 
     return elements
 
@@ -681,6 +743,7 @@ for row in lattice_description:
     cell_idx = -1
     for cell in row:
         cell_idx += 1
+        macro_name = macro_groupings_2x2[row_idx][cell_idx]
         if cell in non_fuel_rod_ids:
             ## Build water rod geometry
             water_rod_counter += 1
@@ -692,14 +755,14 @@ for row in lattice_description:
                 ),
                 center=(0.0, 0.0, 0.0),
                 base_props={PropertyType.MATERIAL: "COOLANT",
-                            PropertyType.MACRO: f"MACRO_{row_idx}{cell_idx}"},
+                            PropertyType.MACRO: macro_name},
             )
             tmp_cell.add(Region(Circle(radius=water_rod_outer_radius), 
                                 properties={PropertyType.MATERIAL: "CLAD",
-                                            PropertyType.MACRO: f"MACRO_{row_idx}{cell_idx}"}))
+                                            PropertyType.MACRO: macro_name}))
             tmp_cell.add(Region(Circle(radius=water_rod_inner_radius), 
                                 properties={PropertyType.MATERIAL: "MODERATOR",
-                                            PropertyType.MACRO: f"MACRO_{row_idx}{cell_idx}"}))
+                                            PropertyType.MACRO: macro_name}))
         else:
             if cell in Gd_rod_ids:
                 fuel_material_names = [f"Gd_{cell}", f"Gd_{cell}", f"Gd_{cell}",f"Gd_{cell}", f"Gd_{cell}", f"Gd_{cell}"]
@@ -709,19 +772,18 @@ for row in lattice_description:
                 fuel_volume_fractions = [0.5, 0.8, 0.95, 1.0]
 
             radii = computeVolumeBasedRadii(fuel_radius, gap_radius, clad_radius, fuel_volume_fractions)
-            print(f"radii = {radii}")
             list_of_material_names = [fuel_material_name for fuel_material_name in fuel_material_names] + ["GAP", "CLAD"]
             tmp_cell = CartesianCell(
                     name=fuel_material_names[0],
                     width_height=(pin_pitch, pin_pitch),
                     center=(0.0, 0.0, 0.0),
                     base_props={PropertyType.MATERIAL:"COOLANT",
-                                PropertyType.MACRO: f"MACRO{row_idx}{cell_idx}"}
+                                PropertyType.MACRO: macro_name}
                 )
             for radius, mat in zip(radii[::-1],list_of_material_names[::-1]):
                 tmp_cell.add(
                     Region(Circle(radius=radius), properties={PropertyType.MATERIAL:mat, 
-                                                                PropertyType.MACRO:f"MACRO{row_idx}{cell_idx}"})
+                                                                PropertyType.MACRO:macro_name})
             )
         lattice.add(
                 tmp_cell, position=((cell_idx + 0.5) * pin_pitch + offset_x,
@@ -747,6 +809,7 @@ y0 = offset_y
 x1 = x0 + n_cols*pin_pitch
 y1 = y0 + n_rows*pin_pitch
 
+
 ### 
 
 ### Generate rectangles for all MACRO regions surrounding the pin lattice.
@@ -760,6 +823,7 @@ z_center = center[2]
 strip_height = y0  # Distance from bottom edge (y=0) to lattice bottom (y=y0)
 
 for col_idx in range(n_cols):
+    region_name_key = f"BOT_{col_idx}"
     # Rectangle spans one pin column width
     col_x_min = x0 + col_idx * pin_pitch
     col_x_max = col_x_min + pin_pitch
@@ -768,7 +832,10 @@ for col_idx in range(n_cols):
     rect_center_x = (col_x_min + col_x_max) / 2.0
     rect_center_y = strip_height / 2.0  # Centered in the bottom strip
 
-    macro_name = f"BOT_{col_idx + 1}"  # 1-based indexing
+    macro_name = macro_groupings_2x2[0][col_idx]
+    if col_idx == 0:
+        #macro_name = "TOTO"
+        print("In region of bottom strip that should be macro00")
     rect_params = (
         macro_name,                                  # name
         strip_height,                                # height (y-direction)
@@ -776,7 +843,7 @@ for col_idx in range(n_cols):
         (rect_center_x, rect_center_y, z_center),   # center (x, y, z)
         None                                         # rounded_corners (None = no rounding)
     )
-    macro_rects[macro_name] = rect_params
+    macro_rects[region_name_key] = rect_params
 
 # ======================================================================
 # TOP STRIP: [x0, x1] × [y1, assembly_pitch]
@@ -785,13 +852,15 @@ for col_idx in range(n_cols):
 strip_height = assembly_pitch - y1  # Distance from lattice top (y=y1) to top edge (y=assembly_pitch)
 
 for col_idx in range(n_cols):
+    region_name_key = f"TOP_{col_idx}"
     col_x_min = x0 + col_idx * pin_pitch
     col_x_max = col_x_min + pin_pitch
 
     rect_center_x = (col_x_min + col_x_max) / 2.0
     rect_center_y = y1 + (assembly_pitch - y1) / 2.0  # Centered in the top strip
 
-    macro_name = f"TOP_{col_idx + 1}"
+    macro_name = macro_groupings_2x2[-1][col_idx]
+
     rect_params = (
         macro_name,
         strip_height,
@@ -799,7 +868,7 @@ for col_idx in range(n_cols):
         (rect_center_x, rect_center_y, z_center),
         None                                         # rounded_corners (None = no rounding)
     )
-    macro_rects[macro_name] = rect_params
+    macro_rects[region_name_key] = rect_params
 
 # ======================================================================
 # LEFT STRIP: [0, x0] × [y0, y1]
@@ -808,13 +877,14 @@ for col_idx in range(n_cols):
 strip_width = x0  # Distance from left edge (x=0) to lattice left (x=x0)
 
 for row_idx in range(n_rows):
+    region_name_key = f"LEFT_{row_idx}"
     row_y_min = y0 + row_idx * pin_pitch
     row_y_max = row_y_min + pin_pitch
 
     rect_center_x = strip_width / 2.0  # Centered in the left strip
     rect_center_y = (row_y_min + row_y_max) / 2.0
+    macro_name = macro_groupings_2x2[row_idx][0]
 
-    macro_name = f"LEFT_{row_idx + 1}"
     rect_params = (
         macro_name,
         pin_pitch,                                   # height (y-direction)
@@ -822,7 +892,7 @@ for row_idx in range(n_rows):
         (rect_center_x, rect_center_y, z_center),
         None                                         # rounded_corners (None = no rounding)
     )
-    macro_rects[macro_name] = rect_params
+    macro_rects[region_name_key] = rect_params
 
 # ======================================================================
 # RIGHT STRIP: [x1, assembly_pitch] × [y0, y1]
@@ -831,13 +901,14 @@ for row_idx in range(n_rows):
 strip_width = assembly_pitch - x1  # Distance from lattice right (x=x1) to right edge (x=assembly_pitch)
 
 for row_idx in range(n_rows):
+    region_name_key = f"RIGHT_{row_idx}"
     row_y_min = y0 + row_idx * pin_pitch
     row_y_max = row_y_min + pin_pitch
 
     rect_center_x = x1 + (assembly_pitch - x1) / 2.0  # Centered in the right strip
     rect_center_y = (row_y_min + row_y_max) / 2.0
+    macro_name = macro_groupings_2x2[row_idx][-1]
 
-    macro_name = f"RIGHT_{row_idx + 1}"
     rect_params = (
         macro_name,
         pin_pitch,
@@ -845,17 +916,18 @@ for row_idx in range(n_rows):
         (rect_center_x, rect_center_y, z_center),
         None                                         # rounded_corners (None = no rounding)
     )
-    macro_rects[macro_name] = rect_params
+    macro_rects[region_name_key] = rect_params
 
 # ======================================================================
 # CORNERS
 # ======================================================================
 corner_width_bl = x0
 corner_height_bl = y0
+macro_name = macro_groupings_2x2[0][0]
 
 # Bottom-Left
 macro_rects["CORNER_BL"] = (
-    "CORNER_BL",
+    macro_name,
     corner_height_bl,
     corner_width_bl,
     (corner_width_bl / 2.0, corner_height_bl / 2.0, z_center),
@@ -865,8 +937,10 @@ macro_rects["CORNER_BL"] = (
 # Bottom-Right
 corner_width_br = assembly_pitch - x1
 corner_height_br = y0
+macro_name = macro_groupings_2x2[0][-1]
+
 macro_rects["CORNER_BR"] = (
-    "CORNER_BR",
+    macro_name,
     corner_height_br,
     corner_width_br,
     (x1 + corner_width_br / 2.0, corner_height_br / 2.0, z_center),
@@ -876,8 +950,10 @@ macro_rects["CORNER_BR"] = (
 # Top-Left
 corner_width_tl = x0
 corner_height_tl = assembly_pitch - y1
+macro_name = macro_groupings_2x2[-1][0]
+
 macro_rects["CORNER_TL"] = (
-    "CORNER_TL",
+    macro_name,
     corner_height_tl,
     corner_width_tl,
     (corner_width_tl / 2.0, y1 + corner_height_tl / 2.0, z_center),
@@ -887,8 +963,10 @@ macro_rects["CORNER_TL"] = (
 # Top-Right
 corner_width_tr = assembly_pitch - x1
 corner_height_tr = assembly_pitch - y1
+macro_name = macro_groupings_2x2[-1][-1]
+
 macro_rects["CORNER_TR"] = (
-    "CORNER_TR",
+    macro_name,
     corner_height_tr,
     corner_width_tr,
     (x1 + corner_width_tr / 2.0, y1 + corner_height_tr / 2.0, z_center),
@@ -900,6 +978,7 @@ macro_rects["CORNER_TR"] = (
 offset = (gap_wide - gap_narrow) / 2.0
 
 rect_center = (center[0] + offset, center[1] + offset, center[2])
+
 
 # Build rectangles with potentially asymmetric dimensions
 coolant_rect = Rectangle(
@@ -935,9 +1014,14 @@ lattice_rect = Rectangle(
     center=rect_center
 )
 
-for macro_name, rect_params in macro_rects.items():
-    name, height, width, rect_center, rounded = rect_params
 
+
+for name, rect_params in macro_rects.items():
+    macro_name, height, width, rect_center, rounded = rect_params
+    print("Creating regions for macro_rect with :")
+    print(f"name : {name}")
+    print(f"dimensions [h x w] = {height} x {width}")
+    print(f"center : {rect_center}")
     # Create Rectangle geometry for this MACRO
     macro_rect = Rectangle(
         name=name,
@@ -958,6 +1042,7 @@ for macro_name, rect_params in macro_rects.items():
     # Create Region objects for each subregion portion
     for material_type, geometry in subregion_geometries.items():
         if geometry is None:  # Skip if subregion doesn't exist for this MACRO
+            print(f"WARNING : None geometry for material_type : {material_type}")
             continue
 
         try:
@@ -976,6 +1061,7 @@ for macro_name, rect_params in macro_rects.items():
 
         except Exception as e:
             print(f"  Warning: Failed to create Region for {macro_name}/{material_type}: {e}")
+
 
 ### Generate corner channel box regions
 # These regions bridge between lattice footprint and channel box at corners,
@@ -1006,6 +1092,7 @@ for corner_id, corner_data in corner_cb_regions.items():
         assembly.add(region, position=subregion_center)
     except Exception as e:
         print(f"  Warning: Failed to create corner CB region {corner_id}: {e}")
+
 
 elements = build_control_cross_elements(
     ap=assembly_pitch,
@@ -1056,4 +1143,4 @@ export_layout_to_tdt(
             TdtSetup(GeometryType.TECHNOLOGICAL,
                     property_types=[PropertyType.MACRO, PropertyType.MATERIAL],
                     type_geo=SYM_TO_LAYOUT_AND_BOUNDARY[symetry_type]["TISO"]["layout"],
-                    symmetry_type=symetry_type))
+                    symmetry_type=symetry_type))    
