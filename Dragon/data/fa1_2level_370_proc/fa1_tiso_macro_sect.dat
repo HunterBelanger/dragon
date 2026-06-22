@@ -4306,10 +4306,10 @@
 * tx, ty, angle
   0.0000000E+00 0.0000000E+00 0.0000000E+00
 #  1 - LEAD
-#  2 - AIM1_CLAD_T498_FA1
-#  3 - HELIUM_T498_FA1
-#  4 - FUEL1
-#  5 - AIM1_CLAD_T475_FA1
+#  2 - CLAD1
+#  3 - HELIUM
+#  4 - FUEL
+#  5 - CLAD2
 * medium number per region
   1
   1
