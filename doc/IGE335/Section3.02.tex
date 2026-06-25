@@ -839,7 +839,7 @@ Mathematical (CALENDF) probability tables are used in each energy group where Au
 The structure \dstr{descmix2} is used to describe the modifications in the isotopic composition of a mixture.
 
 \begin{DataStructure}{Structure \dstr{descmix2}}
-$\{$ \moc{MIX} \dusa{matnum} $[~\{$ \dusa{matold} $[$ \dusa{relden} $]~|$ \moc{COMB} $[[$ \dusa{mati} \dusa{relvol} $]]~\}~]~[~\{$ \moc{NOEV} $|$ \moc{EVOL} $\}~]$ \\
+$\{$ \moc{MIX} \dusa{matnum} $[~\{$ \dusa{matold} $[$ \dusa{denmix} $]~|$ \moc{COMB} $[[$ \dusa{mati} \dusa{relvol} $]]~\}~]~[~\{$ \moc{NOEV} $|$ \moc{EVOL} $\}~]$ \\
 \hskip 1.0cm $|$ \moc{ALL} $\}$
 \end{DataStructure}
 
@@ -856,9 +856,7 @@ where:
 
 \item[\dusa{matold}] mixture identifier on \dusa{MICRHS}. By default, \dusa{matold}$=$\dusa{matnum}.
 
-\item[\dusa{relden}] relative density of updated mixture. The  concentration
-of each isotope in the mixture is to be multiplied by this factor whether it 
-comes from \dusa{MICLIB}, from \dusa{MICRHS} or is specified explicitly using \dusa{dens}. 
+\item[\dusa{denmix}] mixture density in $g \ cm^{-3}$. 
 
 \item[\moc{COMB}] keyword to specify that mixture \dusa{matnum} is a combination of previously defined mixtures.
 
