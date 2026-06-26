@@ -1,7 +1,7 @@
 *DECK LIBDEN
-      SUBROUTINE LIBDEN (IPLIB,NGROUP,NBISO,NBMIX,NL,NDEL,NESP,ISONAM,
-     1 IPISO,MIX,DEN,MASK,MASKL,NED,NAMEAD,ITRANC,MAXNFI,NPART,LSAME,
-     2 ITSTMP,TMPDAY,STERN)
+      SUBROUTINE LIBDEN (IPLIB,NGROUP,NBISO,NBMIX,NW,NL,NDEL,NESP,
+     1 ISONAM,IPISO,MIX,DEN,MASK,MASKL,NED,NAMEAD,ITRANC,MAXNFI,NPART,
+     2 LSAME,ITSTMP,TMPDAY,STERN)
 *
 *-----------------------------------------------------------------------
 *
@@ -16,7 +16,7 @@
 * License as published by the Free Software Foundation; either
 * version 2.1 of the License, or (at your option) any later version
 *
-*Author(s): A. Hebert and A. Naceur
+*Author(s): A. Hebert
 *
 *Parameters: input
 * IPLIB   pointer to the lattice microscopic cross section library
@@ -24,6 +24,7 @@
 * NGROUP  number of energy groups.
 * NBISO   number of isotopes present in the calculation domain.
 * NBMIX   number of mixtures present in the calculation domain.
+* NW      weighting flag (=0/1: P1-weighted information absent/present).
 * NL      number of Legendre orders required in the calculation
 *         (NL=1 or higher).
 * NDEL    number of delayed precursor groups.
@@ -57,7 +58,7 @@
 *  SUBROUTINE ARGUMENTS
 *----
       TYPE(C_PTR) IPLIB,IPISO(NBISO)
-      INTEGER NGROUP,NBISO,NBMIX,NL,NDEL,NESP,ISONAM(3,NBISO),
+      INTEGER NGROUP,NBISO,NBMIX,NW,NL,NDEL,NESP,ISONAM(3,NBISO),
      1 MIX(NBISO),NED,ITRANC,MAXNFI,NPART,NAMEAD(2,NED),ITSTMP,STERN 
       REAL DEN(NBISO),TMPDAY(3)
       LOGICAL MASK(NBMIX),MASKL(NGROUP),LSAME
@@ -68,10 +69,9 @@
       PARAMETER (NBLK=50,NSTATE=40,IOUT=6,MAXESP=4)
       CHARACTER CM*4,CV*12,HSMG*131,TEXT12*12,HCM(0:10)*2,NORD(3)*4,
      1 TEXT2*2,HPRT1*1
-      LOGICAL EXIST,MASKK,LOGL,LALL,LWP1,LSTRD,LH,LC,LOVERV,LDIFF,
-     1 LFISS,LWT0,LWT1
-      INTEGER IDATA(NSTATE),IESP(MAXESP+1),I,J,I0,IOF,IOF0,IP,IPOSDE,
-     1 IPASS,ISP,IGR,IG1,LLL,LLL0,IGMIN,IGMAX,IBM,JBM,IDEL,IED,IFIS,
+      LOGICAL EXIST,MASKK,LOGL,LALL,LSTRD,LH,LC,LOVERV,LDIFF,LFISS
+      INTEGER IDATA(NSTATE),IESP(MAXESP+1),IW,I0,IOF,IOF0,IP,IPOSDE,
+     1 IPASS,ISP,IGR,IG1,LLL,LLL0,IGMIN,IGMAX,IBM,IDEL,IED,IFIS,
      2 NXSPER,ISOT,IBLK,ILONG,LENGTZ,ITYLCM,IWFIS,IXSPER,KFIS,M,NBM0,
      3 NFISS0,NFISSI,NGROUPS
       REAL TMPPER(2,3),TIMFCT,DENISO,ENEAVG,FACT,TOTDEN,XTF
@@ -85,7 +85,8 @@
       REAL, ALLOCATABLE, DIMENSION(:) :: GA1,GA2,SCAT,VOLMIX,NWTMIX,
      1 VOLI,C2PART,KGAS,ENER
       REAL, ALLOCATABLE, DIMENSION(:,:) :: GA3,GAR,WRK1,WRK2,DENMAT
-      REAL, ALLOCATABLE, DIMENSION(:,:,:) :: GAF,CHECK,ZNUS,ZCHI,FLUX
+      REAL, ALLOCATABLE, DIMENSION(:,:,:) :: GAF,GAN,CHECK,ZNUS,ZCHI,
+     1 FLUX
       TYPE(C_PTR), ALLOCATABLE, DIMENSION(:,:) :: IPGRP
       LOGICAL, ALLOCATABLE, DIMENSION(:) :: LMADE
       CHARACTER(LEN=1), ALLOCATABLE, DIMENSION(:) :: HNPART
@@ -102,8 +103,8 @@
       ALLOCATE(NJJM(NBMIX,NBLK),IJJM(NBMIX,NBLK),IPOS(NBMIX),
      1 INDFIS(NBMIX,MAXNFI),IJJ(NGROUP),NJJ(NGROUP))
       ALLOCATE(GA2(NGROUP*NGROUP),GA3(NDEL,MAXNFI),GAR(NBMIX,NBLK+1),
-     1 GAF(NBMIX,NGROUP,NBLK),SCAT(NGROUP*NBMIX),CHECK(NBMIX,NGROUP,NL),
-     2 ZNUS(NBMIX*MAXNFI*NESP,NGROUP,0:NDEL),
+     1 GAF(NBMIX,NGROUP,NBLK),CHECK(NBMIX,NGROUP,NL),SCAT(NGROUP*NBMIX),
+     2 GAN(NBMIX,NGROUP,2*NW+2),ZNUS(NBMIX*MAXNFI*NESP,NGROUP,0:NDEL),
      3 ZCHI(NBMIX*MAXNFI*NESP,NGROUP,0:NDEL))
       ALLOCATE(IPGRP(NGROUP,NPART+1))
       ALLOCATE(LMADE(NBISO))
@@ -200,11 +201,7 @@
             CALL LCMLEN(IPLIB,'FISSIONINDEX',ILONG,ITYLCM)
             IF(ILONG.EQ.0) THEN
 *              THE NAMES ARE NOT DEFINED.
-               DO 11 IFIS=1,NFISSI
-               DO 10 IBM=1,NBMIX
-               INDFIS(IBM,IFIS)=0
-   10          CONTINUE
-   11          CONTINUE
+               INDFIS(:NBMIX,:NFISSI)=0
             ELSE IF(ILONG.EQ.NFISSI*NBMIX) THEN
                CALL LCMGET(IPLIB,'FISSIONINDEX',INDFIS)
                DO 16 IFIS=1,NFISSI
@@ -310,13 +307,7 @@
 *----
 *  PROCESS THE SCATTERING TABLES.
 *----
-      DO 52 I=1,NGROUP
-      DO 51 IBM=1,NBMIX
-      DO 50 J=1,NL
-      CHECK(IBM,I,J)=0.0
-   50 CONTINUE
-   51 CONTINUE
-   52 CONTINUE
+      CHECK(:NBMIX,:NGROUP,:NL)=0.0
       DO 245 IP=1,NPART+1
       DO 240 M=1,NL
       IF(M.LE.11) THEN
@@ -326,16 +317,9 @@
       ENDIF
       DO 235 IPASS=0,(NGROUP-1)/NBLK
       LLL0=IPASS*NBLK
-      DO 70 IBLK=1,NBLK
-      DO 60 IBM=1,NBMIX
-      GAR(IBM,IBLK)=0.0
-   60 CONTINUE
-      DO 71 LLL=1,NGROUP
-      DO 72 IBM=1,NBMIX
-      GAF(IBM,LLL,IBLK)=0.0
-   72 CONTINUE
-   71 CONTINUE
-   70 CONTINUE
+      GAR(:NBMIX,:NBLK)=0.0
+      GAF(:NBMIX,:NGROUP,:NBLK)=0.0
+      GAN(:NBMIX,:NGROUP,:NW+1)=0.0
       DO 80 ISOT=1,NBISO
       LMADE(ISOT)=DEN(ISOT).EQ.0.0
    80 CONTINUE
@@ -409,9 +393,7 @@
            ILONG=1
            IF(M.GT.1) CALL LCMLEN(KPLIB,'SCAT'//CM,ILONG,ITYLCM)
            IF(ILONG.GT.0) THEN
-             DO 170 I=1,NBMIX
-             IPOS(I)=-99
-  170        CONTINUE
+             IPOS(:NBMIX)=-99
              CALL LCMGET(KPLIB,'SCAT'//CM,SCAT)
              CALL LCMGET(KPLIB,'NJJS'//CM,NJJM(1,IBLK))
              CALL LCMGET(KPLIB,'IJJS'//CM,IJJM(1,IBLK))
@@ -476,18 +458,13 @@
 *  PROCESS THE REACTION VECTORS TOTAL, TOTAL-P1, STRD, H-FACTOR,
 *  C-FACTOR, OVERV AND TRANC.
 *----
-      LWP1=.FALSE.
       LSTRD=.FALSE.
       LH=.FALSE.
       LC=.FALSE.
       LOVERV=.FALSE.
       DO 340 IBM=1,NBMIX
       IF(MASK(IBM).OR.(.NOT.MASKK)) THEN
-         DO 255 IP=1,14 
-         DO 250 LLL=1,NGROUP
-         GAF(IBM,LLL,IP)=0.0
-  250    CONTINUE
-  255    CONTINUE
+         GAF(IBM,:NGROUP,:10)=0.0
          TOTDEN=0.0
          DO 320 ISOT=1,NBISO
          IF((MIX(ISOT).NE.IBM).OR.(DEN(ISOT).EQ.0.0)) GO TO 320
@@ -497,25 +474,27 @@
          DENISO=DEN(ISOT)
          TOTDEN=TOTDEN+DENISO
          DO 315 IXSPER=1,NXSPER
-         CALL LCMGET(JPLIB,'NTOT0   '//NORD(IXSPER),GA1)
-         DO 260 LLL=1,NGROUP
-         GAF(IBM,LLL,1)=GAF(IBM,LLL,1)+GA1(LLL)*DENISO
-  260    CONTINUE
-         CALL LCMLEN(JPLIB,'NTOT1   '//NORD(IXSPER),ILONG,ITYLCM)
-         IF(ILONG.GT.0) THEN
-            LWP1=.TRUE.
-            CALL LCMGET(JPLIB,'NTOT1   '//NORD(IXSPER),GA1)
-            DO 270 LLL=1,NGROUP
-            GAF(IBM,LLL,3)=GAF(IBM,LLL,3)+GA1(LLL)*DENISO
-  270       CONTINUE
-         ENDIF
+         DO IW=0,NW
+           WRITE(TEXT12,'(4HNTOT,I1,3X,A4)') IW,NORD(IXSPER)
+           CALL LCMLEN(JPLIB,TEXT12,ILONG,ITYLCM)
+           IF(ILONG.EQ.0) THEN
+             CALL LCMLIB(JPLIB)
+             WRITE(HSMG,'(8HLIBDEN: ,A,19H RECORD IS MISSING.)')
+     1       TRIM(TEXT12)
+             CALL XABORT(HSMG)
+           ENDIF
+           CALL LCMGET(JPLIB,TEXT12,GA1)
+           DO 260 LLL=1,NGROUP
+           GAN(IBM,LLL,2*IW+1)=GAN(IBM,LLL,2*IW+1)+GA1(LLL)*DENISO
+  260      CONTINUE
+         ENDDO
          IF(LDIFF) THEN
             CALL LCMLEN(JPLIB,'STRD    '//NORD(IXSPER),ILONG,ITYLCM)
             IF(ILONG.GT.0) THEN
                LSTRD=.TRUE.
                CALL LCMGET(JPLIB,'STRD    '//NORD(IXSPER),GA1)
                DO 280 LLL=1,NGROUP
-               GAF(IBM,LLL,5)=GAF(IBM,LLL,5)+GA1(LLL)*DENISO
+               GAF(IBM,LLL,1)=GAF(IBM,LLL,1)+GA1(LLL)*DENISO
   280          CONTINUE
             ENDIF
          ENDIF
@@ -524,7 +503,7 @@
             LH=.TRUE.
             CALL LCMGET(JPLIB,'H-FACTOR'//NORD(IXSPER),GA1) !eV-barns
             DO 290 LLL=1,NGROUP
-            GAF(IBM,LLL,7)=GAF(IBM,LLL,7)+GA1(LLL)*DENISO !MeV/cm
+            GAF(IBM,LLL,3)=GAF(IBM,LLL,3)+GA1(LLL)*DENISO !MeV/cm
   290       CONTINUE
          ENDIF
          CALL LCMLEN(JPLIB,'C-FACTOR'//NORD(IXSPER),ILONG,ITYLCM)
@@ -532,7 +511,7 @@
             LC=.TRUE.
             CALL LCMGET(JPLIB,'C-FACTOR'//NORD(IXSPER),GA1)
             DO 295 LLL=1,NGROUP
-            GAF(IBM,LLL,13)=GAF(IBM,LLL,13)+GA1(LLL)*DENISO
+            GAF(IBM,LLL,9)=GAF(IBM,LLL,9)+GA1(LLL)*DENISO
   295       CONTINUE
          ENDIF
          CALL LCMLEN(JPLIB,'OVERV   '//NORD(IXSPER),ILONG,ITYLCM)
@@ -541,13 +520,13 @@
             LOVERV=.TRUE.
             CALL LCMGET(JPLIB,'OVERV   '//NORD(IXSPER),GA1)
             DO 300 LLL=1,NGROUP
-            GAF(IBM,LLL,9)=GAF(IBM,LLL,9)+GA1(LLL)*DENISO
+            GAF(IBM,LLL,5)=GAF(IBM,LLL,5)+GA1(LLL)*DENISO
   300       CONTINUE
          ENDIF
          IF(ITRANC.NE.0) THEN
             CALL LCMGET(JPLIB,'TRANC   '//NORD(IXSPER),GA1)
             DO 310 LLL=1,NGROUP
-            GAF(IBM,LLL,11)=GAF(IBM,LLL,11)+GA1(LLL)*DENISO
+            GAF(IBM,LLL,7)=GAF(IBM,LLL,7)+GA1(LLL)*DENISO
   310       CONTINUE
          ENDIF
          DENISO=DENISO*TIMFCT
@@ -556,8 +535,8 @@
   320    CONTINUE
          IF(LOVERV) THEN
             DO 330 LLL=1,NGROUP
-            IF(GAF(IBM,LLL,9).NE.0.0) THEN
-               GAF(IBM,LLL,9)=GAF(IBM,LLL,9)/TOTDEN
+            IF(GAF(IBM,LLL,5).NE.0.0) THEN
+               GAF(IBM,LLL,5)=GAF(IBM,LLL,5)/TOTDEN
             ENDIF
   330       CONTINUE
          ENDIF
@@ -572,7 +551,7 @@
       IF (STERN.EQ.1) THEN
          IF (HPRT1.EQ.'B'.OR.HPRT1.EQ.'C') THEN
             DO LLL=1,NGROUP
-               GAF(IBM,LLL,7)=GAF(IBM,LLL,7)-DENMAT(IBM,LLL) !eV/cm
+               GAF(IBM,LLL,3)=GAF(IBM,LLL,3)-DENMAT(IBM,LLL) !eV/cm
             ENDDO
           ENDIF
       ENDIF
@@ -580,83 +559,76 @@
       DO 420 LLL=1,NGROUP
       KPLIB=IPGRP(LLL,1)
       IF(MASKL(LLL).OR.LALL) THEN
-         IF(MASKK) THEN
-            GAF(:NBMIX,LLL,2)=0.0
-            CALL LCMGET(KPLIB,'NTOT0',GAF(1,LLL,2))
-            DO 350 IBM=1,NBMIX
-            IF(.NOT.MASK(IBM)) GAF(IBM,LLL,1)=GAF(IBM,LLL,2)
-  350       CONTINUE
-         ENDIF
-         CALL LCMPUT(KPLIB,'NTOT0',NBMIX,2,GAF(1,LLL,1))
-         IF(LWP1) THEN
-            IF(MASKK) THEN
-               GAF(:NBMIX,LLL,4)=0.0
-               CALL LCMGET(KPLIB,'NTOT1',GAF(1,LLL,4))
-               DO 360 IBM=1,NBMIX
-               IF(.NOT.MASK(IBM)) GAF(IBM,LLL,3)=GAF(IBM,LLL,4)
-  360          CONTINUE
-            ENDIF
-            CALL LCMPUT(KPLIB,'NTOT1',NBMIX,2,GAF(1,LLL,3))
-         ENDIF
+         DO IW=0,NW
+           WRITE(TEXT12,'(4HNTOT,I1)') IW
+           IF(MASKK) THEN
+             GAN(:NBMIX,LLL,2*IW+2)=0.0
+             CALL LCMGET(KPLIB,TEXT12,GAN(1,LLL,2*IW+2))
+             DO 350 IBM=1,NBMIX
+             IF(.NOT.MASK(IBM)) GAN(IBM,LLL,2*IW+1)=GAN(IBM,LLL,2*IW+2)
+  350        CONTINUE
+           ENDIF
+           CALL LCMPUT(KPLIB,TEXT12,NBMIX,2,GAN(1,LLL,2*IW+1))
+         ENDDO
          IF(LSTRD) THEN
             IF(MASKK) THEN
-               GAF(:NBMIX,LLL,6)=0.0
-               CALL LCMGET(KPLIB,'DIFF',GAF(1,LLL,6))
+               GAF(:NBMIX,LLL,2)=0.0
+               CALL LCMGET(KPLIB,'DIFF',GAF(1,LLL,2))
                DO 370 IBM=1,NBMIX
                IF(.NOT.MASK(IBM)) THEN
-                  GAF(IBM,LLL,5)=1.0/(3.0*GAF(IBM,LLL,6))
+                  GAF(IBM,LLL,1)=1.0/(3.0*GAF(IBM,LLL,2))
                ENDIF
   370          CONTINUE
             ENDIF
             DO 380 IBM=1,NBMIX
-            IF(GAF(IBM,LLL,5).NE.0.0) THEN
-               GAF(IBM,LLL,5)=1.0/(3.0*GAF(IBM,LLL,5))
+            IF(GAF(IBM,LLL,1).NE.0.0) THEN
+               GAF(IBM,LLL,1)=1.0/(3.0*GAF(IBM,LLL,1))
             ENDIF
   380       CONTINUE
-            CALL LCMPUT(KPLIB,'DIFF',NBMIX,2,GAF(1,LLL,5))
+            CALL LCMPUT(KPLIB,'DIFF',NBMIX,2,GAF(1,LLL,1))
          ENDIF
          IF(LH) THEN
             IF(MASKK) THEN
-               GAF(:NBMIX,LLL,8)=0.0
+               GAF(:NBMIX,LLL,4)=0.0
                CALL LCMLEN(KPLIB,'H-FACTOR',ILONG,ITYLCM)
                IF(ILONG.GT.0) THEN
-                  CALL LCMGET(KPLIB,'H-FACTOR',GAF(1,LLL,8))
+                  CALL LCMGET(KPLIB,'H-FACTOR',GAF(1,LLL,4))
                   DO 390 IBM=1,NBMIX
-                  IF(.NOT.MASK(IBM)) GAF(IBM,LLL,7)=GAF(IBM,LLL,8)
+                  IF(.NOT.MASK(IBM)) GAF(IBM,LLL,3)=GAF(IBM,LLL,4)
   390             CONTINUE
                ENDIF
             ENDIF
-            CALL LCMPUT(KPLIB,'H-FACTOR',NBMIX,2,GAF(1,LLL,7)) !eV/cm
+            CALL LCMPUT(KPLIB,'H-FACTOR',NBMIX,2,GAF(1,LLL,3)) !eV/cm
          ENDIF
          IF(LC) THEN
             IF(MASKK) THEN
-               GAF(:NBMIX,LLL,14)=0.0
-               CALL LCMGET(KPLIB,'C-FACTOR',GAF(1,LLL,14))
+               GAF(:NBMIX,LLL,10)=0.0
+               CALL LCMGET(KPLIB,'C-FACTOR',GAF(1,LLL,10))
                DO 395 IBM=1,NBMIX
-               IF(.NOT.MASK(IBM)) GAF(IBM,LLL,13)=GAF(IBM,LLL,14)
+               IF(.NOT.MASK(IBM)) GAF(IBM,LLL,9)=GAF(IBM,LLL,10)
   395          CONTINUE
             ENDIF
-            CALL LCMPUT(KPLIB,'C-FACTOR',NBMIX,2,GAF(1,LLL,13)) !e/cm
+            CALL LCMPUT(KPLIB,'C-FACTOR',NBMIX,2,GAF(1,LLL,9)) !e/cm
          ENDIF
          IF(LOVERV) THEN
             IF(MASKK) THEN
-               GAF(:NBMIX,LLL,10)=0.0
-               CALL LCMGET(KPLIB,'OVERV',GAF(1,LLL,10))
+               GAF(:NBMIX,LLL,6)=0.0
+               CALL LCMGET(KPLIB,'OVERV',GAF(1,LLL,6))
                DO 400 IBM=1,NBMIX
-               IF(.NOT.MASK(IBM)) GAF(IBM,LLL,9)=GAF(IBM,LLL,10)
+               IF(.NOT.MASK(IBM)) GAF(IBM,LLL,5)=GAF(IBM,LLL,6)
   400          CONTINUE
             ENDIF
-            CALL LCMPUT(KPLIB,'OVERV',NBMIX,2,GAF(1,LLL,9))
+            CALL LCMPUT(KPLIB,'OVERV',NBMIX,2,GAF(1,LLL,5))
          ENDIF
          IF(ITRANC.NE.0) THEN
             IF(MASKK) THEN
-               GAF(:NBMIX,LLL,12)=0.0
-               CALL LCMGET(KPLIB,'TRANC',GAF(1,LLL,12))
+               GAF(:NBMIX,LLL,8)=0.0
+               CALL LCMGET(KPLIB,'TRANC',GAF(1,LLL,8))
                DO 410 IBM=1,NBMIX
-               IF(.NOT.MASK(IBM)) GAF(IBM,LLL,11)=GAF(IBM,LLL,12)
+               IF(.NOT.MASK(IBM)) GAF(IBM,LLL,7)=GAF(IBM,LLL,8)
   410          CONTINUE
             ENDIF
-            CALL LCMPUT(KPLIB,'TRANC',NBMIX,2,GAF(1,LLL,11))
+            CALL LCMPUT(KPLIB,'TRANC',NBMIX,2,GAF(1,LLL,7))
          ENDIF
       ENDIF
   420 CONTINUE
@@ -697,9 +669,7 @@
             NFISSI=NFISSI+1
             IF(NFISSI.GT.MAXNFI) CALL XABORT('LIBDEN: INDFIS IS FULL.')
             KFIS=NFISSI
-            DO 440 JBM=1,NBMIX
-            INDFIS(JBM,KFIS)=0
-  440       CONTINUE
+            INDFIS(:NBMIX,KFIS)=0
   450       INDFIS(IBM,KFIS)=ISOT
          ENDIF
   455    CONTINUE
@@ -709,10 +679,8 @@
          ALLOCATE(WRK1(NBM0,NFISS0*NESP),WRK2(NBM0,NFISS0*NESP))
          DO 480 LLL=1,NGROUP
          IF(MASKL(LLL).OR.LALL) THEN
-            DO 465 IDEL=0,NDEL
-            ZNUS(:NBMIX*MAXNFI*NESP,LLL,IDEL)=0.0
-            ZCHI(:NBMIX*MAXNFI*NESP,LLL,IDEL)=0.0
-  465       CONTINUE
+            ZNUS(:NBMIX*MAXNFI*NESP,LLL,0:NDEL)=0.0
+            ZCHI(:NBMIX*MAXNFI*NESP,LLL,0:NDEL)=0.0
             KPLIB=IPGRP(LLL,1)
             CALL LCMLEN(KPLIB,'NUSIGF',ILONG,ITYLCM)
             IF(ILONG.NE.NBM0*NFISS0*NESP) THEN
@@ -749,26 +717,18 @@
          DO 525 ISP=1,NESP
          DO 520 KFIS=1,NFISSI
          IF(KFIS.GT.NFISS0*NESP) THEN
-            DO 492 IDEL=0,NDEL
-            DO 491 LLL=1,NGROUP
             DO 490 IBM=1,NBMIX
             IOF=(KFIS-1)*NBMIX*NESP+(ISP-1)*NBMIX+IBM
-            ZNUS(IOF,LLL,IDEL)=0.0
-            ZCHI(IOF,LLL,IDEL)=0.0
+            ZNUS(IOF,:NGROUP,0:NDEL)=0.0
+            ZCHI(IOF,:NGROUP,0:NDEL)=0.0
   490       CONTINUE
-  491       CONTINUE
-  492       CONTINUE
          ELSE
             DO 510 IBM=1,NBMIX
             IWFIS=INDFIS(IBM,KFIS)
             IF((IWFIS.NE.0).AND.(MASK(IBM).OR.(.NOT.MASKK))) THEN
-               DO 505 IDEL=0,NDEL
-               DO 500 LLL=1,NGROUP
                IOF=(KFIS-1)*NBMIX*NESP+(ISP-1)*NBMIX+IBM
-               ZNUS(IOF,LLL,IDEL)=0.0
-               ZCHI(IOF,LLL,IDEL)=0.0
-  500          CONTINUE
-  505          CONTINUE
+               ZNUS(IOF,:NGROUP,0:NDEL)=0.0
+               ZCHI(IOF,:NGROUP,0:NDEL)=0.0
             ENDIF
   510       CONTINUE
          ENDIF
@@ -822,9 +782,7 @@
               ENDIF
               IF(IXSPER.EQ.1) THEN
                  CALL LCMGET(JPLIB,'CHI     '//NORD(IXSPER),GA1)
-                 DO 560 LLL=1,NGROUP
-                 ZCHI(IOF,LLL,0)=GA1(LLL)
-  560            CONTINUE
+                 ZCHI(IOF,:NGROUP,0)=GA1(:NGROUP)
               ENDIF
               DENISO=DENISO*TIMFCT
   570         CONTINUE
@@ -883,9 +841,7 @@
                  CALL LCMLEN(JPLIB,TEXT12,ILONG,ITYLCM)
                  IF(ILONG.EQ.NGROUP) THEN
                     CALL LCMGET(JPLIB,TEXT12,GA1)
-                    DO 640 LLL=1,NGROUP
-                    ZCHI(IOF,LLL,0)=GA1(LLL)
-  640               CONTINUE
+                    ZCHI(IOF,:NGROUP,0)=GA1(:NGROUP)
                  ENDIF
               ENDIF
               DENISO=DENISO*TIMFCT
@@ -924,9 +880,7 @@
       EXIST=.FALSE.
       DO 740 IBM=1,NBMIX
       IF(MASK(IBM).OR.(.NOT.MASKK)) THEN
-         DO 690 LLL=1,NGROUP
-         GAF(IBM,LLL,1)=0.0
-  690    CONTINUE
+         GAF(IBM,:NGROUP,1)=0.0
          DO 730 ISOT=1,NBISO
          IF((MIX(ISOT).NE.IBM).OR.(DEN(ISOT).EQ.0.0)) GO TO 730
          JPLIB=IPISO(ISOT)
@@ -995,9 +949,7 @@
          DO 800 LLL=1,NGROUP
          ENEAVG=SQRT(GA1(LLL)*GA1(LLL+1))
          ZNU=1.0/(SQRT(ENEAVG)*SQFMAS)
-         DO 790 IBM=1,NBMIX
-         GAR(IBM,1)=REAL(ZNU)
-  790    CONTINUE
+         GAR(:NBMIX,1)=REAL(ZNU)
          KPLIB=IPGRP(LLL,1)
          CALL LCMPUT(KPLIB,'OVERV',NBMIX,2,GAR(1,1))
   800    CONTINUE
@@ -1013,11 +965,8 @@
       IDATA(8)=0
       IDATA(9)=0
       IF(LSTRD) IDATA(9)=1
-      IDATA(10)=0
-      IF(LWP1) IDATA(10)=1
-      DO 810 I=11,NSTATE
-      IDATA(I)=0
-  810 CONTINUE
+      IDATA(10)=NW
+      IDATA(11:NSTATE)=0
       CALL LCMLEN(IPLIB,'SPH',ILONG,ITYLCM)
       IF(ILONG.NE.0) IDATA(14)=1
       CALL LCMPUT(IPLIB,'TIMESTAMP',3,2,TMPDAY)
@@ -1034,11 +983,7 @@
                CALL LCMGET(IPLIB,'LAMBDA-D',GA3(1,1))
             ENDIF
          ENDIF
-         DO 825 KFIS=NFISS0+1,NFISSI
-         DO 820 IDEL=1,NDEL
-         GA3(IDEL,KFIS)=0.0
-  820    CONTINUE
-  825    CONTINUE
+         GA3(:NDEL,NFISS0+1:NFISSI)=0.0
          CALL LCMSIX(IPLIB,' ',2)
          DO 835 KFIS=1,NFISSI
          DO 830 IBM=1,NBMIX
@@ -1086,32 +1031,28 @@
 *----
       CALL LCMLEN(IPLIB,'MIXTURESVOL',ILONG,ITYLCM)
       IF(ILONG.GT.0) THEN
-        ALLOCATE(VOLMIX(NBMIX),NWTMIX(NGROUP),FLUX(NBMIX,NGROUP,2))
+        ALLOCATE(VOLMIX(NBMIX),NWTMIX(NGROUP),FLUX(NBMIX,NGROUP,NW+1))
         CALL LCMGET(IPLIB,'MIXTURESVOL',VOLMIX)
-        LWT0=.FALSE.
-        LWT1=.FALSE.
-        FLUX(:NBMIX,:NGROUP,:2)=0.0
+        FLUX(:NBMIX,:NGROUP,:NW+1)=0.0
         DO 860 ISOT=1,NBISO
         IBM=MIX(ISOT)
         IF(IBM.GT.0) THEN
           JPLIB=IPISO(ISOT)
           IF(C_ASSOCIATED(JPLIB)) THEN
-            CALL LCMLEN(JPLIB,'NWT0',ILONG,ITYLCM)
-            IF(ILONG.EQ.NGROUP) THEN
-              LWT0=.TRUE.
-              CALL LCMGET(JPLIB,'NWT0',NWTMIX)
+            DO IW=0,NW
+              WRITE(TEXT12,'(3HNWT,I1)') IW
+              CALL LCMLEN(JPLIB,TEXT12,ILONG,ITYLCM)
+              IF(ILONG.EQ.0) THEN
+                CALL LCMLIB(JPLIB)
+                WRITE(HSMG,'(8HLIBDEN: ,A,19H RECORD IS MISSING.)')
+     1          TRIM(TEXT12)
+                CALL XABORT(HSMG)
+              ENDIF
+              CALL LCMGET(JPLIB,TEXT12,NWTMIX)
               DO IGR=1,NGROUP
-                FLUX(IBM,IGR,1)=NWTMIX(IGR)*VOLMIX(IBM)
+                FLUX(IBM,IGR,IW+1)=NWTMIX(IGR)*VOLMIX(IBM)
               ENDDO
-            ENDIF
-            CALL LCMLEN(JPLIB,'NWT1',ILONG,ITYLCM)
-            IF(ILONG.EQ.NGROUP) THEN
-              LWT1=.TRUE.
-              CALL LCMGET(JPLIB,'NWT1',NWTMIX)
-              DO IGR=1,NGROUP
-                FLUX(IBM,IGR,2)=NWTMIX(IGR)*VOLMIX(IBM)
-              ENDDO
-            ENDIF
+            ENDDO
           ENDIF
         ENDIF
   860   CONTINUE
@@ -1120,8 +1061,14 @@
         JPLIB=LCMGID(IPLIB,'GROUP')
         DO 870 IGR=1,NGROUP
         KPLIB=LCMGIL(JPLIB,IGR)
-        IF(LWT0) CALL LCMPUT(KPLIB,'FLUX-INTG',NBMIX,2,FLUX(1,IGR,1))
-        IF(LWT1) CALL LCMPUT(KPLIB,'FLUX-INTG-P1',NBMIX,2,FLUX(1,IGR,2))
+        DO IW=0,NW
+          IF(IW.EQ.0) THEN
+            TEXT12='FLUX-INTG'
+          ELSE
+            WRITE(TEXT12,'(11HFLUX-INTG-P,I1)') IW
+          ENDIF
+          CALL LCMPUT(KPLIB,TEXT12,NBMIX,2,FLUX(1,IGR,IW+1))
+        ENDDO
   870   CONTINUE
         CALL LCMSIX(IPLIB,' ',2)
         DEALLOCATE(FLUX,NWTMIX,VOLMIX)
@@ -1133,7 +1080,7 @@
       DEALLOCATE(HNPART,C2PART,NGPART)
       DEALLOCATE(LMADE)
       DEALLOCATE(IPGRP)
-      DEALLOCATE(ZCHI,ZNUS,CHECK,SCAT,GAF,GAR,GA3,GA2)
+      DEALLOCATE(ZCHI,ZNUS,GAN,SCAT,CHECK,GAF,GAR,GA3,GA2)
       DEALLOCATE(NJJ,IJJ,INDFIS,IPOS,IJJM,NJJM)
       RETURN
 *----

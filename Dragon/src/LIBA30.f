@@ -341,6 +341,8 @@
                     SECT(IG)=SECT(IG)+SIGS(IG,1)
                   ENDDO
                   CALL LCMPUT(KPLIB,'NTOT0',NGRO,2,SECT)
+                  SECT(:NGRO)=1.0
+                  CALL LCMPUT(KPLIB,'NWT0',NGRO,2,SECT)
                   CALL LCMLEN(KPLIB,'NXN-TOTA',ILENG,ITYLCM)
                   IF(ILENG.GT.0) THEN
                     CALL LCMGET(KPLIB,'NXN-TOTA',SECT)
