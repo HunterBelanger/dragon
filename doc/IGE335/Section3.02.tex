@@ -46,6 +46,7 @@ $[$ \moc{CALENDF} \dusa{ipreci} $]$ \\
 $[$ \moc{CTRA} $\{$ \moc{NONE} $|$ \moc{APOL} $|$ \moc{WIMS} $|$ \moc{OLDW} $|$ \moc{LEAK} $\}$ $]$
 $[$ \moc{ANIS}  \dusa{naniso} $]$ \\
 $[$ \moc{STERN} \dusa{nstern} $]$ \\
+$[$ \moc{PARTICLE} \dusa{htype} $]$ \\
 $[$ \moc{ADJ} $]~[$ \moc{PROM} $]$ \\ 
 $[~\{$ \moc{CDEPCHN} $|$ \moc{RDEPCHN} $\}~]$ \\
 $[~\{$ \moc{SKIP} $|$ \moc{INTR} $|$ \moc{SUBG} $|$ \moc{PT} $|$ \moc{PTMC} $|$ \moc{PTSL} $|$ \moc{RSE} $[$ \dusa{svdeps} $]~|$ \moc{NEWL} $\}~]$ $[$
@@ -185,6 +186,20 @@ applied for both quantities except for specific charged particles cross sections
 applied on macroscopic cross sections. However, the heat deposition cross section contains a microscopic collisional stopping power which has not been
 corrected in ELECTR module of NJOY. This is why the charged particle {\tt H-FACTOR} data $-$ recovered from microscopic libraries produced by ELECTR, but not
 those produced by CEPXS-BFP $-$ should be corrected in DRAGON5.
+
+\item[\moc{PARTICLE}] keyword to specify the particle type associated with the
+{\sc microlib} and its embedded {\sc macrolib}. For coupled particle
+\moc{MATXS2} libraries, this particle is the secondary state of the transition.
+Equivalently, for a transition $q \rightarrow p$, this keyword specifies the
+produced particle $p$. Companion particles are the incident or source particles
+$q$ whose flux contributes to the source of $p$. This option is only compatible
+with a \moc{MATXS2} format library.
+
+\item[\dusa{htype}] character*1 name of the particle. Usual names are {\tt N}:
+neutrons, {\tt G}: photons, {\tt B}: electrons, {\tt C}: positrons and
+{\tt P}: protons. If the \moc{PARTICLE} keyword is not provided with a
+\moc{MATXS2} library, the first supported particle found in the MATXS2 file is
+used. For other library formats, the default particle is the neutron.
 
 \item[\moc{ADJ}] keyword to specify the production of adjoint macroscopic
 cross sections. By default, direct cross sections are produced.
