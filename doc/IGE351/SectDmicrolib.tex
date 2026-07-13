@@ -301,7 +301,10 @@ directory:
   {PARTICLE\blank{4}}{$*1$}{$I_{\rm part}\ge 1$} 
   {Character name of the particle associated to the microlib. Usual names for
   particles are {\tt N} (neutrons), {\tt G} (photons), {\tt B} (electrons),
-  {\tt C} (positrons) and {\tt P} (protons).}
+  {\tt C} (positrons) and {\tt P} (protons). In coupled sets, this is the
+  selected secondary particle. If no particle is explicitly selected when
+  reading a \moc{MATXS2} library, this record is set to the first supported
+  particle found in the file.}
 \OptCharEnr
   {PARTICLE-NAM}{($I_{\rm part}+1$)$*1$}{$I_{\rm part}\ge 1$} 
   {Character name associated to each particle.}
@@ -315,7 +318,7 @@ directory:
   {\listedir{penergy}}{$G_i+1$}{$I_{\rm part}\ge 1$}{eV}
   {Set of arrays containing energy groups limits for a companion particle. The character name
   of each sub-directory is the concatenation of the character*1 name of the particle with ``{\tt ENERGY}''.
-  For example, {\tt GENERGY} contains the energy mesh of secondary photons ($G_i+1$ values).}
+  For example, {\tt GENERGY} contains the energy mesh of companion photons ($G_i+1$ values).}
 \OptRealEnr
   {TIMESPER\blank{4}}{$2\times 3$}{$\mathcal{M}=2$}{}
   {Array $T_{j,i}$ that contains $T_{j,1}=t$, $T_{j,2}=B$ and $T_{j,3}=w$, the
@@ -1215,7 +1218,7 @@ isotopic directory.
    $\sigma_{0,c}^{k}$}
 \OptDirVar
   {\listedir{subiso}}{$I_{\rm part}\ge 1$}
-  {Set of sub-directories containing scattering information towards a companion particle. \listedir{subiso}
+  {Set of sub-directories containing scattering information from a companion particle. \listedir{subiso}
   is the name of the companion particle (set to {\tt N}, {\tt G}, {\tt B}, {\tt C} or {\tt P}). This information
   is used to construct coupled sets of cross sections.}
 \end{DescriptionEnregistrement}
