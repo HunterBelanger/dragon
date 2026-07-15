@@ -24,7 +24,7 @@ LINKED_LIST
     ;
 
 MODULE
-    LIB: SALT: MCCGT: G2S: TONE: ASM: FLU: EDI: SPH: DELETE: ABORT: UTL: END:
+    LIB: SALT: MCCGT: G2S: TONE: ASM: FLU: EDI: SPH: DELETE: ABORT: UTL: GREP: END:
     ;
 
 PROCEDURE
@@ -53,6 +53,7 @@ REAL densMIXTRANS := 9.910508917136502 ; ! volume-fraction-weighed average betwe
 STRING  SPHType := "FixedPt" ;
 INTEGER IterEmax := 10 ;
 INTEGER m := 2 ; ! Anderson window size
+REAL keff ;
 
 *-------------------------------------------------------------------------------------------------
 *  Microlib: DRAGLIB ENDFB_VIIr1 SHEM 370 groups
@@ -149,7 +150,7 @@ Track_ssh Track_f_ssh := SALT: tiso ::
 *-------------------------------------------------------------------------------------------------
 MicroSS := TONE: Micro Track_ssh Track_f_ssh ::
      EDIT 1
-     GRMIN 25     (*1.05 MeV*)
+     GRMIN 15     (*2.865 MeV*)
      GRMAX 281    (*4.63 ev*)
      PIJ
      ;
@@ -167,7 +168,7 @@ Flux := FLU: System MicroSS Track1 Track_f1 :: EDIT 1 TYPE K P1 EXTE 1.0E-6 ;
 
 EdiCond := EDI: MicroSS Track1 Flux tiso_sect System :: 
     EDIT 2
-    MICR RES
+    MICR ALL
     MERG MIX
     COND  4 9 13 17 21 28 40 51 61 73 82 89 100 108 117 122 128 135 139 145 154 161 186
     204 212 235 248 260 270 285 338 354
@@ -224,6 +225,8 @@ Out := EDI: MicroCond Track2 Flux System ::
    SAVE
 ;
 
+GREP: Flux :: GETVAL 'K-EFFECTIVE' 1 1 1 >>keff<< ;
+ECHO "keff=" keff ;
 assertS Flux :: K-EFFECTIVE 1 1.182401 ;
 ECHO "test fa1_2level_370 completed" ;
 END: ;
