@@ -4,7 +4,7 @@
      >                  IGCR,EGCR,IMERGE,CURNAM,OLDNAM,IADF,NW,ICURR,
      >                  NBMICR,CARISO,NACTI,IACTI,IPRINT,MAXPTS,ICALL,
      >                  ISOTXS,LISO,LDEPL,LMACR,IADJ,MACGEO,IEUR,NOUT,
-     >                  HVOUT,BB2,IEDCUR,IGOVE)
+     >                  HVOUT,BB2,IEDCUR,IGOVE,IREB,INORM,IONEF)
 *
 *-----------------------------------------------------------------------
 *
@@ -105,6 +105,11 @@
 *         =0: flux edition only;
 *         =1: flux and current edition.
 * IGOVE   Golfier-Vergain flag (=0/1: don't/use Golfier-Vergain equ'n).
+* IREB    flag for rebuilding the macrolib:
+*         = 0 macrolib data is produced from input macrolib;
+*         = 1 macrolib data is produced from output microlib.
+* INORM   flag for within-group scattering normalization (0/1: off/on).
+* IONEF   flag for one-fissile isotope averaging (0/1: off/on).
 *
 *-----------------------------------------------------------------------
 *
@@ -119,7 +124,7 @@
      >              NMERGE,IHF,IFFAC,ILUPS,NSAVES,NSTATS,IGCR(NGROUP),
      >              IMERGE(NREG),IADF,NW,ICURR,NBMICR,NACTI,
      >              IACTI(NBMIX),IPRINT,MAXPTS,ICALL,ISOTXS,IADJ,
-     >              IEUR,NOUT,IEDCUR,IGOVE
+     >              IEUR,NOUT,IEDCUR,IGOVE,IREB,INORM,IONEF
       REAL          EGCR(NGROUP),BB2
       LOGICAL       LISO,LDEPL,LMACR
       CHARACTER     CURNAM*12,OLDNAM*12,CARISO(MAXED)*12,MACGEO*12,
@@ -698,6 +703,12 @@
         IADJ=0
       ELSE IF(CARLIR(:4).EQ.'PROD') THEN
         IADJ=1
+      ELSE IF(CARLIR(:7).EQ.'REBUILD') THEN
+        IREB=1
+      ELSE IF(CARLIR(:7).EQ.'WNORM') THEN
+        INORM=1
+      ELSE IF(CARLIR(:7).EQ.'ONEFIS') THEN
+        IONEF=1
       ELSE IF(CARLIR(:4).EQ.'LEAK') THEN
         CALL REDGET(ITYPLU,INTLIR,BB2,CARLIR,DBLLIR)
         IF(ITYPLU.NE.2) CALL XABORT('EDIGET: REAL DATA EXPECTED.')

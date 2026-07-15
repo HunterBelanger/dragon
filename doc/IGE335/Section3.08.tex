@@ -68,7 +68,7 @@ $[$ \moc{TAKE} $\{$ \\
 \hskip 0.8cm \moc{REGI} (\dusa{iregt}(ii),ii=1,nregio) $|$ \\
 \hskip 0.8cm \moc{MIX} (\dusa{imixt}(ii),ii=1,nbmix) $\}$ $]$  \\
 $[$ $\{$ \moc{P0W} $|$ \moc{P1W\_L} $|$ \moc{P1W\_TO} $|$ \moc{PNW\_SP} $\}$ $]$ \\
-$[$ \moc{EDI\_CURR} $]~[$ \moc{GOLVER} $]$ \\
+$[$ \moc{EDI\_CURR} $]~[$ \moc{GOLVER} $]~[$ \moc{REBUILD} $]~[$ \moc{WNORM} $]~[$ \moc{ONEFIS} $]$ \\
 $[$ \moc{COND} $[~\{$  \moc{NONE} $|$ ( \dusa{icond}(ii), ii=1,ngcond) $|$ ( \dusa{energy}(ii), ii=1,ngcond) $\}~]~]$\\
 $[$ \moc{MICR} $[~\{$ \moc{ALLX} $|$ \moc{NODEPL}$\}~]~[$ \moc{NOMACR} $]~[$ \moc{ISOTXS} $[$ \moc{ASCII} $]~]$ $\{$ \moc{ALL} $|$ \moc{RES} $|$ 
   \dusa{nis} (\dusa{HISO}(i),i=1,\dusa{nis}) $\}$\\
@@ -272,7 +272,6 @@ This option is only provided with SN and MOC discretizations. By default, only i
 
 \item[\moc{GOLVER}] keyword used to specify the use of the Golfier-Vergain diffusion coefficient formula. This formula is written
 $$D_{i,g}={\alpha_g\over 3\Sigma_{{\rm tr},i,g}}$$
-
 \noindent with the Golfier-Vergain factors $\alpha_g$ defined as
 $$\alpha_g={\sum_i  \int_{u_{g-1}}^{u_g} du \, {\displaystyle\phi_i(u) \over \displaystyle\left(\Sigma_i(u)-\Sigma_{{\rm s1},i}(u) \right) }
 \over \sum_i {\displaystyle\phi_{i,g} \over \displaystyle\Sigma_{{\rm tr},i,g}} }$$
@@ -283,6 +282,16 @@ $$\Sigma_{{\rm tr},i,g}={\int_{u_{g-1}}^{u_g} du \left(\Sigma(u) -\Sigma_{{\rm s
 
 By default, the diffusion coefficients are obtained by condensation of the fine-group leakage coefficients $d_i(u)$:
 $$D_{i,g}={\int_{u_{g-1}}^{u_g} du \, d_i(u) \, \phi_i(u) \over \int_{u_{g-1}}^{u_g} du \, \phi_i(u) }.$$
+
+\item[\moc{REBUILD}] keyword used to rebuild the embedded macrolib from condensed/homogenized microlib information. By default, the embedded macrolib
+is build without using microlib information. The "\moc{MICR RES REBUILD}" options are useful to create \dds{macrolib} data with a unique fission spectrum
+without making approximations.
+
+\item[\moc{WNORM}] keyword used to normalize the within-group scattering cross sections to be consistent with {\tt SIGS} information. By default,
+the within-group scattering cross sections are not renormalized.
+
+\item[\moc{ONEFIS}] keyword used to average the fission information contained in the embedded macrolib so as to obtain a unique fission spectrum. By
+default, the macrolib information is generated with different fission spectra, one for each fissile isotope.
 
 \item[\moc{COND}] keyword used to specify that a group condensation of the flux is to be performed.
 

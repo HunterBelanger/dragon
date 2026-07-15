@@ -1,7 +1,7 @@
 *DECK LIBDEN
       SUBROUTINE LIBDEN (IPLIB,NGROUP,NBISO,NBMIX,NW,NL,NDEL,NESP,
-     1 ISONAM,IPISO,MIX,DEN,MASK,MASKL,NED,NAMEAD,ITRANC,MAXNFI,NPART,
-     2 LSAME,ITSTMP,TMPDAY,STERN)
+     1 ISONAM,IPISO,MIX,DEN,MASK,MASKL,NED,NAMEAD,ITRANC,NFISS0,NFISSI,
+     2 LSAME,NPART,ITSTMP,TMPDAY,STERN)
 *
 *-----------------------------------------------------------------------
 *
@@ -39,11 +39,14 @@
 * NAMEAD  names of these extra edits.
 * ITRANC  type of transport corrections in the microlib
 *         (=0: no transport correction).
-* MAXNFI  maximum number of fissionable isotopes in a mixture.
-* NPART   number of companion particles.
-* LSAME   fission spectrum flag (=.true. if all the isotopes have the
+* NFISS0  number of fissile isotopes in a mixture before adding new
+*         fissile isotopes.
+* NFISSI  number of fissile isotopes in a mixture after adding new
+*         fissile isotopes.
+* LSAME   fission spectrum mask (=.true. if all the isotopes have the
 *         same fission spectrum and the same precursor group decay
 *         constants).
+* NPART   number of companion particles.
 * ITSTMP  type of cross section perturbation (=0: perturbation
 *         forbidden; =1: perturbation not used even if present;
 *         =2: perturbation used if present).
@@ -59,24 +62,23 @@
 *----
       TYPE(C_PTR) IPLIB,IPISO(NBISO)
       INTEGER NGROUP,NBISO,NBMIX,NW,NL,NDEL,NESP,ISONAM(3,NBISO),
-     1 MIX(NBISO),NED,ITRANC,MAXNFI,NPART,NAMEAD(2,NED),ITSTMP,STERN,
-     2 IPART
+     1 MIX(NBISO),NED,ITRANC,NFISS0,NFISSI,NPART,NAMEAD(2,NED),ITSTMP,
+     2 STERN
       REAL DEN(NBISO),TMPDAY(3)
       LOGICAL MASK(NBMIX),MASKL(NGROUP),LSAME
 *----
 *  LOCAL VARIABLES
 *----
       INTEGER NBLK,NSTATE,IOUT,MAXESP
-      PARAMETER (NBLK=50,NSTATE=40,IOUT=6,MAXESP=4)
+      PARAMETER (NBLK=100,NSTATE=40,IOUT=6,MAXESP=4)
       CHARACTER CM*4,CV*12,HSMG*131,TEXT12*12,HCM(0:10)*2,NORD(3)*4,
-     1 TEXT2*2,HPRT1*1
-      CHARACTER(LEN=12) HGROUP
+     1 TEXT2*2,HPRT1*1,HGROUP*12
       LOGICAL EXIST,MASKK,LOGL,LALL,LSTRD,LH,LC,LEMOM,LOVERV,LDIFF,
      1 LFISS
       INTEGER IDATA(NSTATE),IESP(MAXESP+1),IW,I,I0,IOF,IOF0,IP,IPOSDE,
      1 IPASS,ISP,IGR,IG1,LLL,LLL0,IGMIN,IGMAX,IBM,IDEL,IED,IFIS,
      2 NXSPER,ISOT,IBLK,ILONG,LENGTZ,ITYLCM,IWFIS,IXSPER,KFIS,M,NBM0,
-     3 NFISS0,NFISSI,NGROUPS,IP2,NGMAX,NGPRI
+     3 NGROUPS,INBFIS,IP2,NGMAX,NGPRI,IPART
       REAL TMPPER(2,3),TIMFCT,DENISO,ENEAVG,FACT,TOTDEN,XTF
       DOUBLE PRECISION SQFMAS,XDRCST,NMASS,EVJ,ZNU
       TYPE(C_PTR) JPLIB,KPLIB
@@ -104,10 +106,10 @@
 *   IPGRP   LCM pointers of the macrolib groupwise directories.
 *----
       ALLOCATE(NJJM(NBMIX,NBLK),IJJM(NBMIX,NBLK),IPOS(NBMIX),
-     1 INDFIS(NBMIX,MAXNFI),IJJ(NGROUP),NJJ(NGROUP))
-      ALLOCATE(GA3(NDEL,MAXNFI),GAR(NBMIX,NBLK+1),
-     1 ZNUS(NBMIX*MAXNFI*NESP,NGROUP,0:NDEL),
-     2 ZCHI(NBMIX*MAXNFI*NESP,NGROUP,0:NDEL))
+     1 INDFIS(NBMIX,NFISSI),IJJ(NGROUP),NJJ(NGROUP))
+      ALLOCATE(GA3(NDEL,NFISSI),GAR(NBMIX,NBLK+1),
+     1 ZNUS(NBMIX*NFISSI*NESP,NGROUP,0:NDEL),
+     2 ZCHI(NBMIX*NFISSI*NESP,NGROUP,0:NDEL))
       ALLOCATE(IPGRP(NGROUP,NPART+1))
       ALLOCATE(LMADE(NBISO))
       ALLOCATE(NGPART(NPART+1),C2PART(NPART+1),HNPART(NPART+1))
@@ -171,18 +173,16 @@
 *----
       LDIFF=.TRUE.
       CALL LCMLEN(IPLIB,'MACROLIB',ILONG,ITYLCM)
-
       MASKK=(ILONG.EQ.-1)
       IF(MASKK) THEN
+         INBFIS=NFISS0
          CALL LCMSIX(IPLIB,'MACROLIB',1)
          CALL LCMGTC(IPLIB,'SIGNATURE',12,TEXT12)
          IF(TEXT12.NE.'L_MACROLIB') THEN
             CALL XABORT('LIBDEN: INVALID SIGNATURE ON THE MACROLIB.')
          ENDIF
          CALL LCMGET(IPLIB,'STATE-VECTOR',IDATA)
-
          NBM0=IDATA(2)
-         NFISSI=IDATA(4)/NESP
          LDIFF=(IDATA(9).EQ.1)
          IF(IDATA(1).NE.NGROUP) THEN
             WRITE(HSMG,'(37HLIBDEN: EXISTING MACROLIB HAS NGROUP=,I4,
@@ -196,9 +196,9 @@
             WRITE(HSMG,'(36HLIBDEN: EXISTING MACROLIB HAS NBMIX=,I4,
      1      24H NEW MACROLIB HAS NBMIX=,I4,1H.)') NBM0,NBMIX
             CALL XABORT(HSMG)
-         ELSE IF(NFISSI.GT.NBISO) THEN
+         ELSE IF(IDATA(4)/NESP.GT.NFISSI) THEN
             WRITE(HSMG,'(37HLIBDEN: EXISTING MACROLIB HAS NFISSI=,I4,
-     1      13H GREATER THAN,I5,1H.)') IDATA(4),NBISO
+     1      13H GREATER THAN,I5,1H.)') IDATA(4)/NESP,NFISSI
             CALL XABORT(HSMG)
          ENDIF
          IF(NFISSI.GT.0) THEN
@@ -219,14 +219,12 @@
 *              REORDER THE 'FISSIONINDEX' MATRIX.
                ALLOCATE(IWRK(ILONG))
                CALL LCMGET(IPLIB,'FISSIONINDEX',IWRK)
-               DO 31 IFIS=1,NFISSI
+               DO 30 IFIS=1,NFISSI
                DO 20 IBM=1,NBM0
                INDFIS(IBM,IFIS)=IWRK((IFIS-1)*NBM0+IBM)
    20          CONTINUE
-               DO 30 IBM=NBM0+1,NBMIX
-               INDFIS(IBM,IFIS)=0
+               INDFIS(NBM0+1:NBMIX,IFIS)=0
    30          CONTINUE
-   31          CONTINUE
                DEALLOCATE(IWRK)
             ELSE
                CALL XABORT('LIBDEN: INVALID NUMBER OF MIXTURES.')
@@ -235,7 +233,7 @@
          CALL LCMSIX(IPLIB,' ',2)
          LALL=NBMIX.GT.NBM0
       ELSE
-         NFISSI=0
+         INBFIS=0
          LALL=.FALSE.
       ENDIF
 *----
@@ -306,12 +304,13 @@
       ENDIF
    32   CONTINUE
       ENDIF
-
+*----
+*  TRANSITION MATRIX ALLOCATION
+*----
       NGMAX=MAX(NGROUP,MAXVAL(NGPART))
       ALLOCATE(GA2(NGROUP*NGMAX),GAF(NBMIX,NGMAX,NBLK),
      1 SCAT(NGMAX*NBMIX),CHECK(NBMIX,NGMAX,NL),
      2 GAN(NBMIX,NGROUP,2*NW+2))
-
 *----
 *  SELECT NUMBER OF GROUPS TO PROCESS
 *----
@@ -746,7 +745,6 @@
 *----
 *  PROCESS THE FISSION VECTORS FOR EACH NEW FISSILE ISOTOPE.
 *----
-      NFISS0=NFISSI
       DO 460 ISOT=1,NBISO
       IBM=MIX(ISOT)
       IF(IBM.EQ.0) GO TO 460
@@ -770,32 +768,34 @@
             LFISS=LFISS.OR.(GA1(IGR).GT.0.0)
   425       CONTINUE
             IF(.NOT.LFISS) GO TO 455
-            DO 430 IFIS=1,NFISSI
+            DO 430 IFIS=1,INBFIS
             IWFIS=INDFIS(IBM,IFIS)
             IF((IWFIS.EQ.ISOT).OR.(IWFIS.EQ.0)) THEN
                KFIS=IFIS
-               GO TO 450
+               GO TO 435
             ENDIF
   430       CONTINUE
-            NFISSI=NFISSI+1
-            IF(NFISSI.GT.MAXNFI) CALL XABORT('LIBDEN: INDFIS IS FULL.')
-            KFIS=NFISSI
+            INBFIS=INBFIS+1
+            IF(INBFIS.GT.NFISSI) CALL XABORT('LIBDEN: INDFIS IS FULL.')
+            KFIS=INBFIS
             INDFIS(:NBMIX,KFIS)=0
-  450       INDFIS(IBM,KFIS)=ISOT
+  435       INDFIS(IBM,KFIS)=ISOT
          ENDIF
   455    CONTINUE
       ENDIF
   460 CONTINUE
+      IF(INBFIS.NE.NFISSI) CALL XABORT('LIBDEN: INVALID NUMBER OF FISS'
+     1 //'ILE ISOTOPES.')
       IF(NFISS0.GT.0) THEN
          ALLOCATE(WRK1(NBM0,NFISS0*NESP),WRK2(NBM0,NFISS0*NESP))
          DO 480 LLL=1,NGROUP
          IF(MASKL(LLL).OR.LALL) THEN
-            ZNUS(:NBMIX*MAXNFI*NESP,LLL,0:NDEL)=0.0
-            ZCHI(:NBMIX*MAXNFI*NESP,LLL,0:NDEL)=0.0
-            KPLIB=IPGRP(LLL,IPART)
+            ZNUS(:NBMIX*NFISSI*NESP,LLL,0:NDEL)=0.0
+            ZCHI(:NBMIX*NFISSI*NESP,LLL,0:NDEL)=0.0
+            KPLIB=IPGRP(LLL,1)
             CALL LCMLEN(KPLIB,'NUSIGF',ILONG,ITYLCM)
             IF(ILONG.NE.NBM0*NFISS0*NESP) THEN
-               CALL XABORT('LIBDEN: NBM ERROR.')
+               CALL XABORT('LIBDEN: SIZE ERROR.')
             ENDIF
             CALL LCMGET(KPLIB,'NUSIGF',WRK1)
             CALL LCMGET(KPLIB,'CHI',WRK2)
@@ -965,9 +965,12 @@
 *-
          DO 680 LLL=1,NGROUP
          IF(MASKL(LLL).OR.LALL) THEN
-            KPLIB=IPGRP(LLL,IPART)
-            ILONG=NBMIX*NFISSI*NESP
-            IF(LSAME) ILONG=NBMIX
+            KPLIB=IPGRP(LLL,1)
+            IF(LSAME) THEN
+              ILONG=NBMIX
+            ELSE
+              ILONG=NBMIX*NFISSI*NESP
+            ENDIF
             CALL LCMPUT(KPLIB,'NUSIGF',ILONG,2,ZNUS(1,LLL,0))
             CALL LCMPUT(KPLIB,'CHI',ILONG,2,ZCHI(1,LLL,0))
             DO 670 IDEL=1,NDEL
@@ -1051,6 +1054,7 @@
         IDATA(5)=NED
         TEXT12='L_MACROLIB'
         CALL LCMPTC(IPLIB,'SIGNATURE',12,TEXT12)
+        CALL LCMPUT(IPLIB,'ENERGY',NGROUP+1,2,GA1)
       ENDIF
 *----
 *  COMPUTE 1/V (ENER IS IN EV, NEUTRON MASS IS IN KG)
@@ -1069,7 +1073,13 @@
 *----
 *  SET THE STATE VECTOR
 *----
-      IF(LSAME) IDATA(4)=MIN(NFISSI*NESP,1)
+      IF(NFISSI.EQ.0) THEN
+        IDATA(4)=0
+      ELSE IF(LSAME) THEN
+        IDATA(4)=1
+      ELSE
+        IDATA(4)=NFISSI*NESP
+      ENDIF
       IDATA(6)=ITRANC
       IF(ITRANC.NE.0) IDATA(6)=2
       IDATA(7)=NDEL
