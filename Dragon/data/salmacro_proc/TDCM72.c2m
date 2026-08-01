@@ -101,7 +101,7 @@ OUT := EDI: MACRO4G TRACK FLUX ::
     COND
     ;
 
-assertS FLUX :: 'K-EFFECTIVE' 1 1.000023 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9970580 ;
 ECHO "test TDCM72 completed" ;
 END: ;
 QUIT "LIST" .

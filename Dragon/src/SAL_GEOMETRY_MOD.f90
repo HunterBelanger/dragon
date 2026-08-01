@@ -3616,7 +3616,7 @@ CONTAINS
     ! GG     geometry descriptor before and after unfolding
     !
     !Parameters: output
-    ! IFOLD folded element indices corresponding to unfolded ones
+    ! IFOLD  folded element indices corresponding to unfolded ones
     !
     !---------------------------------------------------------------------
     !
@@ -3891,7 +3891,7 @@ CONTAINS
     ! GG     geometry descriptor before and after unfolding
     !
     !Parameters: output
-    ! IFOLD folded element indices corresponding to unfolded ones
+    ! IFOLD  folded element indices corresponding to unfolded ones
     !
     !---------------------------------------------------------------------
     !
@@ -4083,7 +4083,7 @@ CONTAINS
       IF(I2(1,ELEM).NE.0) IFOLD(I2(1,ELEM))=ELEM
     ENDDO
     DO ELEM=1,GG2%NB_ELEM
-      IF(I2(2,ELEM).NE.0) IFOLD(I2(2,ELEM))=ELEM
+      IF(I2(2,ELEM).NE.0) IFOLD(I2(2,ELEM))=-ELEM
     ENDDO
     GG%IPAR=>TMP_IPAR; GG%RPAR=>TMP_RPAR;
     GG%NB_ELEM=TMP_NB_ELEM

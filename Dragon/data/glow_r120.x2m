@@ -104,7 +104,7 @@ TRACK TRACK_f := SALT: TDT_LAT_IC ::
 *-----------------------------------------------------
 CP := ASM: MACRO4G TRACK TRACK_f :: ARM ;
 FLUX := FLU: MACRO4G CP TRACK TRACK_f :: TYPE K ;
-assertS FLUX :: 'K-EFFECTIVE' 1 0.9583023 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9557796 ;
 TRACK TRACK_f CP FLUX := DELETE: TRACK TRACK_f CP FLUX ;
 *-----------------------------------------------------
 *-----------------------------------------------------
