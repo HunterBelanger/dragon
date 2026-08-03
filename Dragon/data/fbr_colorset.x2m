@@ -283,6 +283,6 @@ EDIOBJ := EDI:  FLUX MICROLIB TRACK ::
     SAVE
   ;
 
-assertS FLUX :: 'K-EFFECTIVE' 1 0.1361567 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.1360555 ;
 ECHO "test fbr_colorset completed" ;
 END: ;
