@@ -566,10 +566,15 @@
            WRITE(TEXT12,'(4HNTOT,I1,3X,A4)') IW,NORD(IXSPER)
            CALL LCMLEN(JPLIB,TEXT12,ILONG,ITYLCM)
            IF(ILONG.EQ.0) THEN
-             CALL LCMLIB(JPLIB)
-             WRITE(HSMG,'(8HLIBDEN: ,A,19H RECORD IS MISSING.)')
-     1       TRIM(TEXT12)
-             CALL XABORT(HSMG)
+             IF(IW.GT.0) THEN
+               ! use NTOT0 information
+               WRITE(TEXT12,'(5HNTOT0,3X,A4)') NORD(IXSPER)
+             ELSE
+               CALL LCMLIB(JPLIB)
+               WRITE(HSMG,'(8HLIBDEN: ,A,19H RECORD IS MISSING.)')
+     1         TRIM(TEXT12)
+               CALL XABORT(HSMG)
+             ENDIF
            ENDIF
            CALL LCMGET(JPLIB,TEXT12,GA1)
            DO 260 LLL=1,NGROUP
@@ -1164,10 +1169,15 @@
               WRITE(TEXT12,'(3HNWT,I1)') IW
               CALL LCMLEN(JPLIB,TEXT12,ILONG,ITYLCM)
               IF(ILONG.EQ.0) THEN
-                CALL LCMLIB(JPLIB)
-                WRITE(HSMG,'(8HLIBDEN: ,A,19H RECORD IS MISSING.)')
-     1          TRIM(TEXT12)
-                CALL XABORT(HSMG)
+                IF(IW.GT.0) THEN
+                  ! use NWT0 information
+                  TEXT12='NWT0'
+                ELSE
+                  CALL LCMLIB(JPLIB)
+                  WRITE(HSMG,'(8HLIBDEN: ,A,19H RECORD IS MISSING.)')
+     1            TRIM(TEXT12)
+                  CALL XABORT(HSMG)
+                ENDIF
               ENDIF
               CALL LCMGET(JPLIB,TEXT12,NWTMIX)
               DO IGR=1,NGROUP

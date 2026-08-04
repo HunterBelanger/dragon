@@ -95,7 +95,7 @@
 *  SET THE MAXIMUM SIGS (NL) AND NTOT (NW) ORDERS
 *----
       NL=1
-      NW=0
+      NW=1 ! activate NTOT1 data
       IF(IACCS.EQ.0) THEN
         JPCPO=LCMGID(IPCPO,'MIXTURES')
         DO 10 IBMOLD=1,NMIL
