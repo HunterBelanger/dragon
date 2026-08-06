@@ -1626,6 +1626,7 @@ $[$ \moc{COND} $[~\{$ \moc{NONE} $|$ (\dusa{icond}(i), i=1,ngcond) $\}~]~]$ \\
 $[$ \moc{INTG} $\{$ \moc{NONE} $|$ \moc{COMP} $|$ \moc{MATX} $|$ \moc{IN} $|$ \moc{MIX} $|$ (\dusa{ihom}(i), i=1,nreg) $|$ \\
 \hskip 0.5cm \moc{VAL} \dusa{nhom} $[[$ \moc{RECT} \dusa{xm} \dusa{xp} \dusa{ym} \dusa{yp} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]~[[$ \moc{TRIA} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]$ \\
 \hskip 0.5cm $[[$ \moc{QUAD} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} \dusa{x4} \dusa{y4} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]~[$ \moc{REMIX} (\dusa{imix2}(ii),ii=1,nhom) $]~\}~]$ \\
+$[$ \moc{PKIN} $]$ \\
 ;
 \end{DataStructure}
 \goodbreak
@@ -1729,6 +1730,8 @@ repeating the \moc{RECT} and/or \moc{TRIA} and/or \moc{QUAD} data structures.
 
 \item[\dusa{imix2}] array of rehomogenized region numbers to which are associated the regions indices created {\sl after} the \moc{VAL} homogenization
 was performed. In the editing routines a value of \dusa{imix2}=0 allows the corresponding region to be neglected.
+
+\item[\moc{PKIN}] keyword used to compute point kinetics parameters for the full core. This option activates option \moc{PROD} and requires an adjoint flux solution.
 
 \end{ListeDeDescription}
 \clearpage
