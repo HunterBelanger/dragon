@@ -239,7 +239,7 @@
           WRITE(6,*) ' AFTER ',NAMCH2,(WINT(ICH2,I),I=1,NK)
         ENDIF
       ELSE
-        WRITE(6,*) ' CHANNEL TO POOL '
+        IF(IPRT.GT.0) WRITE(6,*) ' CHANNEL TO POOL '
 *----
 *  RECOVER DISCHARGED FUEL BURNUPS
 *----
