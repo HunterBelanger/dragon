@@ -88,7 +88,6 @@
      +  //'NUMBER OF PARAMETERS')
       IPMAP=C_NULL_PTR
       IPPOW=C_NULL_PTR
-      IPMIC=C_NULL_PTR
       IPMIC2=C_NULL_PTR
       IPMIC3=C_NULL_PTR
       IF(JENTRY(1).EQ.0) THEN
@@ -98,6 +97,7 @@
         IF(IENTRY(1).GT.2) CALL XABORT('@TINST: LCM OR XSM OBJECT TYPE'
      +  //' FOR ENTRY='//TEXT12//'.')
       ELSE
+        IPMIC=C_NULL_PTR
         I=1
       ENDIF
       DO IEN=I,NENTRY
@@ -116,7 +116,6 @@
         ELSEIF(HSIGN.EQ.'L_LIBRARY') THEN
           IF(.NOT.C_ASSOCIATED(IPMIC2)) THEN
             IPMIC2=KENTRY(IEN)
-            CALL LCMEQU(IPMIC2,IPMIC)
             IF(JENTRY(IEN).NE.2) CALL XABORT('@TINST: READ-ONLY MODE'
      +      //' FOR SECOND L_LIBRARY EXPECTED')
           ELSE
@@ -167,7 +166,7 @@
 *----
 *  READ INPUT DATA
 *----
-      IMPX=0
+      IMPX=1
       LNOTHING=.TRUE.
       LMIC=.FALSE.
       TTIME=0.0
