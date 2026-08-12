@@ -18,6 +18,7 @@
 MODULE EDIG2S_MOD
   
   USE PRECISION_AND_KINDS, ONLY : PDB
+  USE GANLIB
 
 CONTAINS
   !
@@ -25,7 +26,8 @@ CONTAINS
     !----
     !  Compute the barycentric coordinates of point (CX,CY) in a triangle
     !----
-    REAL(PDB) :: NODE(6),CX,CY,TLAMB(3)
+    REAL :: NODE(6)
+    REAL(PDB) :: CX,CY,TLAMB(3)
     !
     TLAMB(1) = ((NODE(4) - NODE(6))*(CX - NODE(5)) + (NODE(5) - NODE(3))*(CY - NODE(6))) / &
             ((NODE(4) - NODE(6))*(NODE(1) - NODE(5)) + (NODE(5) - NODE(3))*(NODE(2) - NODE(6)))
@@ -34,17 +36,48 @@ CONTAINS
     TLAMB(3) = 1.0D0 - TLAMB(1) - TLAMB(2)
   END FUNCTION EDIBAR
   !
-  SUBROUTINE EDIG2S(IPRINT,IFGEO,NREG,NMERGE,IMERGE)
+  FUNCTION COMPUTE_CENTROID(P, NUM_PTS) RESULT(CXY)
     !----
-    !  Process RECT and TRIA data options
+    !  Compute the centroid of a polygon
+    !----
+    REAL, INTENT(IN) :: P(2*NUM_PTS)
+    INTEGER, INTENT(IN) :: NUM_PTS
+    REAL :: CXY(2), SIGNED_AREA, TEMP_AREA, CXY_ACC(2)
+    INTEGER :: I, J
+    !
+    SIGNED_AREA = 0.0
+    CXY_ACC(:2) = 0.0
+    DO I = 1, NUM_PTS
+    J = MOD(I, NUM_PTS) + 1  ! next vertex index (wraps around)
+      TEMP_AREA = (P((I-1)*2+1) * P(J*2)) - (P((J-1)*2+1) * P(I*2))
+      SIGNED_AREA = SIGNED_AREA + TEMP_AREA
+      CXY_ACC(1) = CXY_ACC(1) + (P((I-1)*2+1) + P((J-1)*2+1)) * TEMP_AREA
+      CXY_ACC(2) = CXY_ACC(2) + (P(I*2) + P(J*2)) * TEMP_AREA
+    ENDDO
+    IF (ABS(SIGNED_AREA) > 1E-5) THEN
+      CXY(:2) = CXY_ACC(:2) / (3.0 * SIGNED_AREA)
+    ELSE
+      ! fallback to simple vertex average if area is degenerate
+      DO I = 1, NUM_PTS
+        CXY_ACC(1) = CXY_ACC(1) + P((I-1)*2+1)
+        CXY_ACC(2) = CXY_ACC(2) + P(I*2)
+      ENDDO
+      CXY(:2) = CXY_ACC(:2) / REAL(NUM_PTS)
+    ENDIF
+  END FUNCTION COMPUTE_CENTROID
+  !
+  SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
+    !----
+    !  Process RECT, TRIA and QUAD data options
     !
     !Parameters: input
     ! IPRINT  print flag.
+    ! IPGEO2  pointer towards the macrogeometry.
     ! IFGEO   unit file number of the surfacic file.
     ! NREG    number of regions.
     !
     !Parameters: input
-    ! NMERGE  number of merged indices in array IMERGE.
+    ! NMERGE  number of merged indices in array IMERGE after REMIX.
     ! IMERGE  merged regions position.
     !
     !----
@@ -52,61 +85,55 @@ CONTAINS
     !----
     !  Subroutine arguments
     !----
+    TYPE(C_PTR) IPGEO2
     INTEGER IPRINT,IFGEO,NREG,NMERGE,IMERGE(NREG)
     !----
     !  Local variables
     !----
-    INTEGER PREC,DATAIN(25),IPAR(5)
-    REAL DATARE(25)
-    REAL(PDB) CX,CY,DX,DY,SAA,SAB,ANGL,RPAR(5),TLAMB1(3),TLAMB2(3),ZNODE(6)
+    PARAMETER(IFOUT0=0,NSTATE=40)
+    INTEGER PREC,DATAIN(25),IPAR(5),ISTATE(NSTATE)
+    REAL DATARE(25),ZNODE(6)
+    REAL(PDB) CX,CY,DX,DY,SAA,SAB,ANGL,RPAR(5),TLAMB1(3),TLAMB2(3)
     REAL(PDB) NODX1,NODX2,NODY1,NODY2
     REAL(PDB), PARAMETER :: CONV=3.141592654_PDB/180.0_PDB
-    PARAMETER(IFOUT0=0)
-    CHARACTER NAME_GEOM*12,CARLIR*8,HSMG*131
-    DOUBLE PRECISION DBLLIR
+    CHARACTER NAME_GEOM*12,HSMG*131
     !----
     !  Allocatable arrays
     !----
-    INTEGER, DIMENSION(:), ALLOCATABLE :: NUM_MERGE,IFLUX,ITNODE
+    INTEGER, DIMENSION(:), ALLOCATABLE :: NUM_MERGE,IFLUX,ITNODE,IREMIX
     INTEGER, DIMENSION(:,:), ALLOCATABLE :: ICOUNT
     REAL(PDB), DIMENSION(:), ALLOCATABLE :: SURF
-    REAL(PDB), DIMENSION(:,:), ALLOCATABLE :: NODE
+    REAL, DIMENSION(:,:), ALLOCATABLE :: NODE
     !----
-    !  Read homogeneous node definitions
+    !  Recover macrogeometry
     !----
-    CALL REDGET(ITYPLU,NMERGE,REALIR,CARLIR,DBLLIR)
-    IF(ITYPLU.NE.1) CALL XABORT('EDIG2S: INTEGER VARIABLE EXPECTED.')
-    IF(NMERGE.LE.0) CALL XABORT('EDIG2S: INVALID VALUE OF NMERGE.')
-    ALLOCATE(NODE(8,NMERGE),ITNODE(NMERGE))
-    DO IM=1,NMERGE
-      CALL REDGET(ITYPLU,INTLIR,REALIR,CARLIR,DBLLIR)
-      IF(ITYPLU.NE.3) CALL XABORT('EDIG2S: CHARACTER VARIABLE EXPECTED.')
-      IF(CARLIR.EQ.'RECT') THEN
-        ITNODE(IM)=1
-        DO I=1,4
-          CALL REDGET(ITYPLU,INTLIR,REALIR,CARLIR,DBLLIR)
-          IF(ITYPLU.NE.2) CALL XABORT('EDIG2S: REAL VARIABLE EXPECTED(1).')
-          NODE(I,IM)=REALIR
-        ENDDO
-        NODE(5:6,IM)=0.0D0
-      ELSE IF(CARLIR.EQ.'TRIA') THEN
-        ITNODE(IM)=2
-        DO I=1,6
-          CALL REDGET(ITYPLU,INTLIR,REALIR,CARLIR,DBLLIR)
-          IF(ITYPLU.NE.2) CALL XABORT('EDIG2S: REAL VARIABLE EXPECTED(2).')
-          NODE(I,IM)=REALIR
-        ENDDO
-      ELSE IF(CARLIR.EQ.'QUAD') THEN
-        ITNODE(IM)=3
-        DO I=1,8
-          CALL REDGET(ITYPLU,INTLIR,REALIR,CARLIR,DBLLIR)
-          IF(ITYPLU.NE.2) CALL XABORT('EDIG2S: REAL VARIABLE EXPECTED(3).')
-          NODE(I,IM)=REALIR
-        ENDDO
-      ELSE
-        CALL XABORT('EDIG2S: *RECT*, *TRIA* OR *QUAD* KEYWORD EXPECTED.')
-      ENDIF
-    ENDDO
+    IF(.NOT.C_ASSOCIATED(IPGEO2)) THEN
+      CALL XABORT('EDIG2S: MACROGEOMETRY IS NOT DEFINED.')
+    ENDIF
+    CALL LCMGET(IPGEO2,'STATE-VECTOR',ISTATE)
+    IF(ISTATE(1).NE.40) CALL XABORT('EDIG2S: INVALID TYPE OF MACROGEOMETRY.')
+    CALL LCMSIX(IPGEO2,'MACRO-GEOM',1)
+      CALL LCMGET(IPGEO2,'STATE-VECTOR',ISTATE)
+      IDIM=ISTATE(1)
+      NZS=ISTATE(2)
+      NMERGE=ISTATE(4)
+      ALLOCATE(NODE(IDIM,NZS),ITNODE(NZS))
+      CALL LCMGET(IPGEO2,'NODE',NODE)
+      CALL LCMGET(IPGEO2,'ITNODE',ITNODE)
+      IF(IPRINT.GT.0) WRITE(6,200) ISTATE(:5)
+      DO IM=1,NZS
+        IF(ITNODE(IM).EQ.1) THEN
+          IF(IDIM.LT.4) CALL XABORT('EDIG2S: IDIM OVERFLOW(1).')
+        ELSE IF(ITNODE(IM).EQ.2) THEN
+          IF(IDIM.LT.6) CALL XABORT('EDIG2S: IDIM OVERFLOW(2).')
+        ELSE IF(ITNODE(IM).EQ.3) THEN
+          IF(IDIM.LT.8) CALL XABORT('EDIG2S: IDIM OVERFLOW(3).')
+        ELSE IF(ITNODE(IM).EQ.4) THEN
+          IF(IDIM.LT.12) CALL XABORT('EDIG2S: IDIM OVERFLOW(4).')
+        ENDIF
+      ENDDO
+      IF(ISTATE(5).EQ.3) CALL XABORT('EDIG2S: 3D NOT SUPPORTED.')
+    CALL LCMSIX(IPGEO2,' ',2)
     !----
     !  Determine homogenization indices
     !----
@@ -128,8 +155,8 @@ CONTAINS
     ALLOCATE(IFLUX(NBFLUX))
     CALL SALGET(IFLUX,NBFLUX,IFGEO,IFOUT0,'macro order number per flux region.')
     DEALLOCATE(IFLUX)
-    ALLOCATE(ICOUNT(NBNODE,NMERGE))
-    ICOUNT(:NBNODE,:NMERGE)=0
+    ALLOCATE(ICOUNT(NBNODE,NZS))
+    ICOUNT(:NBNODE,:NZS)=0
     DO IELEM=1,NBELEM
       IPAR(:)=0
       RPAR(:)=0.0
@@ -150,7 +177,7 @@ CONTAINS
       IF(ITYPE.EQ.1) THEN
         CX=RPAR(1) ; CY=RPAR(2)
         DX=CX+RPAR(3) ; DY=CY+RPAR(4)
-        LOOP1: DO IM=1,NMERGE
+        LOOP1: DO IM=1,NZS
           IF(ITNODE(IM).EQ.1) THEN
             NODX1=NODE(1,IM) ; NODX2=NODE(2,IM)
             NODY1=NODE(3,IM) ; NODY2=NODE(4,IM)
@@ -220,11 +247,44 @@ CONTAINS
                 IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
               ENDIF
             ENDDO ! ITRI
+          ELSE IF(ITNODE(IM).EQ.4) THEN
+            ! the hexagon is represented as six triangles
+            ZNODE(5:6)=COMPUTE_CENTROID(NODE,6)
+            DO ITRI=1,6
+              IF(ITRI.LE.5) THEN
+                ZNODE(1:4)=NODE(2*ITRI-1:2*ITRI+2,IM)
+              ELSE
+                ZNODE(1:2)=NODE(11:12,IM)
+                ZNODE(3:4)=NODE(1:2,IM)
+              ENDIF
+              TLAMB1=EDIBAR(ZNODE,CX,CY)
+              TLAMB2=EDIBAR(ZNODE,DX,DY)
+              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS).AND. &
+                 (TLAMB2(1).GE.-EPS).AND.(TLAMB2(2).GE.-EPS).AND.(TLAMB2(3).GE.-EPS)) THEN
+                DO I=1,3
+                  IP=1+MOD(I,3)
+                  IF((ABS(TLAMB1(I)).LE.EPS).AND.(ABS(TLAMB2(I)).LE.EPS)) THEN
+                    IF(IPAR(2).EQ.0) THEN
+                      ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+                    ELSE IF(IPAR(3).EQ.0) THEN
+                      ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                    ELSE IF(TLAMB1(IP).LT.TLAMB2(IP)) THEN
+                      IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                    ELSE IF(TLAMB1(IP).GT.TLAMB2(IP)) THEN
+                      IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+                    ENDIF
+                    CYCLE LOOP1
+                  ENDIF
+                ENDDO
+                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+              ENDIF
+            ENDDO ! ITRI
           ENDIF
         ENDDO LOOP1
       ELSE IF(ITYPE.EQ.2) THEN
         CX=RPAR(1) ; CY=RPAR(2)
-        DO IM=1,NMERGE
+        DO IM=1,NZS
           IF(ITNODE(IM).EQ.1) THEN
             NODX1=NODE(1,IM) ; NODX2=NODE(2,IM)
             NODY1=NODE(3,IM) ; NODY2=NODE(4,IM)
@@ -244,6 +304,22 @@ CONTAINS
             DO ITRI=1,2
               ZNODE(:6)=NODE(:6,IM)
               IF(ITRI.EQ.2) ZNODE(3:6)=NODE(5:8,IM)
+              TLAMB1=EDIBAR(ZNODE,CX,CY)
+              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
+                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+              ENDIF
+            ENDDO
+          ELSE IF(ITNODE(IM).EQ.4) THEN
+            ! the hexagon is represented as six triangles
+            ZNODE(5:6)=COMPUTE_CENTROID(NODE,6)
+            DO ITRI=1,6
+              IF(ITRI.LE.5) THEN
+                ZNODE(:4)=NODE(2*ITRI-1:2*ITRI+2,IM)
+              ELSE
+                ZNODE(1:2)=NODE(11:12,IM)
+                ZNODE(3:4)=NODE(1:2,IM)
+              ENDIF
               TLAMB1=EDIBAR(ZNODE,CX,CY)
               IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
                 IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
@@ -260,7 +336,7 @@ CONTAINS
           ANGL=(SAB+SAA)*0.5+180.0
         ENDIF
         CX=RPAR(1)+COS(ANGL*CONV)*RPAR(3) ; CY=RPAR(2)+SIN(ANGL*CONV)*RPAR(3)
-        DO IM=1,NMERGE
+        DO IM=1,NZS
           IF(ITNODE(IM).EQ.1) THEN
             NODX1=NODE(1,IM) ; NODX2=NODE(2,IM)
             NODY1=NODE(3,IM) ; NODY2=NODE(4,IM)
@@ -286,13 +362,24 @@ CONTAINS
                 IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
               ENDIF
             ENDDO
+          ELSE IF(ITNODE(IM).EQ.4) THEN
+            ! the quadrilateral is represented as six triangles
+            DO ITRI=1,6
+              ZNODE(:6)=NODE(:6,IM)
+              IF(ITRI.EQ.6) ZNODE(3:6)=NODE(5:8,IM)
+              TLAMB1=EDIBAR(ZNODE,CX,CY)
+              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
+                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+              ENDIF
+            ENDDO
           ENDIF
         ENDDO
       ENDIF
     ENDDO
     IMERGE(:NREG)=0
     ITEST=0
-    DO IM=1,NMERGE
+    DO IM=1,NZS
       DO INODE=1,NBNODE
         IF(ICOUNT(INODE,IM).GT.0) THEN
           IF(IMERGE(NUM_MERGE(INODE)).NE.0) THEN
@@ -308,9 +395,9 @@ CONTAINS
     IF(IPRINT.GT.0) THEN
       WRITE(6,'(53H EDIG2S: NUMBER OF NODES PROCESSED BY HOMOGENIZATION=,I8/ &
       & 9X,32HNUMBER OF NODES IN THE GEOMETRY=,12X,I8/ &
-      & 9X,31HNUMBER OF HOMOGENEOUS MIXTURES=,13X,I8)') ITEST,NBNODE,NMERGE
-      ALLOCATE(SURF(NMERGE))
-      DO IM=1,NMERGE
+      & 9X,31HNUMBER OF HOMOGENEOUS MIXTURES=,13X,I8)') ITEST,NBNODE,NZS
+      ALLOCATE(SURF(NZS))
+      DO IM=1,NZS
         SURF(IM)=0.0D0
         IF(ITNODE(IM).EQ.1) THEN
           SURF(IM)=(NODE(2,IM)-NODE(1,IM))*(NODE(4,IM)-NODE(3,IM))
@@ -324,13 +411,51 @@ CONTAINS
             SURF(IM)=SURF(IM)+0.5D0*(ZNODE(1)*(ZNODE(4)-ZNODE(6))+ZNODE(3)*(ZNODE(6)-ZNODE(2))+ &
             & ZNODE(5)*(ZNODE(2)-ZNODE(4)))
           ENDDO ! ITRI
+        ELSE IF(ITNODE(IM).EQ.4) THEN
+          ZNODE(5:6)=COMPUTE_CENTROID(NODE,6)
+          DO ITRI=1,6
+            IF(ITRI.LE.5) THEN
+              ZNODE(:4)=NODE(2*ITRI-1:2*ITRI+2,IM)
+            ELSE
+              ZNODE(1:2)=NODE(11:12,IM)
+              ZNODE(3:4)=NODE(1:2,IM)
+            ENDIF
+            SURF(IM)=SURF(IM)+0.5D0*(ZNODE(1)*(ZNODE(4)-ZNODE(6))+ZNODE(3)*(ZNODE(6)-ZNODE(2))+ &
+            & ZNODE(5)*(ZNODE(2)-ZNODE(4)))
+          ENDDO ! ITRI
         ENDIF
       ENDDO
       WRITE(6,'(53H EDIG2S: ANALYTICAL OUTPUT NODE SURFACES BEFORE REMIX/(5X,1P,12E12.4))') &
-      & SURF(:NMERGE)
+      & SURF(:NZS)
       DEALLOCATE(SURF)
     ENDIF
     DEALLOCATE(NUM_MERGE,ICOUNT,ITNODE,NODE)
+    !----
+    !  Remix homogenized indices
+    !----
+    IF(NMERGE.GT.0) THEN
+      ALLOCATE(IREMIX(NZS))
+      CALL LCMGET(IPGEO2,'IREMIX',IREMIX)
+      NMERGE=0
+      DO IREG=1,NREG
+        IM=IMERGE(IREG)
+        IF(IM.GT.0) THEN
+          IF(IM.GT.NZS) CALL XABORT('EDIG2S: IMERGE OVERFLOW')
+          IMERGE(IREG)=IREMIX(IM)
+          NMERGE=MAX(NMERGE,IMERGE(IREG))
+        ENDIF
+      ENDDO
+      DEALLOCATE(IREMIX)
+    ELSE
+      NMERGE=NZS
+    ENDIF
     RETURN
+    !
+    200 FORMAT(/22H MACROGEOMETRY OPTIONS/1X,21(1H-)/ &
+    & 7H IDIM  ,I8,34H   (FIRST DIMENSION OF ARRAY NODE)/ &
+    & 7H NZS   ,I8,23H   (NUMBER OF MIXTURES)/ &
+    & 7H ISYM  ,I8,39H   (=0/1/2/3: UNDEFINED/NONE/REFL/ROTA)/ &
+    & 7H NMERGE,I8,33H   (=0/NUMBER OF MERGED MIXTURES)/ &
+    & 7H IDIM  ,I8,16H   (=2/3: 2D/3D))
   END SUBROUTINE EDIG2S
 END MODULE EDIG2S_MOD
