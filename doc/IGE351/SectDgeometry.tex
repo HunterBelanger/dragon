@@ -1,5 +1,4 @@
-\section{Contents of a
-\dir{geometry} directory}\label{sect:geometrydir}
+\section{Contents of a \dir{geometry} directory}\label{sect:geometrydir}
 
 The {\tt L\_GEOM} specification is used to store structured geometric data, i.e., data characterized by some regularity in space. Sub-geometries can be embedded at specific node positions to build a more complex geometry. The following regular geometries can be described with the {\tt L\_GEOM} specification:
 \begin{itemize}
@@ -49,7 +48,7 @@ F_{t} = \left\{
 24 & \textrm{Hexagonal 2-D geometry with annular sub-mesh} \\
 25 & \textrm{Hexagonal 3-D geometry with $z-$directed cylindrical sub-mesh } \\
 30 & \textrm{Do-it-yourself geometryfor the interface current method} \\
-40 & \textrm{Do-it-yourself macro geometry}
+31 & \textrm{Do-it-yourself macro geometry}
 \end{array} \right.
 \end{displaymath}
 \eject
@@ -542,6 +541,8 @@ $\mathcal{S}^{dh}_{4}=(\mathcal{S}^{dh}_{2}-1)\times \mathcal{S}^{dh}_{1}$
 \end{displaymath}
 \end{itemize}
 
+\goodbreak
+
 \subsection{The \moc{/MACRO-GEOM/} sub-directory in \dir{geometry}}\label{sect:geometrymacro}
 
 The first level of the geometry directory may contains a macro-geometry directory \moc{/MACRO-GEOM/} made of the
@@ -551,14 +552,20 @@ following records:
 \IntEnr
   {STATE-VECTOR}{$40$}
   {Vector describing the various parameters associated with this data structure $\mathcal{S}^{mg}_{i}$}
+\IntEnr
+  {ITNODE\blank{6}}{$\mathcal{S}^{mg}_{2}$}
+  {The type $I_m$ of each basic mixture $m$. $I_m=1$: simple rectangle of type {\tt RECT} (the sides of a  rectangle are assumed to be parallel to the $X-$ and $Y-$ axes).
+   $I_m\ge 3$: number of sides of a polygon ($=3$: {\tt TRIA}, $=4$: {\tt QUAD}, $=6$: {\tt HEXA}).
+  }
 \RealEnr
   {NODE\blank{8}}{$\mathcal{S}^{mg}_{1},\mathcal{S}^{mg}_{2}$}{cm}
-  {The node locations for the basic mixtures}
-\IntEnr
-  {ITNODE\blank{6}}{$\mathcal{S}^{dh}_{2}$}
-  {The type of each basic mixture: $=1$: {\tt RECT}, $=2$: {\tt TRIA}, $=3$: {\tt QUAD} or $=4$: {\tt HEXA}}
+  {The node locations for the basic mixtures in the radial plane. {\tt NODE} is a sequence of $(x,y)$ pairs. If $I_m=1$, four values ($x_-$, $y_-$, $x_+$, $y_+$) are required per mixture.
+  If $I_m\ge 3$, $2\times I_m$ values are required per mixture. The sequence of pairs is given in clockwise or anti-clockwise order.}
+\OptRealEnr
+  {ZNODE\blank{7}}{$2,\mathcal{S}^{mg}_{2}$}{$\mathcal{S}^{mg}_{5}=3$}{cm}
+  {The axial node locations for the basic mixtures in 3D cases}
 \OptIntEnr
-  {IREMIX\blank{6}}{$\mathcal{S}^{dh}_{2}$}{$\mathcal{S}^{mg}_{4}>0$}
+  {IREMIX\blank{6}}{$\mathcal{S}^{mg}_{2}$}{$\mathcal{S}^{mg}_{4}>0$}
   {The merge index assigned to each basic mixture}
 \OptRealEnr
   {CENTER\blank{6}}{2}{*}{cm}
@@ -585,7 +592,7 @@ The dimensioning parameters for this data structure, which are stored in the sta
 \end{array} \right.
 \end{displaymath}
 
-\item The number of merged mixtures after merging of basic mixtures. Equal to zero if no merging is done. $\mathcal{S}^{mg}_{4}$ 
+\item The number of mixtures remaining after merging of basic mixtures. Equal to zero if no merging is done. $\mathcal{S}^{mg}_{4}$ 
 \item The number of dimensions $\mathcal{S}^{mg}_{5}$ 
 \noindent where
 \begin{displaymath}

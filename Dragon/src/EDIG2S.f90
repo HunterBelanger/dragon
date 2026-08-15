@@ -2,7 +2,8 @@
 !-----------------------------------------------------------------------
 !
 !Purpose:
-! Perform an homogenization based on a surfacic file.
+! Perform an homogenization based on a surfacic file. Process RECT, TRIA,
+! QUAD, HEXA and POLY data options
 !
 !Copyright:
 ! Copyright (C) 2017 Ecole Polytechnique de Montreal
@@ -13,74 +14,21 @@
 !
 !Author(s): A. Hebert
 !
+!Parameters: input
+! IPRINT  print flag.
+! IPGEO2  pointer towards the macrogeometry.
+! IFGEO   unit file number of the surfacic file.
+! NREG    number of regions.
+!
+!Parameters: input
+! NMERGE  number of merged indices in array IMERGE after REMIX.
+! IMERGE  merged regions position.
+!
 !-----------------------------------------------------------------------
 !
-MODULE EDIG2S_MOD
-  
-  USE PRECISION_AND_KINDS, ONLY : PDB
-  USE GANLIB
-
-CONTAINS
-  !
-  FUNCTION EDIBAR(NODE,CX,CY) RESULT(TLAMB)
-    !----
-    !  Compute the barycentric coordinates of point (CX,CY) in a triangle
-    !----
-    REAL :: NODE(6)
-    REAL(PDB) :: CX,CY,TLAMB(3)
-    !
-    TLAMB(1) = ((NODE(4) - NODE(6))*(CX - NODE(5)) + (NODE(5) - NODE(3))*(CY - NODE(6))) / &
-            ((NODE(4) - NODE(6))*(NODE(1) - NODE(5)) + (NODE(5) - NODE(3))*(NODE(2) - NODE(6)))
-    TLAMB(2) = ((NODE(6) - NODE(2))*(CX - NODE(5)) + (NODE(1) - NODE(5))*(CY - NODE(6))) / &
-            ((NODE(4) - NODE(6))*(NODE(1) - NODE(5)) + (NODE(5) - NODE(3))*(NODE(2) - NODE(6)))
-    TLAMB(3) = 1.0D0 - TLAMB(1) - TLAMB(2)
-  END FUNCTION EDIBAR
-  !
-  FUNCTION COMPUTE_CENTROID(P, NUM_PTS) RESULT(CXY)
-    !----
-    !  Compute the centroid of a polygon
-    !----
-    REAL, INTENT(IN) :: P(2*NUM_PTS)
-    INTEGER, INTENT(IN) :: NUM_PTS
-    REAL :: CXY(2), SIGNED_AREA, TEMP_AREA, CXY_ACC(2)
-    INTEGER :: I, J
-    !
-    SIGNED_AREA = 0.0
-    CXY_ACC(:2) = 0.0
-    DO I = 1, NUM_PTS
-    J = MOD(I, NUM_PTS) + 1  ! next vertex index (wraps around)
-      TEMP_AREA = (P((I-1)*2+1) * P(J*2)) - (P((J-1)*2+1) * P(I*2))
-      SIGNED_AREA = SIGNED_AREA + TEMP_AREA
-      CXY_ACC(1) = CXY_ACC(1) + (P((I-1)*2+1) + P((J-1)*2+1)) * TEMP_AREA
-      CXY_ACC(2) = CXY_ACC(2) + (P(I*2) + P(J*2)) * TEMP_AREA
-    ENDDO
-    IF (ABS(SIGNED_AREA) > 1E-5) THEN
-      CXY(:2) = CXY_ACC(:2) / (3.0 * SIGNED_AREA)
-    ELSE
-      ! fallback to simple vertex average if area is degenerate
-      DO I = 1, NUM_PTS
-        CXY_ACC(1) = CXY_ACC(1) + P((I-1)*2+1)
-        CXY_ACC(2) = CXY_ACC(2) + P(I*2)
-      ENDDO
-      CXY(:2) = CXY_ACC(:2) / REAL(NUM_PTS)
-    ENDIF
-  END FUNCTION COMPUTE_CENTROID
-  !
-  SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
-    !----
-    !  Process RECT, TRIA and QUAD data options
-    !
-    !Parameters: input
-    ! IPRINT  print flag.
-    ! IPGEO2  pointer towards the macrogeometry.
-    ! IFGEO   unit file number of the surfacic file.
-    ! NREG    number of regions.
-    !
-    !Parameters: input
-    ! NMERGE  number of merged indices in array IMERGE after REMIX.
-    ! IMERGE  merged regions position.
-    !
-    !----
+SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
+    USE GANLIB
+    USE PRECISION_AND_KINDS, ONLY : PDB
     USE SALGET_FUNS_MOD
     !----
     !  Subroutine arguments
@@ -92,17 +40,18 @@ CONTAINS
     !----
     PARAMETER(IFOUT0=0,NSTATE=40)
     INTEGER PREC,DATAIN(25),IPAR(5),ISTATE(NSTATE)
-    REAL DATARE(25),ZNODE(6)
-    REAL(PDB) CX,CY,DX,DY,SAA,SAB,ANGL,RPAR(5),TLAMB1(3),TLAMB2(3)
+    REAL DATARE(25)
+    REAL(PDB) CX,CY,DX,DY,SAA,SAB,ANGL,RPAR(5)
     REAL(PDB) NODX1,NODX2,NODY1,NODY2
     REAL(PDB), PARAMETER :: CONV=3.141592654_PDB/180.0_PDB
     CHARACTER NAME_GEOM*12,HSMG*131
+    LOGICAL LTEST
     !----
     !  Allocatable arrays
     !----
     INTEGER, DIMENSION(:), ALLOCATABLE :: NUM_MERGE,IFLUX,ITNODE,IREMIX
     INTEGER, DIMENSION(:,:), ALLOCATABLE :: ICOUNT
-    REAL(PDB), DIMENSION(:), ALLOCATABLE :: SURF
+    REAL(PDB), DIMENSION(:), ALLOCATABLE :: SURF,TLAMB1,TLAMB2
     REAL, DIMENSION(:,:), ALLOCATABLE :: NODE
     !----
     !  Recover macrogeometry
@@ -111,7 +60,7 @@ CONTAINS
       CALL XABORT('EDIG2S: MACROGEOMETRY IS NOT DEFINED.')
     ENDIF
     CALL LCMGET(IPGEO2,'STATE-VECTOR',ISTATE)
-    IF(ISTATE(1).NE.40) CALL XABORT('EDIG2S: INVALID TYPE OF MACROGEOMETRY.')
+    IF(ISTATE(1).NE.31) CALL XABORT('EDIG2S: INVALID TYPE OF MACROGEOMETRY.')
     CALL LCMSIX(IPGEO2,'MACRO-GEOM',1)
       CALL LCMGET(IPGEO2,'STATE-VECTOR',ISTATE)
       IDIM=ISTATE(1)
@@ -125,11 +74,9 @@ CONTAINS
         IF(ITNODE(IM).EQ.1) THEN
           IF(IDIM.LT.4) CALL XABORT('EDIG2S: IDIM OVERFLOW(1).')
         ELSE IF(ITNODE(IM).EQ.2) THEN
-          IF(IDIM.LT.6) CALL XABORT('EDIG2S: IDIM OVERFLOW(2).')
-        ELSE IF(ITNODE(IM).EQ.3) THEN
-          IF(IDIM.LT.8) CALL XABORT('EDIG2S: IDIM OVERFLOW(3).')
-        ELSE IF(ITNODE(IM).EQ.4) THEN
-          IF(IDIM.LT.12) CALL XABORT('EDIG2S: IDIM OVERFLOW(4).')
+          CALL XABORT('EDIG2S: INVALID ITNODE VALUE.')
+        ELSE IF(ITNODE(IM).GE.3) THEN
+          IF(IDIM.LT.2*ITNODE(IM)) CALL XABORT('EDIG2S: IDIM OVERFLOW(2).')
         ENDIF
       ENDDO
       IF(ISTATE(5).EQ.3) CALL XABORT('EDIG2S: 3D NOT SUPPORTED.')
@@ -196,90 +143,36 @@ CONTAINS
                 IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
               ENDIF
             ENDIF
-          ELSE IF(ITNODE(IM).EQ.2) THEN
-            TLAMB1(:3)=EDIBAR(NODE(1,IM),CX,CY)
-            TLAMB2(:3)=EDIBAR(NODE(1,IM),DX,DY)
-            IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS).AND. &
-               (TLAMB2(1).GE.-EPS).AND.(TLAMB2(2).GE.-EPS).AND.(TLAMB2(3).GE.-EPS)) THEN
-              DO I=1,3
-                IP=1+MOD(I,3)
+          ELSE
+            ALLOCATE(TLAMB1(ITNODE(IM)),TLAMB2(ITNODE(IM)))
+            TLAMB1=EDIBAR(ITNODE(IM),NODE(1,IM),CX,CY)
+            TLAMB2=EDIBAR(ITNODE(IM),NODE(1,IM),DX,DY)
+            LTEST=.TRUE.
+            DO I=1,ITNODE(IM)
+              LTEST=LTEST.AND.(TLAMB1(I).GE.-EPS).AND.(TLAMB2(I).GE.-EPS)
+            ENDDO
+            IF(LTEST) THEN
+              DO I=1,ITNODE(IM)
+                IP=1+MOD(I,ITNODE(IM))
                 IF((ABS(TLAMB1(I)).LE.EPS).AND.(ABS(TLAMB2(I)).LE.EPS)) THEN
                   IF(IPAR(2).EQ.0) THEN
                     ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
                   ELSE IF(IPAR(3).EQ.0) THEN
                     ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                  ELSE IF(TLAMB1(IP).LT.TLAMB2(IP)) THEN
-                    IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
                   ELSE IF(TLAMB1(IP).GT.TLAMB2(IP)) THEN
-                    IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+                    ! need to find some way to assign IPAR to correct IM
+                    !IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                  ELSE IF(TLAMB1(IP).LT.TLAMB2(IP)) THEN
+                    !IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
                   ENDIF
-                  CYCLE LOOP1
                 ENDIF
-              ENDDO
+                DEALLOCATE(TLAMB2,TLAMB1)
+                CYCLE LOOP1
+              ENDDO ! I
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-          ELSE IF(ITNODE(IM).EQ.3) THEN
-            ! the quadrilateral is represented as two triangles
-            DO ITRI=1,2
-              ZNODE(:6)=NODE(:6,IM)
-              IF(ITRI.EQ.2) ZNODE(3:6)=NODE(5:8,IM)
-              TLAMB1=EDIBAR(ZNODE,CX,CY)
-              TLAMB2=EDIBAR(ZNODE,DX,DY)
-              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS).AND. &
-                 (TLAMB2(1).GE.-EPS).AND.(TLAMB2(2).GE.-EPS).AND.(TLAMB2(3).GE.-EPS)) THEN
-                DO I=1,3
-                  IP=1+MOD(I,3)
-                  IF((ABS(TLAMB1(I)).LE.EPS).AND.(ABS(TLAMB2(I)).LE.EPS)) THEN
-                    IF(IPAR(2).EQ.0) THEN
-                      ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-                    ELSE IF(IPAR(3).EQ.0) THEN
-                      ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                    ELSE IF(TLAMB1(IP).LT.TLAMB2(IP)) THEN
-                      IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                    ELSE IF(TLAMB1(IP).GT.TLAMB2(IP)) THEN
-                      IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-                    ENDIF
-                    CYCLE LOOP1
-                  ENDIF
-                ENDDO
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-              ENDIF
-            ENDDO ! ITRI
-          ELSE IF(ITNODE(IM).EQ.4) THEN
-            ! the hexagon is represented as six triangles
-            ZNODE(5:6)=COMPUTE_CENTROID(NODE,6)
-            DO ITRI=1,6
-              IF(ITRI.LE.5) THEN
-                ZNODE(1:4)=NODE(2*ITRI-1:2*ITRI+2,IM)
-              ELSE
-                ZNODE(1:2)=NODE(11:12,IM)
-                ZNODE(3:4)=NODE(1:2,IM)
-              ENDIF
-              TLAMB1=EDIBAR(ZNODE,CX,CY)
-              TLAMB2=EDIBAR(ZNODE,DX,DY)
-              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS).AND. &
-                 (TLAMB2(1).GE.-EPS).AND.(TLAMB2(2).GE.-EPS).AND.(TLAMB2(3).GE.-EPS)) THEN
-                DO I=1,3
-                  IP=1+MOD(I,3)
-                  IF((ABS(TLAMB1(I)).LE.EPS).AND.(ABS(TLAMB2(I)).LE.EPS)) THEN
-                    IF(IPAR(2).EQ.0) THEN
-                      ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-                    ELSE IF(IPAR(3).EQ.0) THEN
-                      ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                    ELSE IF(TLAMB1(IP).LT.TLAMB2(IP)) THEN
-                      IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                    ELSE IF(TLAMB1(IP).GT.TLAMB2(IP)) THEN
-                      IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-                    ENDIF
-                    CYCLE LOOP1
-                  ENDIF
-                ENDDO
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-              ENDIF
-            ENDDO ! ITRI
+            DEALLOCATE(TLAMB2,TLAMB1)
           ENDIF
         ENDDO LOOP1
       ELSE IF(ITYPE.EQ.2) THEN
@@ -293,41 +186,20 @@ CONTAINS
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-          ELSE IF(ITNODE(IM).EQ.2) THEN
-            TLAMB1=EDIBAR(NODE(1,IM),CX,CY)
-            IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
+          ELSE
+            ALLOCATE(TLAMB1(ITNODE(IM)))
+            TLAMB1=EDIBAR(ITNODE(IM),NODE(1,IM),CX,CY)
+            LTEST=.TRUE.
+            DO I=1,ITNODE(IM)
+              LTEST=LTEST.AND.(TLAMB1(I).GE.-EPS)
+            ENDDO
+            IF(LTEST) THEN
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-          ELSE IF(ITNODE(IM).EQ.3) THEN
-            ! the quadrilateral is represented as two triangles
-            DO ITRI=1,2
-              ZNODE(:6)=NODE(:6,IM)
-              IF(ITRI.EQ.2) ZNODE(3:6)=NODE(5:8,IM)
-              TLAMB1=EDIBAR(ZNODE,CX,CY)
-              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-              ENDIF
-            ENDDO
-          ELSE IF(ITNODE(IM).EQ.4) THEN
-            ! the hexagon is represented as six triangles
-            ZNODE(5:6)=COMPUTE_CENTROID(NODE,6)
-            DO ITRI=1,6
-              IF(ITRI.LE.5) THEN
-                ZNODE(:4)=NODE(2*ITRI-1:2*ITRI+2,IM)
-              ELSE
-                ZNODE(1:2)=NODE(11:12,IM)
-                ZNODE(3:4)=NODE(1:2,IM)
-              ENDIF
-              TLAMB1=EDIBAR(ZNODE,CX,CY)
-              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-              ENDIF
-            ENDDO
+            DEALLOCATE(TLAMB1)
           ENDIF
-        ENDDO
+        ENDDO ! IM
       ELSE IF(ITYPE.EQ.3) THEN
         SAA=RPAR(4) ; SAB=SAA+RPAR(5)
         IF(SAB>SAA) THEN
@@ -345,38 +217,22 @@ CONTAINS
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-          ELSE IF(ITNODE(IM).EQ.2) THEN
-            TLAMB1=EDIBAR(NODE(1,IM),CX,CY)
-            IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
+          ELSE
+            ALLOCATE(TLAMB1(ITNODE(IM)))
+            TLAMB1=EDIBAR(ITNODE(IM),NODE(1,IM),CX,CY)
+            LTEST=.TRUE.
+            DO I=1,ITNODE(IM)
+              LTEST=LTEST.AND.(TLAMB1(I).GE.-EPS)
+            ENDDO
+            IF(LTEST) THEN
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-          ELSE IF(ITNODE(IM).EQ.3) THEN
-            ! the quadrilateral is represented as two triangles
-            DO ITRI=1,2
-              ZNODE(:6)=NODE(:6,IM)
-              IF(ITRI.EQ.2) ZNODE(3:6)=NODE(5:8,IM)
-              TLAMB1=EDIBAR(ZNODE,CX,CY)
-              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-              ENDIF
-            ENDDO
-          ELSE IF(ITNODE(IM).EQ.4) THEN
-            ! the quadrilateral is represented as six triangles
-            DO ITRI=1,6
-              ZNODE(:6)=NODE(:6,IM)
-              IF(ITRI.EQ.6) ZNODE(3:6)=NODE(5:8,IM)
-              TLAMB1=EDIBAR(ZNODE,CX,CY)
-              IF((TLAMB1(1).GE.-EPS).AND.(TLAMB1(2).GE.-EPS).AND.(TLAMB1(3).GE.-EPS)) THEN
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-              ENDIF
-            ENDDO
+            DEALLOCATE(TLAMB1)
           ENDIF
-        ENDDO
+        ENDDO ! IM
       ENDIF
-    ENDDO
+    ENDDO ! IELEM
     IMERGE(:NREG)=0
     ITEST=0
     DO IM=1,NZS
@@ -401,28 +257,8 @@ CONTAINS
         SURF(IM)=0.0D0
         IF(ITNODE(IM).EQ.1) THEN
           SURF(IM)=(NODE(2,IM)-NODE(1,IM))*(NODE(4,IM)-NODE(3,IM))
-        ELSE IF(ITNODE(IM).EQ.2) THEN
-          SURF(IM)=0.5D0*(NODE(1,IM)*(NODE(4,IM)-NODE(6,IM))+NODE(3,IM)*(NODE(6,IM)-NODE(2,IM))+ &
-          & NODE(5,IM)*(NODE(2,IM)-NODE(4,IM)))
-        ELSE IF(ITNODE(IM).EQ.3) THEN
-          DO ITRI=1,2
-            ZNODE(:6)=NODE(:6,IM)
-            IF(ITRI.EQ.2) ZNODE(3:6)=NODE(5:8,IM)
-            SURF(IM)=SURF(IM)+0.5D0*(ZNODE(1)*(ZNODE(4)-ZNODE(6))+ZNODE(3)*(ZNODE(6)-ZNODE(2))+ &
-            & ZNODE(5)*(ZNODE(2)-ZNODE(4)))
-          ENDDO ! ITRI
-        ELSE IF(ITNODE(IM).EQ.4) THEN
-          ZNODE(5:6)=COMPUTE_CENTROID(NODE,6)
-          DO ITRI=1,6
-            IF(ITRI.LE.5) THEN
-              ZNODE(:4)=NODE(2*ITRI-1:2*ITRI+2,IM)
-            ELSE
-              ZNODE(1:2)=NODE(11:12,IM)
-              ZNODE(3:4)=NODE(1:2,IM)
-            ENDIF
-            SURF(IM)=SURF(IM)+0.5D0*(ZNODE(1)*(ZNODE(4)-ZNODE(6))+ZNODE(3)*(ZNODE(6)-ZNODE(2))+ &
-            & ZNODE(5)*(ZNODE(2)-ZNODE(4)))
-          ENDDO ! ITRI
+        ELSE
+          SURF(IM)=EDIAREA(ITNODE(IM),NODE(1,IM))
         ENDIF
       ENDDO
       WRITE(6,'(53H EDIG2S: ANALYTICAL OUTPUT NODE SURFACES BEFORE REMIX/(5X,1P,12E12.4))') &
@@ -457,5 +293,91 @@ CONTAINS
     & 7H ISYM  ,I8,39H   (=0/1/2/3: UNDEFINED/NONE/REFL/ROTA)/ &
     & 7H NMERGE,I8,33H   (=0/NUMBER OF MERGED MIXTURES)/ &
     & 7H IDIM  ,I8,16H   (=2/3: 2D/3D))
-  END SUBROUTINE EDIG2S
-END MODULE EDIG2S_MOD
+    !
+    CONTAINS
+      FUNCTION EDIBAR(N, NODE, CX, CY) RESULT(TLAMB)
+        INTEGER, INTENT(IN)   :: N             ! number of corners
+        REAL, INTENT(IN)  :: NODE(2*N)         ! polygon corner coordinates
+        REAL(PDB), INTENT(IN)  :: CX, CY       ! target point coordinates
+        REAL(PDB) :: TLAMB(N)                  ! resulting normalized weights
+
+        REAL(PDB), ALLOCATABLE :: R(:), ALPHA(:), W(:)
+        REAL(PDB) :: DX, DY, DX_NEXT, DY_NEXT, DOT, CROSS, TOTAL_WEIGHT
+        INTEGER  :: I, IM1, IP1
+
+        ALLOCATE(R(N), ALPHA(N), W(N))
+        TLAMB = 0.0_PDB
+        W = 0.0_PDB
+
+        ! step 1: precompute distances (R) from (CX,CY) to all corners
+        DO I = 1, N
+            R(I) = SQRT((NODE(2*I-1) - CX)**2 + (NODE(2*I) - CY)**2)
+            
+            ! ROBUSTNESS CHECK: IF POINT IS EXACTLY ON CORNER I
+            IF (R(I) < 1.0E-12_PDB) THEN
+                TLAMB = 0.0_PDB
+                TLAMB(I) = 1.0_PDB
+                RETURN
+            ENDIF
+        ENDDO
+
+        ! step 2: compute signed angles (ALPHA) between adjacent vectors using atan2
+        DO I = 1, N
+            IP1 = I + 1; IF (IP1 > N) IP1 = 1 ! wrap around to first corner
+            
+            ! vectors from (CX,CY) to CORNER(I) and CORNER(I+1)
+            DX = NODE(2*I-1) - CX
+            DY = NODE(2*I) - CY
+            DX_NEXT = NODE(2*IP1-1) - CX
+            DY_NEXT = NODE(2*IP1) - CY
+
+            ! dot product and 2d cross product determinant
+            DOT = DX * DX_NEXT + DY * DY_NEXT
+            CROSS = DX * DY_NEXT - DY * DX_NEXT
+
+            ! ATAN2 yields the exact signed angle between vectors in [-pi, pi]
+            ALPHA(I) = ATAN2(CROSS, DOT)
+
+            ! robustness check: if point lies precisely on the segment between I and I+1
+            IF (ABS(CROSS) < 1.0E-12_PDB .AND. DOT < 0.0_PDB) THEN
+                TLAMB = 0.0_PDB
+                TLAMB(I) = R(IP1) / (R(I) + R(IP1))
+                TLAMB(IP1) = 1.0_PDB - TLAMB(I)
+                RETURN
+            ENDIF
+        ENDDO
+
+        ! step 3: compute unnormalized TLAMB using the tangent of half-angles
+        DO I = 1, N
+            IM1 = I - 1; IF (IM1 < 1) IM1 = N ! wrap around to last corner
+            
+            W(I) = (TAN(ALPHA(IM1) / 2.0_PDB) + TAN(ALPHA(I) / 2.0_PDB)) / R(I)
+        ENDDO
+
+        ! step 4: normalize TLAMB to sum up to 1.0
+        TOTAL_WEIGHT = SUM(W)
+        IF (ABS(TOTAL_WEIGHT) > 1.0E-12_PDB) THEN
+            TLAMB = W / TOTAL_WEIGHT
+        ELSE
+            TLAMB = 0.0_PDB
+        ENDIF
+      END FUNCTION EDIBAR
+      !
+      FUNCTION EDIAREA(N,PXY) RESULT(POLY_AREA)
+        IMPLICIT NONE
+        INTEGER, INTENT(IN) :: N
+        REAL, DIMENSION(2*N), INTENT(IN) :: PXY
+        REAL :: POLY_AREA
+        !
+        INTEGER :: I, J
+        REAL :: SUM_VAL
+
+        SUM_VAL = 0.0
+        DO I = 1, N
+            ! wrap around to the first corner when at the last corner
+            J = MOD(I, N) + 1
+            SUM_VAL = SUM_VAL + (PXY(2*I-1) * PXY(2*J)) - (PXY(2*J-1) * PXY(I))
+        ENDDO
+        POLY_AREA = 0.5 * ABS(SUM_VAL) 
+      END FUNCTION EDIAREA
+END SUBROUTINE EDIG2S

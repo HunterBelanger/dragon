@@ -518,6 +518,7 @@ This {\sl do-it-yourself} macro-geometry is an abstract representation of a 2D o
 \moc{REGIONS} $[[$ \moc{RECT} \dusa{xm} \dusa{xp} \dusa{ym} \dusa{yp} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]~[[$ \moc{TRIA} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]$ \\
 \hskip 0.5cm $[[$ \moc{QUAD} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} \dusa{x4} \dusa{y4} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]$ \\
 \hskip 0.5cm $[[$ \moc{HEXA} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} \dusa{x4} \dusa{y4} \dusa{x5} \dusa{y5} \dusa{x6} \dusa{y6} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]$ \\
+\hskip 0.5cm $[[$ \moc{POLY} \dusa{ncorn} (\dusa{x}(i),\dusa{y}(i),i=1,\dusa{ncorn}) $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~]]$ \\
 $[$ \moc{CENTER} \dusa{x0} \dusa{y0} $[$ $\{$ \moc{NONE} $|$ \moc{REFL} $|$ \moc{ROTA} $\}~]~]$ \\
 $[$ \moc{REMIX} (\dusa{ireg2}(ii),ii=1,\dusa{lp}) $]$
 \end{DataStructure}
@@ -525,8 +526,8 @@ $[$ \moc{REMIX} (\dusa{ireg2}(ii),ii=1,\dusa{lp}) $]$
 \noindent where
 \begin{ListeDeDescription}{mmmmmmm}
 
-\item[\dusa{lp}] number of homogeneous regions to be defined using \moc{RECT}, \moc{TRIA}, \moc{QUAD} and/or \moc{HEXA} data structures. Many regions can be defined by
-repeating the \moc{RECT}, \moc{TRIA}, \moc{QUAD} and/or \moc{HEXA} data structures.
+\item[\dusa{lp}] number of homogeneous regions to be defined using \moc{RECT}, \moc{TRIA}, \moc{QUAD}, \moc{HEXA} and/or \moc{POLY} data structures. Many regions can be defined by
+repeating the \moc{RECT}, \moc{TRIA}, \moc{QUAD}, \moc{HEXA} and/or \moc{POLY} data structures.
 
 \item[\moc{REGIONS}] keyword used to specify a list of \dusa{lp} user-defined macro regions.
 
@@ -573,6 +574,14 @@ repeating the \moc{RECT}, \moc{TRIA}, \moc{QUAD} and/or \moc{HEXA} data structur
 \item[\dusa{x6}] X--coordinate of the sixth corner of an hexagon.
 
 \item[\dusa{y6}] Y--coordinate of the sixth corner of an hexagon.
+
+\item[\moc{POLY}] keyword used to specify a unique region based on an arbitrary polygonal node. In this case, the corner list must be provided in clockwise or anticlockwise order.
+
+\item[\dusa{ncorn}] number of corners ($\ge 3$) defining the polygon.
+
+\item[\dusa{x}] X--coordinate of a corner of the polygon.
+
+\item[\dusa{y}] Y--coordinate of a corner of the polygon.
 
 \item[\moc{AXIAL}] keyword used to set \dusa{zm} and \dusa{zp} in 3D cases.
 
