@@ -12,7 +12,10 @@ SEQ_ASCII tspc_sect ::
        FILE './fa1_tspc_sect.dat' 
        ;
 SEQ_ASCII fa.eps ::  
-       FILE './fa-2level.eps' 
+       FILE './fa1-2level.eps' 
+       ;
+SEQ_ASCII _Compo ::  
+       FILE './_fa1-compo.txt' 
        ;
 SEQ_BINARY Track_f1 Track_tspc Track_f_ssh ;
 
@@ -20,11 +23,11 @@ SEQ_BINARY Track_f1 Track_tspc Track_f_ssh ;
 *  Define STRUCTURES and MODULES used
 *-------------------------------------------------------------------------------------------------
 LINKED_LIST
-    Micro Track1 Track2 Track_ssh MicroSS MicroCond System Flux EdiCond Out Mgeom Mout
+    Micro Track1 Track2 Track_ssh MicroSS MicroCond System Flux EdiCond Out Mgeom Mout Compo
     ;
 
 MODULE
-    LIB: SALT: MCCGT: GEO: G2S: TONE: ASM: FLU: EDI: SPH: DELETE: ABORT: UTL: GREP: END:
+    LIB: SALT: MCCGT: GEO: G2S: TONE: ASM: FLU: EDI: SPH: COMPO: DELETE: ABORT: GREP: END:
     ;
 
 PROCEDURE
@@ -133,6 +136,18 @@ Micro := LIB: ::
             ;
 
 *-------------------------------------------------------------------------------------------------
+*  Begin compo initialization
+*-------------------------------------------------------------------------------------------------
+Compo := COMPO: ::
+  EDIT 10
+  STEP UP 'NOMINAL'
+  MAXCAL 1
+  COMM 'fa1_2level_370 LFR Assembly' ENDC
+  GFF
+  INIT
+;
+
+*-------------------------------------------------------------------------------------------------
 *  Plotting and tracking of the imported geometry
 *-------------------------------------------------------------------------------------------------
 fa.eps := G2S: tspc_sect :: EDIT 0 ;
@@ -219,10 +234,10 @@ Flux := FLU: System MicroCond Track2 Track_tspc :: EDIT 1 TYPE K P1 EXTE 1.0E-6 
 *  Edition
 *-------------------------------------------------------------------------------------------------
 Out := EDI: MicroCond Track2 Flux ::
-   EDIT 4
+   EDIT 3
    MICR RES
    MERG COMP 
-   SAVE
+   SAVE ON 'NOMINAL'
 ;
 
 *----
@@ -263,10 +278,19 @@ Mgeom := GEO: :: MACRO 24 REGIONS
 *  Macro-geometry edition
 *-------------------------------------------------------------------------------------------------
 Mout := EDI: MicroCond Track2 Flux tspc_sect Mgeom ::
-   EDIT 4
+   EDIT 3
    MERG G2S Mgeom
-   SAVE
+   SAVE ON 'NOMINAL'
 ;
+
+*-------------------------------------------------------------------------------------------------
+*  Multicompo feeding
+*-------------------------------------------------------------------------------------------------
+Compo := COMPO: Compo Out Mout ::
+   EDIT 2
+   STEP UP 'NOMINAL'
+;
+_Compo := Compo ;
 
 GREP: Flux :: GETVAL 'K-EFFECTIVE' 1 1 1 >>keff<< ;
 ECHO "keff=" keff ;
