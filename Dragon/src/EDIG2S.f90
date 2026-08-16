@@ -29,6 +29,7 @@
 SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
     USE GANLIB
     USE PRECISION_AND_KINDS, ONLY : PDB
+    USE SAL_NUMERIC_MOD, ONLY : DET_ROSETTA
     USE SALGET_FUNS_MOD
     !----
     !  Subroutine arguments
@@ -40,8 +41,8 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
     !----
     PARAMETER(IFOUT0=0,NSTATE=40)
     INTEGER PREC,DATAIN(25),IPAR(5),ISTATE(NSTATE)
-    REAL DATARE(25)
-    REAL(PDB) CX,CY,DX,DY,SAA,SAB,ANGL,RPAR(5)
+    REAL DATARE(25),DIR1(2),DIR2(2)
+    REAL(PDB) CX,CY,DX,DY,SAA,SAB,ANGL,RPAR(5),ALIGN(3,3),DET1,DET2
     REAL(PDB) NODX1,NODX2,NODY1,NODY2
     REAL(PDB), PARAMETER :: CONV=3.141592654_PDB/180.0_PDB
     CHARACTER NAME_GEOM*12,HSMG*131
@@ -151,28 +152,41 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
             DO I=1,ITNODE(IM)
               LTEST=LTEST.AND.(TLAMB1(I).GE.-EPS).AND.(TLAMB2(I).GE.-EPS)
             ENDDO
+            DEALLOCATE(TLAMB2,TLAMB1)
             IF(LTEST) THEN
               DO I=1,ITNODE(IM)
-                IP=1+MOD(I,ITNODE(IM))
-                IF((ABS(TLAMB1(I)).LE.EPS).AND.(ABS(TLAMB2(I)).LE.EPS)) THEN
-                  IF(IPAR(2).EQ.0) THEN
-                    ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-                  ELSE IF(IPAR(3).EQ.0) THEN
+                IP1 = I+1; IF (IP1 > ITNODE(IM)) IP1 = 1 ! wrap around to first vertex
+                ! Find if CXY and DXY are lying between vertices I and IP1
+                ALIGN(:3,3)=1.0_PDB
+                ALIGN(1,1)=NODE(2*I-1,IM) ; ALIGN(1,2)=NODE(2*I,IM)
+                ALIGN(2,1)=NODE(2*IP1-1,IM) ; ALIGN(2,2)=NODE(2*IP1,IM)
+                ALIGN(3,1)=CX; ALIGN(3,2)=CY;
+                DET1 = DET_ROSETTA(ALIGN,3)
+                ALIGN(3,1)=DX; ALIGN(3,2)=DY;
+                DET2 = DET_ROSETTA(ALIGN,3)
+                IF((ABS(DET1).LE.EPS).AND.(ABS(DET2).LE.EPS)) THEN
+                  DIR1(:2)=EDIDIR(NODE(2*I-1,IM),NODE(2*I,IM),NODE(2*IP1-1,IM),NODE(2*IP1,IM))
+                  DIR2(:2)=EDIDIR(REAL(CX),REAL(CY),REAL(DX),REAL(DY))
+                  IF(DOT_PRODUCT(DIR1,DIR2).LT.0.0) THEN
+                    IF(IPAR(2).EQ.0) THEN
+                      WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(1).)') IELEM
+                      CALL XABORT(HSMG)
+                    ENDIF
                     ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                  ELSE IF(TLAMB1(IP).GT.TLAMB2(IP)) THEN
-                    ! need to find some way to assign IPAR to correct IM
-                    !IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
-                  ELSE IF(TLAMB1(IP).LT.TLAMB2(IP)) THEN
-                    !IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
-                  ENDIF
+                    CYCLE LOOP1
+                  ELSE
+                    IF(IPAR(3).EQ.0) THEN
+                      WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(2).)') IELEM
+                      CALL XABORT(HSMG)
+                    ENDIF
+                    ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+                    CYCLE LOOP1
+                  ENDIF                  
                 ENDIF
-                DEALLOCATE(TLAMB2,TLAMB1)
-                CYCLE LOOP1
               ENDDO ! I
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-            DEALLOCATE(TLAMB2,TLAMB1)
           ENDIF
         ENDDO LOOP1
       ELSE IF(ITYPE.EQ.2) THEN
@@ -193,11 +207,11 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
             DO I=1,ITNODE(IM)
               LTEST=LTEST.AND.(TLAMB1(I).GE.-EPS)
             ENDDO
+            DEALLOCATE(TLAMB1)
             IF(LTEST) THEN
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-            DEALLOCATE(TLAMB1)
           ENDIF
         ENDDO ! IM
       ELSE IF(ITYPE.EQ.3) THEN
@@ -224,11 +238,11 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
             DO I=1,ITNODE(IM)
               LTEST=LTEST.AND.(TLAMB1(I).GE.-EPS)
             ENDDO
+            DEALLOCATE(TLAMB1)
             IF(LTEST) THEN
               IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
               IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
             ENDIF
-            DEALLOCATE(TLAMB1)
           ENDIF
         ENDDO ! IM
       ENDIF
@@ -296,8 +310,9 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
     !
     CONTAINS
       FUNCTION EDIBAR(N, NODE, CX, CY) RESULT(TLAMB)
-        INTEGER, INTENT(IN)   :: N             ! number of corners
-        REAL, INTENT(IN)  :: NODE(2*N)         ! polygon corner coordinates
+        ! Compute the barycentric coordinates of (CX,CY)
+        INTEGER, INTENT(IN)   :: N             ! number of vertices
+        REAL, INTENT(IN)  :: NODE(2*N)         ! polygon vertex coordinates
         REAL(PDB), INTENT(IN)  :: CX, CY       ! target point coordinates
         REAL(PDB) :: TLAMB(N)                  ! resulting normalized weights
 
@@ -309,7 +324,7 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
         TLAMB = 0.0_PDB
         W = 0.0_PDB
 
-        ! step 1: precompute distances (R) from (CX,CY) to all corners
+        ! step 1: precompute distances (R) from (CX,CY) to all vertices
         DO I = 1, N
             R(I) = SQRT((NODE(2*I-1) - CX)**2 + (NODE(2*I) - CY)**2)
             
@@ -323,7 +338,7 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
 
         ! step 2: compute signed angles (ALPHA) between adjacent vectors using atan2
         DO I = 1, N
-            IP1 = I + 1; IF (IP1 > N) IP1 = 1 ! wrap around to first corner
+            IP1 = I + 1; IF (IP1 > N) IP1 = 1 ! wrap around to first vertex
             
             ! vectors from (CX,CY) to CORNER(I) and CORNER(I+1)
             DX = NODE(2*I-1) - CX
@@ -349,7 +364,7 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
 
         ! step 3: compute unnormalized TLAMB using the tangent of half-angles
         DO I = 1, N
-            IM1 = I - 1; IF (IM1 < 1) IM1 = N ! wrap around to last corner
+            IM1 = I - 1; IF (IM1 < 1) IM1 = N ! wrap around to last vertex
             
             W(I) = (TAN(ALPHA(IM1) / 2.0_PDB) + TAN(ALPHA(I) / 2.0_PDB)) / R(I)
         ENDDO
@@ -364,6 +379,7 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
       END FUNCTION EDIBAR
       !
       FUNCTION EDIAREA(N,PXY) RESULT(POLY_AREA)
+        ! Compute the area of a polygon
         IMPLICIT NONE
         INTEGER, INTENT(IN) :: N
         REAL, DIMENSION(2*N), INTENT(IN) :: PXY
@@ -374,10 +390,21 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
 
         SUM_VAL = 0.0
         DO I = 1, N
-            ! wrap around to the first corner when at the last corner
+            ! wrap around to the first vertex when at the last vertex
             J = MOD(I, N) + 1
             SUM_VAL = SUM_VAL + (PXY(2*I-1) * PXY(2*J)) - (PXY(2*J-1) * PXY(I))
         ENDDO
         POLY_AREA = 0.5 * ABS(SUM_VAL) 
       END FUNCTION EDIAREA
+      !
+      FUNCTION EDIDIR(CX,CY,DX,DY) RESULT(TDIR)
+        ! Compute the direction of a segment
+        REAL, INTENT(IN)  :: CX,CY,DX,DY  ! end points of a segment
+        REAL :: TDIR(2)                   ! resulting direction vector
+        REAL :: DSUM
+        !
+        TDIR(:2)=(/ DX-CX, DY-CY /)
+        DSUM=SQRT(TDIR(1)**2+TDIR(2)**2)
+        TDIR(:2)=TDIR(:2)/DSUM
+      END FUNCTION EDIDIR
 END SUBROUTINE EDIG2S

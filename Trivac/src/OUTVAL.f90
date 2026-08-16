@@ -45,10 +45,10 @@ SUBROUTINE OUTVAL(IPGEO2,IPMAC1,IPMAC2,IPVAL,NBMIX,NL,NBFIS,NGRP,NALBP, &
   !----
   TYPE(C_PTR) JPVAL
   INTEGER, PARAMETER :: NSTATE=40
-  INTEGER ISTATE(NSTATE),I,J,K,IS,JS,KS,IXLG,IYLG,IZLG,NZS,IM,IUNK,IBM,IG, &
-  & IM_KEEP,NMERGE,NZS_NEW,IDIM,IC,ILONG,ITYLCM
-  REAL SXYZ(3),CENTER(2)
-  LOGICAL L3D,LFV
+  INTEGER ISTATE(NSTATE),I,J,K,IT,IS,JS,KS,IXLG,IYLG,IZLG,NZS,IM,IUNK,IBM, &
+  & IG,IM_KEEP,NMERGE,NZS_NEW,IDIM,ILONG,ITYLCM
+  REAL SXYZ(3)
+  LOGICAL L3D,LTEST
   !----
   !  Allocatable arrays
   !----
@@ -57,8 +57,8 @@ SUBROUTINE OUTVAL(IPGEO2,IPMAC1,IPMAC2,IPVAL,NBMIX,NL,NBFIS,NGRP,NALBP, &
   REAL, DIMENSION(:), ALLOCATABLE :: MXI,MYI,MZI,VOL_VOX
   REAL, DIMENSION(:,:), ALLOCATABLE :: FLU_VOX
   REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: FLUX
-  REAL, DIMENSION(:,:), ALLOCATABLE :: NODE,ZNODE
-  LOGICAL, DIMENSION(:), ALLOCATABLE :: FV
+  REAL, DIMENSION(:,:), ALLOCATABLE :: NODE
+  DOUBLE PRECISION, DIMENSION(:), ALLOCATABLE :: TLAMB
   !----
   !  Recover macrogeometry
   !----
@@ -73,16 +73,12 @@ SUBROUTINE OUTVAL(IPGEO2,IPMAC1,IPMAC2,IPVAL,NBMIX,NL,NBFIS,NGRP,NALBP, &
     NZS=ISTATE(2)
     NMERGE=ISTATE(4)
     L3D=(ISTATE(5).EQ.3)
+    ALLOCATE(NODE(IDIM,NZS),ITNODE(NZS))
+    CALL LCMGET(IPGEO2,'NODE',NODE)
+    CALL LCMGET(IPGEO2,'ITNODE',ITNODE)
     IF(NMERGE.GT.0) THEN
       ALLOCATE(IREMIX(NZS))
       CALL LCMGET(IPGEO2,'IREMIX',IREMIX)
-    ENDIF
-    ALLOCATE(FV(IDIM/2),NODE(IDIM,NZS),ITNODE(NZS))
-    CALL LCMGET(IPGEO2,'ITNODE',ITNODE)
-    CALL LCMGET(IPGEO2,'NODE',NODE)
-    IF(L3D) THEN
-      ALLOCATE(ZNODE(2,NZS))
-      CALL LCMGET(IPGEO2,'ZNODE',ZNODE)
     ENDIF
     IF(IMPX.GT.0) WRITE(6,200) ISTATE(:5)
   CALL LCMSIX(IPGEO2,' ',2)
@@ -135,34 +131,22 @@ SUBROUTINE OUTVAL(IPGEO2,IPMAC1,IPMAC2,IPVAL,NBMIX,NL,NBFIS,NGRP,NALBP, &
             CYCLE
           ELSE IF(ITNODE(IM).EQ.2) THEN
             CALL XABORT('OUTVAL: INVALID ITNODE VALUE.')
-          ELSE IF(ITNODE(IM).EQ.3) THEN
-            IF(IDIM.LT.6) CALL XABORT('OUTVAL: NODE OVERFLOW(2).')
-            FV(1)=OUT_CONTAINS(NODE(1,IM), NODE(3,IM), NODE(5,IM), MXI(I), MYI(J))
-            IF(.NOT.FV(1)) CYCLE
-            IS=I ; JS=J
-          ELSE IF(ITNODE(IM).EQ.4) THEN
-            IF(IDIM.LT.8) CALL XABORT('OUTVAL: NODE OVERFLOW(3).')
-            FV(1)=OUT_CONTAINS(NODE(1,IM), NODE(3,IM), NODE(5,IM), MXI(I), MYI(J))
-            FV(2)=OUT_CONTAINS(NODE(1,IM), NODE(5,IM), NODE(7,IM), MXI(I), MYI(J))
-            IF((.NOT.FV(1)).AND.(.NOT.FV(2))) CYCLE
-            IS=I ; JS=J
-          ELSE
-            IF(IDIM.LT.2*ITNODE(IM)) CALL XABORT('OUTVAL: NODE OVERFLOW(4).')
-            CENTER(:2)=COMPUTE_CENTROID(NODE,ITNODE(IM))
-            DO IC=1,ITNODE(IM)-1
-              FV(IC)=OUT_CONTAINS(NODE(2*IC-1,IM), NODE(2*IC+1,IM), CENTER, MXI(I), MYI(J))
+          ELSE IF(ITNODE(IM).GE.3) THEN
+            IF(IDIM.LT.2*ITNODE(IM)) CALL XABORT('OUTVAL: NODE OVERFLOW(2).')
+            ALLOCATE(TLAMB(ITNODE(IM)))
+            TLAMB=OUTBAR(ITNODE(IM),NODE(1,IM),MXI(I), MYI(J))
+            LTEST=.TRUE.
+            DO IT=1,ITNODE(IM)
+              LTEST=LTEST.AND.(TLAMB(IT).GE.-1.0E-6)
             ENDDO
-            FV(ITNODE(IM))=OUT_CONTAINS(NODE(2*ITNODE(IM)-1,IM), NODE(1,IM), CENTER, MXI(I), MYI(J))
-            LFV=.TRUE.
-            DO IC=1,ITNODE(IM)
-              LFV=LFV.AND.(.NOT.FV(IC))
-            ENDDO
-            IF(LFV) CYCLE
+            DEALLOCATE(TLAMB)
+            IF(.NOT.LTEST) CYCLE
             IS=I ; JS=J
           ENDIF
           20 IF(L3D) THEN
+            IF(IDIM.LT.14) CALL XABORT('OUTVAL: NODE OVERFLOW(3).')
             KS=K
-            IF((MZI(K).GE.ZNODE(1,IM)).AND.(MZI(K).LE.ZNODE(2,IM))) GO TO 30
+            IF((MZI(K).GE.NODE(13,IM)).AND.(MZI(K).LE.NODE(14,IM))) GO TO 30
             CYCLE
           ELSE
             KS=K
@@ -173,7 +157,7 @@ SUBROUTINE OUTVAL(IPGEO2,IPMAC1,IPMAC2,IPVAL,NBMIX,NL,NBFIS,NGRP,NALBP, &
         IF((IS.EQ.0).OR.(JS.EQ.0.).OR.(KS.EQ.0)) CYCLE
         IUNK=IUNK+1
         MAT_VOX(IUNK)=IBM
-        IF(IM_KEEP.GT.NZS) call XABORT('OUTVAL: IM overflow.')
+        IF(IM_KEEP.GT.NZS) call XABORT('OUTVAL: IM OVERFLOW.')
         IHOM_VOX(IUNK)=IM_KEEP
         VOL_VOX(IUNK)=SXYZ(1)*SXYZ(2)*SXYZ(3)
         IF((I.EQ.1).OR.(I.EQ.IXLG)) VOL_VOX(IUNK)=VOL_VOX(IUNK)/2.0
@@ -184,8 +168,6 @@ SUBROUTINE OUTVAL(IPGEO2,IPMAC1,IPMAC2,IPVAL,NBMIX,NL,NBFIS,NGRP,NALBP, &
     ENDDO ! J
   ENDDO ! K
   DEALLOCATE(FLUX,MATXYZ,MZI,MYI,MXI)
-  IF(L3D) DEALLOCATE(ZNODE)
-  DEALLOCATE(ITNODE,NODE,FV)
   !----
   !  Remix homogenized indices
   !----
@@ -226,41 +208,71 @@ SUBROUTINE OUTVAL(IPGEO2,IPMAC1,IPMAC2,IPVAL,NBMIX,NL,NBFIS,NGRP,NALBP, &
   RETURN
   !
   CONTAINS
-    FUNCTION OUT_CONTAINS(AXY, BXY, CXY, X, Y) RESULT(FVALUE)
-      REAL, INTENT(IN) :: AXY(2),BXY(2),CXY(2),X,Y
-      LOGICAL FVALUE
-      DOUBLE PRECISION DET
-      !
-      DET = (BXY(1) - AXY(1)) * (CXY(2) - AXY(2)) - (BXY(2) - AXY(2)) * (CXY(1) - AXY(1))
-      FVALUE = DET * ((BXY(1) - AXY(1)) * (Y - AXY(2)) - (BXY(2) - AXY(2)) * (X - AXY(1))) >= 0.0D0 .AND. &
-             & DET * ((CXY(1) - BXY(1)) * (Y - BXY(2)) - (CXY(2) - BXY(2)) * (X - BXY(1))) >= 0.0D0 .AND. &
-             & DET * ((AXY(1) - CXY(1)) * (Y - CXY(2)) - (AXY(2) - CXY(2)) * (X - CXY(1))) >= 0.0D0
-    END FUNCTION OUT_CONTAINS
-    !
-    FUNCTION COMPUTE_CENTROID(P, NUM_PTS) RESULT(CXY)
-        REAL, INTENT(IN) :: P(2*NUM_PTS)
-        INTEGER, INTENT(IN) :: NUM_PTS
-        REAL :: CXY(2), SIGNED_AREA, TEMP_AREA, CXY_ACC(2)
-        INTEGER :: I, J
-        !
-        SIGNED_AREA = 0.0
-        CXY_ACC(:2) = 0.0
-        DO I = 1, NUM_PTS
-          J = MOD(I, NUM_PTS) + 1  ! next vertex index (wraps around)
-          TEMP_AREA = (P((I-1)*2+1) * P(J*2)) - (P((J-1)*2+1) * P(I*2))
-          SIGNED_AREA = SIGNED_AREA + TEMP_AREA
-          CXY_ACC(1) = CXY_ACC(1) + (P((I-1)*2+1) + P((J-1)*2+1)) * TEMP_AREA
-          CXY_ACC(2) = CXY_ACC(2) + (P(I*2) + P(J*2)) * TEMP_AREA
-        ENDDO
-        IF (ABS(SIGNED_AREA) > 1E-5) THEN
-          CXY(:2) = CXY_ACC(:2) / (3.0 * SIGNED_AREA)
-        ELSE
-          ! fallback to simple vertex average if area is degenerate
-          DO I = 1, NUM_PTS
-            CXY_ACC(1) = CXY_ACC(1) + P((I-1)*2+1)
-            CXY_ACC(2) = CXY_ACC(2) + P(I*2)
-          ENDDO
-          CXY(:2) = CXY_ACC(:2) / REAL(NUM_PTS)
+    FUNCTION OUTBAR(N, NODE, CX, CY) RESULT(TLAMB)
+      ! Compute the barycentric coordinates of (CX,CY)
+      INTEGER, INTENT(IN)   :: N             ! number of vertices
+      REAL, INTENT(IN)  :: NODE(2*N)         ! polygon vertex coordinates
+      REAL, INTENT(IN)  :: CX, CY            ! target point coordinates
+      DOUBLE PRECISION :: TLAMB(N)           ! resulting normalized weights
+
+      DOUBLE PRECISION, ALLOCATABLE :: R(:), ALPHA(:), W(:)
+      DOUBLE PRECISION :: DX, DY, DX_NEXT, DY_NEXT, DOT, CROSS, TOTAL_WEIGHT
+      INTEGER  :: I, IM1, IP1
+
+      ALLOCATE(R(N), ALPHA(N), W(N))
+      TLAMB = 0.0D0
+      W = 0.0D0
+
+      ! step 1: precompute distances (R) from (CX,CY) to all vertices
+      DO I = 1, N
+        R(I) = SQRT((NODE(2*I-1) - CX)**2 + (NODE(2*I) - CY)**2)
+            
+        ! ROBUSTNESS CHECK: IF POINT IS EXACTLY ON CORNER I
+        IF(R(I) < 1.0D-12) THEN
+          TLAMB = 0.0D0
+          TLAMB(I) = 1.0D0
+          RETURN
         ENDIF
-    END FUNCTION COMPUTE_CENTROID
+      ENDDO
+
+      ! step 2: compute signed angles (ALPHA) between adjacent vectors using atan2
+      DO I = 1, N
+        IP1 = I + 1; IF(IP1 > N) IP1 = 1 ! wrap around to first vertex
+            
+        ! vectors from (CX,CY) to CORNER(I) and CORNER(I+1)
+        DX = NODE(2*I-1) - CX
+        DY = NODE(2*I) - CY
+        DX_NEXT = NODE(2*IP1-1) - CX
+        DY_NEXT = NODE(2*IP1) - CY
+
+        ! dot product and 2d cross product determinant
+        DOT = DX * DX_NEXT + DY * DY_NEXT
+        CROSS = DX * DY_NEXT - DY * DX_NEXT
+
+        ! ATAN2 yields the exact signed angle between vectors in [-pi, pi]
+        ALPHA(I) = ATAN2(CROSS, DOT)
+
+        ! robustness check: if point lies precisely on the segment between I and I+1
+        IF(ABS(CROSS) < 1.0D-12 .AND. DOT < 0.0D0) THEN
+          TLAMB = 0.0D0
+          TLAMB(I) = R(IP1) / (R(I) + R(IP1))
+          TLAMB(IP1) = 1.0D0 - TLAMB(I)
+          RETURN
+        ENDIF
+      ENDDO
+
+      ! step 3: compute unnormalized TLAMB using the tangent of half-angles
+      DO I = 1, N
+        IM1 = I - 1; IF(IM1 < 1) IM1 = N ! wrap around to last vertex
+        W(I) = (TAN(ALPHA(IM1) / 2.0D0) + TAN(ALPHA(I) / 2.0D0)) / R(I)
+      ENDDO
+
+      ! step 4: normalize TLAMB to sum up to 1.0
+      TOTAL_WEIGHT = SUM(W)
+      IF(ABS(TOTAL_WEIGHT) > 1.0D-12) THEN
+        TLAMB = W / TOTAL_WEIGHT
+      ELSE
+        TLAMB = 0.0D0
+      ENDIF
+    END FUNCTION OUTBAR
 END SUBROUTINE OUTVAL
