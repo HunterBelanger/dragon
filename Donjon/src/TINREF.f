@@ -147,7 +147,7 @@
       IY = 0
       DO 10 I=1,NX
         WRITE(XNAM,'(A4)') IXN(I)
-        IF (XNAM.EQ.TEXT4) THEN
+        IF(XNAM.EQ.TEXT4) THEN
            IX = I
            GOTO 11
         ENDIF
@@ -157,7 +157,7 @@
   11  TEXT4 = NAMCHA(1:1)
       DO 20 I=1,NY
         WRITE(YNAM,'(A4)') IYN(I)
-        IF (YNAM.EQ.TEXT4) THEN
+        IF(YNAM.EQ.TEXT4) THEN
            IY = I
            GOTO 21
         ENDIF
@@ -193,14 +193,14 @@
       II=0
       DO 30 K=1,NK
          KK = K
-         IF (NS.LT.0) THEN
+         IF(NS.LT.0) THEN
             KK = NK - K + 1
          ENDIF
          KA = NW(K)
 *----
 *  INSERTION OF A NEW BUNDLE OR REPOSITIONNING
 *----
-         IF (KA.EQ.0) THEN
+         IF(KA.EQ.0) THEN
             II=II+1
             WORK(KK,1) = 0.0
             IWORK(KK,1)=0
@@ -214,7 +214,7 @@
               WORKS(KK,:MAXS,2) = 0.0
             ENDIF
          ELSE
-            IF (NS.LT.0) THEN
+            IF(NS.LT.0) THEN
                KA = NK - KA + 1
             ENDIF
             WORK(KK,1) = WINT(ICH,KA)

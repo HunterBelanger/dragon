@@ -136,7 +136,7 @@
       IH = 0
       DO 10 I=1,NH
         WRITE(HNAM,'(2A4)') IHN(1,I),IHN(2,I)
-        IF (HNAM.EQ.NAMCHA) THEN
+        IF(HNAM.EQ.NAMCHA) THEN
            IH = I
            GOTO 21
         ENDIF
@@ -164,7 +164,7 @@
         IH = 0
         DO 40 I=1,NH
           WRITE(HNAM,'(2A4)') IHN(1,I),IHN(2,I)
-          IF (HNAM.EQ.NAMCH2) THEN
+          IF(HNAM.EQ.NAMCH2) THEN
              IH = I
              GOTO 41
           ENDIF

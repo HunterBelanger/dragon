@@ -237,7 +237,10 @@
              IF(ITYP.NE.1)
      +         CALL XABORT('@TINST: INTEGER DATA EXPECTED(2).')
              NS = NITMA
-             CALL TINCHA(IPMAP,NCH,IMPX,NAMCHA,TTIME,RFCHAN)
+             IF(IGEO.EQ.7) 
+     +          CALL TINCHA(IPMAP,NCH,IMPX,NAMCHA,TTIME,RFCHAN)
+             IF(IGEO.EQ.9)
+     +          CALL TINCHH(IPMAP,NCH,IMPX,NAMCHA,TTIME,RFCHAN)
            ELSE
             CALL XABORT('@TINST: INVALID KEYWORD '//TEXT)
            ENDIF
@@ -273,7 +276,7 @@
                  CALL REDGET(ITYP,NITMA,FLOT,TEXT,DFLOT)
                  IF(ITYP.NE.1)
      +             CALL XABORT('@TINST: INTEGER DATA EXPECTED(4).')
-                IF (NITMA.GT.NF)
+                IF(NITMA.GT.NF)
      +             CALL XABORT('@TINST: WRONG NUMBER OF FUEL TYPE. ')
                  IDX(I) = NITMA
  11             CONTINUE
@@ -281,7 +284,7 @@
                 CALL REDGET(ITYP,NITMA,FLOT,TEXT,DFLOT)
                 IF(ITYP.NE.1)
      +             CALL XABORT('@TINST: INTEGER DATA EXPECTED(5).')
-                IF (NITMA.GT.NF)
+                IF(NITMA.GT.NF)
      +             CALL XABORT('@TINST: WRONG NUMBER OF FUEL TYPE. ')
                 IDX(:NSS) = NITMA
              ELSE
@@ -292,7 +295,7 @@
            ENDIF
         GOTO 20
 *     SHUFFL
-      ELSEIF (TEXT.EQ.'SHUFF') THEN
+      ELSEIF(TEXT.EQ.'SHUFF') THEN
            KREF = 3
            LNOTHING=.FALSE.
            CALL REDGET(ITYP,NITMA,FLOT,TEXT,DFLOT)
