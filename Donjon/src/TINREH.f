@@ -147,7 +147,7 @@
       IH = 0
       DO 10 I=1,NH
         WRITE(HNAM,'(2A4)') IHN(1,I),IHN(2,I)
-        IF (HNAM.EQ.NAMCHA) THEN
+        IF(HNAM.EQ.NAMCHA) THEN
            IH = I
            GOTO 21
         ENDIF
@@ -184,7 +184,7 @@
       II=0
       DO 30 K=1,NK
          KK = K
-         IF (NS.LT.0) THEN
+         IF(NS.LT.0) THEN
             KK = NK - K + 1
          ENDIF
          KA = NW(K)
@@ -192,7 +192,7 @@
 *  INSERTION OF A NEW BUNDLE OR REPOSITIONNING
 *----
 * KRF = 2 when NEWFUEL keyword is used. KA is full of 0 in our case (new fuel in all bundles)
-         IF (KA.EQ.0) THEN
+         IF(KA.EQ.0) THEN
             II=II+1
             WORK(KK,1) = 0.0
             IWORK(KK,1)=0
@@ -207,7 +207,7 @@
               WORKS(KK,:MAXS,2) = 0.0
             ENDIF
          ELSE
-            IF (NS.LT.0) THEN
+            IF(NS.LT.0) THEN
                KA = NK - KA + 1
             ENDIF
             WORK(KK,1) = WINT(ICH,KA)
@@ -227,7 +227,9 @@
         WINT(ICH,K) = WORK(K,1)
         POW(ICH,K) = WORK(K,2)
         ISFT(ICH,K) = IWORK(K,1)
-        INDEX(ICH,K) = IWORK(K,2)
+        IF( KRF.EQ.2 ) THEN
+          INDEX(ICH,K) = IWORK(K,2)
+        ENDIF
         IF(MAXS.GT.0) THEN
           DO 22 IS=1,MAXS
             BS(ICH,K,IS)=WORKS(K,IS,1)
