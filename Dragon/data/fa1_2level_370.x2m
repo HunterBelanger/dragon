@@ -157,6 +157,7 @@ Track_ssh Track_f_ssh := SALT: tiso ::
      ALLG 
      BATCH 300
      TISO 12 100.0
+     MERGMIX
      IC
      ;
 
