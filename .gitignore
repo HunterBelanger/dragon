@@ -1,4 +1,9 @@
-**/Linux_x86_64
+**/Linux_*/
+**/Darwin_*/
+**/SunOS_*/
+**/FreeBSD_*/
+**/AIX/
+**/Cygwin/
 
 Donjon/src/Donjon
 Dragon/src/Dragon
@@ -14,5 +19,30 @@ Trivac/src/Trivac
 *.mk
 
 .DS_Store
+**/nohup*
 
-
+doc/**/*.aux
+doc/**/*.toc
+doc/**/*.log
+doc/**/*.lof
+doc/**/*.lot
+doc/**/*.out
+doc/**/*.idx
+doc/**/*.ilg
+doc/**/*.ind
+doc/**/*.bbl
+doc/**/*.blg
+doc/**/*.glo
+doc/**/*.gls
+doc/**/*.ist
+doc/**/*.acn
+doc/**/*.acr
+doc/**/*.alg
+doc/**/*.nav
+doc/**/*.snm
+doc/**/*.vrb
+doc/**/*.synctex.gz
+doc/**/*.fls
+doc/**/*.fdb_latexmk
+doc/**/*.pdf
+doc/**/*-eps-converted-to.pdf
