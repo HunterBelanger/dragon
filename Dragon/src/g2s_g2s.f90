@@ -207,6 +207,7 @@ subroutine G2S(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
        call g2s_macrogeom(impx,ipGeo_1,dimTabCelluleBase,dimTabSegArc,sizeSA, &
        & nbNode,nbFlux,merg)
        imacro(:nbFlux)=1
+       nbCLP=0
      else
        ! copy the input geometric object
        call lcmop(ipGeo,'geom_copy',0,1,0)
