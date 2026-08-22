@@ -129,16 +129,52 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
           IF(ITNODE(IM).EQ.1) THEN
             NODX1=NODE(1,IM) ; NODX2=NODE(2,IM)
             NODY1=NODE(3,IM) ; NODY2=NODE(4,IM)
-            IF((CX.GE.NODX1-EPS).AND.(DX.LE.NODX2+EPS).AND. &
-               (CY.GE.NODY1-EPS).AND.(DY.LE.NODY2+EPS)) THEN
+            IF((MIN(CX,DX).GE.NODX1-EPS).AND.(MAX(CX,DX).LE.NODX2+EPS).AND. &
+               (MIN(CY,DY).GE.NODY1-EPS).AND.(MAX(CY,DY).LE.NODY2+EPS)) THEN
               IF((ABS(CX-DX).LE.EPS).AND.(ABS(CX-NODX1).LE.EPS)) THEN ! left vertical side
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                IF(DY.GT.CY) THEN
+                  INODE=IPAR(2)
+                ELSE
+                  INODE=IPAR(3)
+                ENDIF
+                IF(INODE.EQ.0) THEN
+                  WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(1).)') IELEM
+                  CALL XABORT(HSMG)
+                ENDIF
+                ICOUNT(INODE,IM)=ICOUNT(INODE,IM)+1
               ELSE IF((ABS(CX-DX).LE.EPS).AND.(ABS(CX-NODX2).LE.EPS)) THEN ! right vertical side
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+                IF(DY.GT.CY) THEN
+                  INODE=IPAR(3)
+                ELSE
+                  INODE=IPAR(2)
+                ENDIF
+                IF(INODE.EQ.0) THEN
+                  WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(2).)') IELEM
+                  CALL XABORT(HSMG)
+                ENDIF
+                ICOUNT(INODE,IM)=ICOUNT(INODE,IM)+1
               ELSE IF((ABS(CY-DY).LE.EPS).AND.(ABS(CY-NODY1).LE.EPS)) THEN ! lower horizontal side
-                IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
+                IF(DX.GT.CX) THEN
+                  INODE=IPAR(3)
+                ELSE
+                  INODE=IPAR(2)
+                ENDIF
+                IF(INODE.EQ.0) THEN
+                  WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(3).)') IELEM
+                  CALL XABORT(HSMG)
+                ENDIF
+                ICOUNT(INODE,IM)=ICOUNT(INODE,IM)+1
               ELSE IF((ABS(CY-DY).LE.EPS).AND.(ABS(CY-NODY2).LE.EPS)) THEN ! upper horizontal side
-                IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
+                IF(DX.GT.CX) THEN
+                  INODE=IPAR(2)
+                ELSE
+                  INODE=IPAR(3)
+                ENDIF
+                IF(INODE.EQ.0) THEN
+                  WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(4).)') IELEM
+                  CALL XABORT(HSMG)
+                ENDIF
+                ICOUNT(INODE,IM)=ICOUNT(INODE,IM)+1
               ELSE IF((ABS(CX-DX).LE.EPS).OR.(ABS(CY-DY).LE.EPS)) THEN
                 IF(IPAR(2).GT.0) ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
                 IF(IPAR(3).GT.0) ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
@@ -169,14 +205,14 @@ SUBROUTINE EDIG2S(IPRINT,IPGEO2,IFGEO,NREG,NMERGE,IMERGE)
                   DIR2(:2)=EDIDIR(REAL(CX),REAL(CY),REAL(DX),REAL(DY))
                   IF(DOT_PRODUCT(DIR1,DIR2).LT.0.0) THEN
                     IF(IPAR(2).EQ.0) THEN
-                      WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(1).)') IELEM
+                      WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(5).)') IELEM
                       CALL XABORT(HSMG)
                     ENDIF
                     ICOUNT(IPAR(2),IM)=ICOUNT(IPAR(2),IM)+1
                     CYCLE LOOP1
                   ELSE
                     IF(IPAR(3).EQ.0) THEN
-                      WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(2).)') IELEM
+                      WRITE(HSMG,'(38HEDIG2S: IPAR inconcistency for element,i10,4H(6).)') IELEM
                       CALL XABORT(HSMG)
                     ENDIF
                     ICOUNT(IPAR(3),IM)=ICOUNT(IPAR(3),IM)+1
