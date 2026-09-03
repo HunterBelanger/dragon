@@ -288,7 +288,7 @@
       HMAK1(6+2*NW)='DIFFY'
       HMAK1(7+2*NW)='DIFFZ'
       HMAK1(8+2*NW)='H-FACTOR'
-      HMAK1(9+2*NW:8+2*NW+IED)=HVECT(:NED)
+      HMAK1(9+2*NW:8+2*NW+NED)=HVECT(:NED)
       DO 30 IL=1,NL
       WRITE(CM,'(I2.2)') IL-1
       HMAK1(8+2*NW+NED+IL)='SIGS'//CM
