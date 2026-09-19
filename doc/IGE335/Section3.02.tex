@@ -42,6 +42,7 @@ $[$ \moc{EDIT} \dusa{iprint} $]$ \\
 $[$ \moc{NGRO} \dusa{ngroup} $]$ \\
 $[$ \moc{MXIS} \dusa{nmisot} $]$ \\
 $[$ \moc{NMIX} \dusa{nmixt} $]$ \\
+$[~\{$ \moc{LUMPE} $|$ \moc{NOLUMPE} $\}~]$ \\
 $[$ \moc{CALENDF} \dusa{ipreci} $]$ \\
 $[$ \moc{CTRA} $\{$ \moc{NONE} $|$ \moc{APOL} $|$ \moc{WIMS} $|$ \moc{OLDW} $|$ \moc{LEAK} $\}$ $]$
 $[$ \moc{ANIS}  \dusa{naniso} $]$ \\
@@ -56,11 +57,11 @@ $[$ \moc{DEPL} $\{$ \moc{LIB:} $\{$ \moc{DRAGON} $|$ \moc{WIMSD4} $|$ \moc{WIMSE
 \hskip 0.6cm $|$ \moc{LIB:} $\{$ \moc{APLIB2} $|$ \moc{APXSM} $\}$ \moc{FIL:} \dusa{NAMEFIL} \dstr{descdeplA2} \\
 \hskip 0.6cm $|$ \dusa{ndepl} \dstr{descdepl} $\}$ $]$ \\
 $[[$ \moc{MIXS} \moc{LIB:} \\
-\hskip 0.6cm  $\{$ \moc{DRAGON} $|$ \moc{MATXS} $|$ \moc{MATXS2} $|$
+\hskip 0.6cm $\{$ \moc{DRAGON} $|$ \moc{MATXS} $|$ \moc{MATXS2} $|$
                   \moc{WIMSD4} $|$ \moc{WIMSE} $|$ \moc{WIMSAECL} $|$ \moc{NDAS} $|$    
                   \moc{APLIB1} $|$ \moc{APLIB2} \\
-\hskip 0.85cm  $|$ \moc{APXSM} $|$ \moc{APLIB3} $|$ \moc{MICROLIB} $\}$ \\
-\hskip 0.6cm  \moc{FIL:} \dusa{NAMEFIL} $[[$ \dstr{descmix1} $]]$ $]]$ \\
+\hskip 0.85cm $|$ \moc{APXSM} $|$ \moc{APLIB3} $|$ \moc{MICROLIB} $\}$ \\
+\hskip 0.6cm \moc{FIL:} \dusa{NAMEFIL} $[[$ \dstr{descmix1} $]]$ $]]$ \\
 {\tt ;}
 \end{DataStructure}
 
@@ -121,6 +122,13 @@ mixture. By default up to 300 different isotopes per mixture are permitted.
 
 \item[\moc{NMIX}] keyword used to define the number of material mixtures. This
 data is required if \dusa{MICLIB} is created.
+
+\item[\moc{LUMPE}] keyword used to correct energy deposition H-FACTOR to take into account
+the decay energy of lumped daughter isotopes. E.g.: If U-239 produced as radiative capture
+of U-238 is lumped in the decay chains, decay energy of U-239 into Np-239 produces $\sim$420
+keV that is included into the {\tt H-FACTOR} of U-238. This is the default option.
+
+\item[\moc{NOLUMPE}] keyword used to avoid the effect of the \moc{LUMPE} keyword.
 
 \item[\dusa{nmixt}] the maximum number of mixtures (a mixture
 is characterized by a distinct set of macroscopic cross sections). 
