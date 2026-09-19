@@ -16,7 +16,7 @@
 * License as published by the Free Software Foundation; either
 * version 2.1 of the License, or (at your option) any later version
 *
-*Author(s): A. Hebert
+*Author(s): A. Hebert, R. Guasch
 *
 *Parameters: input
 * IMPX    print flag (equal to zero for no print).
@@ -26,7 +26,7 @@
 *         =2: constant fuel power depletion;
 *         =3: constant assembly power depletion.
 * IGLOB   out-of-fuel power in flux normalization. Compute the burnup:
-*         =-1: using the Serpent mode 0 empirical formula in the fuel;
+*         =-1: using the Serpent edepmode 0 empirical formula;
 *         =0: using the power released in the fuel;
 *         =1: using the power released in the global geometry.
 * NGROUP  number of energy groups.
@@ -95,7 +95,6 @@
       CHARACTER HSMG*131,NAMDXS(MAXREA)*8
       DOUBLE PRECISION GAR,GAR1,GAR2,GARD,XDRCST,EVJ,FITD,PHI,FNORM,VPH
       INTEGER IPRLOC
-      LOGICAL LKERMA
       REAL, ALLOCATABLE, DIMENSION(:) :: ZKERMA,ZNFTOT
       REAL, ALLOCATABLE, DIMENSION(:,:) :: XSREC
 *----
@@ -161,44 +160,59 @@
      >  16HIN THE MICROLIB.)') (ISONAM(I0,K),I0=1,3)
         CALL XABORT(HSMG)
       ENDIF
+*----
+*  USE THE EMPIRICAL EDEPMODE=0 SERPENT FORMULA
+*  R. Tuominen et al., ANE 129 (2019) 224–232.
+*----
+      CALL LCMLEN(KPLIB,'H-FAC-NF',LENGT,ITYLCM)
+      IF((LENGT.EQ.NGROUP).AND.(IGLOB.EQ.-1).AND.(IZAE(IS).GT.900000))
+     > THEN
+        ALLOCATE(ZKERMA(NGROUP))
+        CALL LCMGET(KPLIB,'H-FAC-NF',ZKERMA)
+        ! Compute the lethargy integrated microscopic heating rate
+        ! expressed in MeV*b/(cm^2*s)
+        GAR=0.0D0
+        DO 80 IU=1,NGROUP
+        GAR=GAR+1.0E-6*DBLE(ZKERMA(IU)*FLUMIX(IU,IBM)) ! convert to MeV
+   80   CONTINUE
+        K=JM(IBM,IS235)
+        IF(K.EQ.0) CALL XABORT('EVOSIG: NO U235 INFO(2).')
+        KPLIB5=IPISO(K)
+        IF(.NOT.C_ASSOCIATED(KPLIB5)) THEN
+          WRITE(HSMG,'(42HEVOSIG: ISOTOPE U235 IS NOT AVAILABLE IN T,
+     >    12HHE MICROLIB.)') (ISONAM(I0,K),I0=1,3)
+          CALL XABORT(HSMG)
+        ENDIF
+        ALLOCATE(ZNFTOT(NGROUP))
+        CALL LCMGET(KPLIB5,'H-FAC-NF',ZKERMA)
+        CALL LCMGET(KPLIB5,'NFTOT',ZNFTOT)
+        GAR1=0.0D0
+        GAR2=0.0D0
+        DO 90 IU=1,NGROUP
+        GAR1=GAR1+1.0E-6*DBLE(ZKERMA(IU)*FLUMIX(IU,IBM))
+        GAR2=GAR2+DBLE(ZNFTOT(IU)*FLUMIX(IU,IBM))
+   90   CONTINUE
+        GAR=202.27D0*GAR*GAR2/GAR1
+        SIG(IS,NREAC,IBM)=SIG(IS,NREAC,IBM)+1.0E-3*FACT*REAL(GAR)
+        DEALLOCATE(ZNFTOT,ZKERMA)
+      ELSE IF((IGLOB.EQ.-1).AND.(IZAE(IS).GT.900000)) THEN
+        CALL XABORT('EVOSIG: EDP0 OPTION NEEDS H-FAC-NF INFORMATION.')
+      ENDIF
+*----
+*  USE THE LEGACY ENERGY DEPOSITION MODE OF DRAGON
+*----
       CALL LCMLEN(KPLIB,'H-FACTOR',LENGT,ITYLCM)
-      LKERMA=LENGT.EQ.NGROUP
-      IF(LKERMA) THEN
+      IF(LENGT.EQ.NGROUP) THEN
         ALLOCATE(ZKERMA(NGROUP))
         CALL LCMGET(KPLIB,'H-FACTOR',ZKERMA)
+        ! Compute the lethargy integrated microscopic heating rate
+        ! expressed in MeV*b/(cm^2*s)
         GAR=0.0D0
         DO 100 IU=1,NGROUP
         GAR=GAR+1.0E-6*DBLE(ZKERMA(IU)*FLUMIX(IU,IBM)) ! convert to MeV
   100   CONTINUE
-        IF(IGLOB.EQ.-1) THEN
-          ! use the empirical EDEPMODE=0 Serpent formula
-          ! R. Tuominen et al., ANE 129 (2019) 224–232.
-          K=JM(IBM,IS235)
-          IF(K.EQ.0) CALL XABORT('EVOSIG: NO U235 INFO(2).')
-          KPLIB5=IPISO(K)
-          IF(.NOT.C_ASSOCIATED(KPLIB5)) THEN
-            WRITE(HSMG,'(42HEVOSIG: ISOTOPE U235 IS NOT AVAILABLE IN T,
-     >      12HHE MICROLIB.)') (ISONAM(I0,K),I0=1,3)
-            CALL XABORT(HSMG)
-          ENDIF
-          ALLOCATE(ZNFTOT(NGROUP))
-          CALL LCMGET(KPLIB5,'H-FACTOR',ZKERMA)
-          CALL LCMGET(KPLIB5,'NFTOT',ZNFTOT)
-          GAR1=0.0D0
-          GAR2=0.0D0
-          DO 110 IU=1,NGROUP
-          GAR1=GAR1+1.0E-6*DBLE(ZKERMA(IU)*FLUMIX(IU,IBM))
-          GAR2=GAR2+DBLE(ZNFTOT(IU)*FLUMIX(IU,IBM))
-  110     CONTINUE
-          GAR=202.27D0*GAR*GAR2/GAR1
-          DEALLOCATE(ZNFTOT)
-        ENDIF
         SIG(IS,NREAC,IBM)=SIG(IS,NREAC,IBM)+1.0E-3*FACT*REAL(GAR)
         DEALLOCATE(ZKERMA)
-      ELSE
-        IF((IGLOB.EQ.-1).AND.(AWR(IS).GT.210.0)) THEN
-          CALL XABORT('EVOSIG: EDP0 OPTION NEEDS H-FACTOR INFORMATION.')
-        ENDIF
       ENDIF
 *----
 *  RECOVER MULTIGROUP XS

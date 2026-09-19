@@ -2,7 +2,7 @@
       SUBROUTINE LIBINP (MAXMIX,MAXED,MAXISO,IPLIB,INDREC,IMPX,NBISO,
      1 NGRO,NGT,NL,ITRANC,IPROB,ITIME,NLIB,NGF,IGRMAX,NDEPL,NCOMB,
      2 NEDMAC,NBMIX,NRES,IPROC,IMAC,NDEL,ISOADD,MAXISM,HVECT,IPRECI,
-     3 SVDEPS,STERN)
+     3 SVDEPS,STERN,ELFLAG)
 *
 *-----------------------------------------------------------------------
 *
@@ -19,62 +19,65 @@
 *Author(s): A. Hebert
 *
 *Parameters: input/output
-* MAXMIX  maximum value of NBMIX.
-* MAXED   maximum value of NEDMAC.
-* MAXISO  maximum number of isotopes permitted.
-* IPLIB   pointer to the lattice microscopic cross section library
-*         (L_LIBRARY signature).
-* INDREC  type of action:
-*         =1 a new microlib is created; =2 the microlib is updated;
-*         =3 a read-only macrolib is copied in the microlib.
-* IMPX    print flag.
-* NBISO   number of isotopes present in the calculation domain.
-* NGRO    number of energy groups.
-* NGT     number of energy groups to test.
-* NL      number of Legendre orders required in the calculation.
-*         NL=1 (for isotropic scattering) or higher.
-* ITRANC  type of transport correction: =0 no transport correction
-*         =1 Apollo type transport correction; =2 recover from
-*         library; =3 WIMS-D type; =4 leakage correction alone.
-* IPROB   adjoint macrolib flag:
-*         =0 direct problem; =1 adjoint problem.
-* ITIME   MATXS type of fission spectrum:
-*         =1 steady-state; =2 prompt.
-* NLIB    number of cross-section libraries.
-* NGF     number of fast groups without self-shielding.
-* IGRMAX  maximum group index with self-shielding.
-* NDEPL   number of depleting isotopes (used by EVO:).
-* NCOMB   number of depleting mixtures (used by EVO:).
-* NEDMAC  number of extra vector edits.
-* NBMIX   number of mixtures defined in the microlib.
-* NRES    number of resonant mixtures (used by SHI:, TONE: or USS:).
-* IPROC   type of microlib processing:
-*         =-1: skip temperature/dilution interpolation;
-*         =0: perform temperature/dilution interpolation;
-*         =1: perform temperature interpolation and compute physical
-*             probability tables;
-*         =2: perform temperature interpolation and build a
-*             temperature-independent microlib;
-*         =3: perform temperature interpolation and compute calendf-
-*             type mathematical probability tables based on bin-type
-*             cross-sections for total cross sections;
-*         =4: compute slowing-down correlated probability tables.
-*         =5: perform temperature interpolation and compute calendf-
-*             type mathematical probability tables based on bin-type
-*             cross-sections for all available cross-sections types.
-*         =6: compute orthogonal bases for the resonance spectrum
-*             expansion (RSE) method.
-* IMAC    macrolib construction flag:
-*         =0 do not compute an embedded macrolib;
-*         =1 compute an embedded macrolib.
-* NDEL    number of precursor groups for delayed neutrons.
-* ISOADD  flag to complete the depletion chain:
-*         =0 complete; =1 do not complete.
-* MAXISM  maximum number of isotopes per mixture.
-* HVECT   matxs names of the extra vector edits.
-* IPRECI  accuracy index for probability tables in CALENDF.
-* SVDEPS  rank accuracy of the singular value decomposition.
-* STERN   Sternheimer flag (=0/1: off/on).
+* MAXMIX    maximum value of NBMIX.
+* MAXED     maximum value of NEDMAC.
+* MAXISO    maximum number of isotopes permitted.
+* IPLIB     pointer to the lattice microscopic cross section library
+*           (L_LIBRARY signature).
+* INDREC    type of action:
+*           =1 a new microlib is created; =2 the microlib is updated;
+*           =3 a read-only macrolib is copied in the microlib.
+* IMPX      print flag.
+* NBISO     number of isotopes present in the calculation domain.
+* NGRO      number of energy groups.
+* NGT       number of energy groups to test.
+* NL        number of Legendre orders required in the calculation.
+*           NL=1 (for isotropic scattering) or higher.
+* ITRANC    type of transport correction: =0 no transport correction
+*           =1 Apollo type transport correction; =2 recover from
+*           library; =3 WIMS-D type; =4 leakage correction alone.
+* IPROB     adjoint macrolib flag:
+*           =0 direct problem; =1 adjoint problem.
+* ITIME     MATXS type of fission spectrum:
+*           =1 steady-state; =2 prompt.
+* NLIB      number of cross-section libraries.
+* NGF       number of fast groups without self-shielding.
+* IGRMAX    maximum group index with self-shielding.
+* NDEPL     number of depleting isotopes (used by EVO:).
+* NCOMB     number of depleting mixtures (used by EVO:).
+* NEDMAC    number of extra vector edits.
+* NBMIX     number of mixtures defined in the microlib.
+* NRES      number of resonant mixtures (used by SHI:, TONE: or USS:).
+* IPROC     type of microlib processing:
+*           =-1: skip temperature/dilution interpolation;
+*           =0: perform temperature/dilution interpolation;
+*           =1: perform temperature interpolation and compute physical
+*               probability tables;
+*           =2: perform temperature interpolation and build a
+*               temperature-independent microlib;
+*           =3: perform temperature interpolation and compute calendf-
+*               type mathematical probability tables based on bin-type
+*               cross-sections for total cross sections;
+*           =4: compute slowing-down correlated probability tables.
+*           =5: perform temperature interpolation and compute calendf-
+*               type mathematical probability tables based on bin-type
+*               cross-sections for all available cross-sections types.
+*           =6: compute orthogonal bases for the resonance spectrum
+*               expansion (RSE) method.
+* IMAC      macrolib construction flag:
+*           =0 do not compute an embedded macrolib;
+*           =1 compute an embedded macrolib.
+* NDEL      number of precursor groups for delayed neutrons.
+* ISOADD    flag to complete the depletion chain:
+*           =0 complete; =1 do not complete.
+* MAXISM    maximum number of isotopes per mixture.
+* HVECT     matxs names of the extra vector edits.
+* IPRECI    accuracy index for probability tables in CALENDF.
+* SVDEPS    rank accuracy of the singular value decomposition.
+* STERN     Sternheimer flag (=0/1: off/on).
+* ELFLAG    flag to exclude energy from lumped isotopes and garantee 
+*           edepmode 0 Serpent2 formulation from R. Tuominen et al.,
+*           ANE 129 (2019) 224–232.
 *
 *-----------------------------------------------------------------------
 *
@@ -85,13 +88,13 @@
       TYPE(C_PTR) IPLIB
       INTEGER MAXMIX,MAXED,MAXISO,INDREC,IMPX,NBISO,NGRO,NGT,NL,ITRANC,
      > IPROB,ITIME,NLIB,NGF,IGRMAX,NDEPL,NCOMB,NEDMAC,NBMIX,NRES,IPROC,
-     > IMAC,NDEL,ISOADD,MAXISM,IPRECI,STERN
+     > IMAC,NDEL,ISOADD,MAXISM,IPRECI,STERN,ELFLAG
       REAL SVDEPS
       CHARACTER*(*) HVECT(MAXED)
 *----
 *  LOCAL PARAMETERS
 *----
-      PARAMETER (IOUT=6,NHOBL=18,MAXPAR=5,MAXLIB=20,NSTATE=40,
+      PARAMETER (IOUT=6,NHOBL=19,MAXPAR=5,MAXLIB=20,NSTATE=40,
      > MAXTRA=10000)
       TYPE(C_PTR) JPLIB
       DOUBLE PRECISION DBLINP
@@ -120,7 +123,7 @@
      >            'N4N     ','NA      ','NP      ','N2A     ',
      >            'NNP     ','ND      ','NT      ','NX      ',
      >            'TRANC   ','BSTC    ','BSTR    ','CSTC    ',
-     >            'CSTR    ','H-FACTOR'/
+     >            'CSTR    ','H-FACTOR','H-FAC-NF'/
 *----
 *  SCRATCH STORAGE ALLOCATION
 *----
@@ -674,6 +677,7 @@
       ISTATE(22)=MAXISM
       ISTATE(23)=IPRECI
       ISTATE(27)=STERN
+      ISTATE(28)=ELFLAG
       CALL LCMPUT(IPLIB,'STATE-VECTOR',NSTATE,1,ISTATE)
       CALL LCMPUT(IPLIB,'ISOTOPESUSED',3*NBISO,3,ISONAM)
       CALL LCMPUT(IPLIB,'ISOTOPERNAME',3*NBISO,3,ISONRF)
@@ -747,8 +751,9 @@
          WRITE (IOUT,300) IMPX,IPROB,ITIME,NLIB,NGF,IGRMAX,NBISO,NBMIX,
      1   NRES,NCOMB,NEDMAC,NGRO,NL
          WRITE (IOUT,305) ITRANC,NBESP,IPROC,IMAC,NDEL,NDEPL,NFISS,
-     1   ISOADD,MAXISM,IPRECI,IADF,NW,NPART,STERN
-         IF(IPROC.EQ.6) WRITE(IOUT,306) SVDEPS
+     1   ISOADD,MAXISM
+         WRITE (IOUT,306) IPRECI,IADF,NW,NPART,STERN,ELFLAG
+         IF(IPROC.EQ.6) WRITE(IOUT,307) SVDEPS
          IF(NEDMAC.GT.0) WRITE (IOUT,310) (I,HVECT(I),I=1,NEDMAC)
          IF(NLIB.GT.0) THEN
             WRITE(IOUT,315)
@@ -834,14 +839,16 @@
      1 7H NDEPL ,I6,33H   (NUMBER OF DEPLETING ISOTOPES)/
      2 7H NFISS ,I6,48H   (NUMBER OF FISSILE ISOTOPES WITH PYIELD DATA)/
      3 7H ISOADD,I6,37H   (0=COMPLETE BURNUP CHAIN/1=DO NOT)/
-     4 7H MAXISM,I6,40H   (MAX. NUMBER OF ISOTOPES PER MIXTURE)/
-     5 7H IPRECI,I6,34H   (CALENDF ACCURACY FLAG:1/2/3/4)/
-     6 7H IADF  ,I6,23H   (ADF FLAG:0/1/2/3/4)/
-     7 7H NW    ,I6,47H   (=0: FLUX WEIGHTING FOR P1 INFO; =1: CURRENT,
-     8 23H WEIGHTING FOR P1 INFO)/
-     9 7H NPART ,I6,34H   (NUMBER OF COMPANION PARTICLES)/
-     1 7H STERN ,I6,47H   (STERNHEIMER FLAG FOR CHARGED PARTICLES:0/1))
-  306 FORMAT(7H SVDEPS,1P,E10.3,27H (RANK ACCURACY OF THE SVD))
+     4 7H MAXISM,I6,40H   (MAX. NUMBER OF ISOTOPES PER MIXTURE))
+  306 FORMAT(
+     1 7H IPRECI,I6,34H   (CALENDF ACCURACY FLAG:1/2/3/4)/
+     2 7H IADF  ,I6,23H   (ADF FLAG:0/1/2/3/4)/
+     3 7H NW    ,I6,47H   (=0: FLUX WEIGHTING FOR P1 INFO; =1: CURRENT,
+     4 23H WEIGHTING FOR P1 INFO)/
+     5 7H NPART ,I6,34H   (NUMBER OF COMPANION PARTICLES)/
+     6 7H STERN ,I6,47H   (STERNHEIMER FLAG FOR CHARGED PARTICLES:0/1)/
+     7 7H ELFLAG,I6,44H   (EXCLUDE ENERGY FROM LUMPED ISOTOPES:0/1))
+  307 FORMAT(7H SVDEPS,1P,E10.3,27H (RANK ACCURACY OF THE SVD))
   310 FORMAT(/45H CROSS SECTION EDIT NAME (LCM DIRECTORY NAME)/1X,
      1 44(1H-)/(1X,I3,2X,A6,5X,I3,2X,A6,5X,I3,2X,A6))
   315 FORMAT(/35H AVAILABLE CROSS-SECTION LIBRARIES:)
