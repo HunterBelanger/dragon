@@ -1017,6 +1017,11 @@ section directory may be:
   {C-FACTOR\blank{4}}{$G$}{*}{electron b}
   {Charge deposition coefficients $C^{g}$ (product of each microscopic cross section
   times the charge deposed by this reaction). Information provided if {\tt PARTICLE}$=${\tt B}, {\tt C} or {\tt P}.}
+\OptRealEnr
+  {H-FAC-NF\blank{4}}{$G$}{*}{eV b}
+  {Energy production coefficients $H^{{\rm fiss},g}$ (product of the fission microscopic cross section
+  times the energy emitted by fission). This information is only required with the Serpent {\tt edepmode} $=0$
+  energy deposition mode.}
 \RealEnr
   {N2N\blank{9}}{$G$}{b} 
   {The multigroup cross section
@@ -1091,6 +1096,10 @@ The {\tt H-FACTOR} record has different meaning, depending of the object contain
 \item[{\tt RELEASE\_2025} draglib:] The {\tt H-FACTOR} record contains $\sum_x Q_x \sigma_x$ or kerma values directly computed by NJOY for this specific isotope.
 \item[microlib:] The {\tt H-FACTOR} record contains $\sum_x Q_x \sigma_x$ or kerma values for this specific isotope. It may include corrections for lumped isotopes not explicitely represented in the associated burnup chain.
 \end{description}
+
+The {\tt H-FAC-NF} record is required if and only if the Serpent {\tt edepmode} $=0$ is set in module {\tt EVO:}.
+
+\vskip 0.2cm
 
 This isotopic directory can also be used to store time dependent cross sections in the form of a power series expansion:
 \begin{equation}
@@ -1306,6 +1315,7 @@ For example, for an isotope with only total and scattering cross sections, we wi
 following records on the cross section directory.
 
 \begin{DescriptionEnregistrement}{Example of cross section records}{7.5cm}
+\label{tabl:tabiso6}
 \RealEnr
   {NTOT0\blank{7}}{$G$}{b}
   {The multigroup total cross section $\sigma^{g}$}
