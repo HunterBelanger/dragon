@@ -136,7 +136,7 @@
       CHARACTER   APG*3
       PARAMETER  (IUNOUT=6,APG=' > ',ILCMUP=1,ILCMDN=2,NSTATE=40)
       CHARACTER   CEDNAM*12,HSIGN*12,CM*2
-      INTEGER     IDATA(NSTATE),ISTATE(NSTATE)
+      INTEGER     IDATA(NSTATE)
       DOUBLE PRECISION SCATWG,SCATTN,FAC1,FAC2
       LOGICAL     LAL1D
 *----
@@ -417,18 +417,7 @@
              IDATA(9)=2
           ENDIF
           IDATA(10)=NW
-          IF(LSPH) THEN
-            IDATA(14)=1
-            CALL LCMSIX(IPEDIT,'SPH',1)
-            ISTATE(:)=0
-            ISTATE(1)=4
-            ISTATE(2)=1
-            ISTATE(6)=1
-            ISTATE(7)=1
-            ISTATE(8)=NGCOND
-            CALL LCMPUT(IPEDIT,'STATE-VECTOR',NSTATE,1,ISTATE)
-            CALL LCMSIX(IPEDIT,' ',2)
-          ENDIF
+          IF(LSPH) IDATA(14)=1
           CALL LCMPUT(IPEDIT,'STATE-VECTOR',NSTATE,1,IDATA)
           HSIGN='L_MACROLIB'
           CALL LCMPTC(IPEDIT,'SIGNATURE',12,HSIGN)
