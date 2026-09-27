@@ -165,12 +165,13 @@
 *  R. Tuominen et al., ANE 129 (2019) 224–232.
 *----
       CALL LCMLEN(KPLIB,'H-FAC-NF',LENGT,ITYLCM)
-      IF((LENGT.EQ.NGROUP).AND.(IGLOB.EQ.-1).AND.(IZAE(IS).GT.900000))
+      CALL LCMGET(KPLIB, "AWR", AWRID)
+      IF((LENGT.EQ.NGROUP).AND.(IGLOB.EQ.-1).AND.(AWRID.GT.210.0))
      > THEN
         ALLOCATE(ZKERMA(NGROUP))
         CALL LCMGET(KPLIB,'H-FAC-NF',ZKERMA)
         ! Compute the lethargy integrated microscopic heating rate
-        ! expressed in MeV*b/(cm^2*s)
+        ! expressed in eV*b/(cm^2*s)
         GAR=0.0D0
         DO 80 IU=1,NGROUP
         GAR=GAR+1.0E-6*DBLE(ZKERMA(IU)*FLUMIX(IU,IBM)) ! convert to MeV
@@ -195,7 +196,7 @@
         GAR=202.27D0*GAR*GAR2/GAR1
         SIG(IS,NREAC,IBM)=SIG(IS,NREAC,IBM)+1.0E-3*FACT*REAL(GAR)
         DEALLOCATE(ZNFTOT,ZKERMA)
-      ELSE IF((IGLOB.EQ.-1).AND.(IZAE(IS).GT.900000)) THEN
+      ELSE IF((IGLOB.EQ.-1).AND.(AWRID.GT.210.0)) THEN
         CALL XABORT('EVOSIG: EDP0 OPTION NEEDS H-FAC-NF INFORMATION.')
       ENDIF
 *----
