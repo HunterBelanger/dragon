@@ -309,7 +309,13 @@ directory:
  {\{hcycle\}}{$N_{\rm burn}$}{$N_{\rm cy}> 0$}
  {Sub-directory containing information related to a fuel cycle in a PWR. $N_{\rm burn}$ is the number of burnup steps used during
  the simulation of the cycle. These burnup steps may not be of increasing values. If module {\tt TINST:} was used to burn fuel, the
- name of the \dusa{hcycle} directory is ``{\tt \_TINST}''.}
+ name of the \dusa{hcycle} directory is ``{\tt TINST-DIR}''.}
+          
+\OptDirlEnr
+ {TINSAV-DIR\blank{2}}{$N_{\rm save}$}{$N_{\rm cy}> 0$}
+ {Sub-directory containing information saved by module {\tt TINST:} using keyword {\tt SAVE}. $N_{\rm save}$ is the number of burnup
+ steps saved by the user. The saved information is {\tt TIME}, {\tt POWER-BUND}, {\tt ISOTOPESDENS}, {\tt ISOTOPESUSED},
+ {\tt ISOTOPESMIX}, {\tt MIXTURESVOL} and {\tt BURN-INST}.}
 
 \OptCharEnr
  {CYCLE-NAMES\blank{1}}{$(N_{\rm cy})*12$}{$N_{\rm cy}>0$}

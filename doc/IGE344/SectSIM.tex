@@ -15,7 +15,7 @@ and compute the final instantaneous burnup of each assembly subdivision
 The \moc{SIM:} module specification is:
 
 \begin{DataStructure}{Structure \moc{SIM:}}\label{table:tsim}
-\dusa{FMAP} $[$ \dusa{MLIB} $]$ \moc{:=} \moc{SIM:} \dusa{FMAP} $[$ \dusa{MLIB} $]~[$ \dusa{POWER} $]$ \\
+\dusa{FMAP} $[$ \dusa{MLIB} $]$ \moc{:=} \moc{SIM:} \dusa{FMAP} $[$ \dusa{MLIB} $]~[$ \dusa{POWER} $]~[$ \dusa{BURNUP} $]$ \\
 \moc{::} \dstr{descsim}
 \end{DataStructure}
 
@@ -28,17 +28,20 @@ that will be updated by the \moc{SIM:} module. The \dusa{FMAP} object
 must contain the instantaneous burnups for each assembly subdivision, a basic naval-coordinate
 assembly layout and the weight of each assembly subdivision.
 
-\item[\dusa{MLIB}] {\tt character*12} name of a {\sc microlib} (type {\tt L\_LIBRARY}) containing particularized isotope data. If this
+\item[\dusa{MLIB}] {\tt character*12} name of an optional {\sc microlib} (type {\tt L\_LIBRARY}) containing particularized isotope data. If this
 object also appears on the RHS, it is open in modification mode and updated. Number densities of isotopes present in list \dusa{HISOT}
 (see Sect.~\ref{sect:resinimain}) are recovered from a fuel cycle information directory of \dusa{FMAP} and saved in \dusa{MLIB} or
 recovered from \dusa{MLIB} and saved in a fuel cycle information directory of \dusa{FMAP}.
 
-\item[\dusa{POWER}] \texttt{character*12} name of a \dds{power} object
+\item[\dusa{POWER}] \texttt{character*12} name of an optional \dds{power} object
 containing the channel and powers of the assembly subdivisions, previously computed by the
 \moc{FLPOW:} module. The channel and powers of the assembly subdivisions are used by the
 \moc{SIM:} module to compute the new burn-up of each assembly subdivision. If the powers
 of the assembly subdivisions are previously specified with the module \moc{RESINI:}, you can burn
 your core without a \dusa{POWER} object.
+
+\item[\dusa{BURNUP}] \texttt{character*12} name of an optional \dds{burnup} object where the initial mass of heavy element contained in each fuel type
+is recovered in case where the {\tt FUEL WEIGHT} information is not available in the \dds{fmap} object named \dusa{FMAP}.
 
 \item[\dstr{descsim}] structure describing the input data to the \moc{SIM:} module.
 

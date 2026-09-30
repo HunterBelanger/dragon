@@ -1,0 +1,407 @@
+*-------------------------------------------------------------------------------------------------
+*  Name          : fbr_tinst_refuel.x2m                                                                
+*  FBR full-core calculation
+*-------------------------------------------------------------------------------------------------
+*----
+*  Structures, modules and procedures definitions
+*----
+PROCEDURE    fbr1_geom fbr1_fuelmap assertS ;
+MODULE       DELETE: END: LIB: NCR: MACINI: USPLIT: TRIVAT: TRIVAA: FLUD: FLPOW: EVO: GREP:
+             UTL: ABORT: TINST: ;
+LINKED_LIST  Geom Matex Flmap FA1Compo FA2Compo BLKCompo CRCompo SDCompo Mic_fresh Mic_evo
+             Mic_shuf Mac_depl Mic_refl Mac_refl Ext_Macro Track System Flux Power Burnup ;
+*--
+* Multicompo reactor databases:  ! Adjust the paths 
+*--
+SEQ_ASCII    FA1Compo_txt :: FILE './_FA1Compo.txt'    ;
+SEQ_ASCII    FA2Compo_txt :: FILE './_FA2Compo.txt'    ;
+SEQ_ASCII    BLKCompo_txt :: FILE './_BLKCompo.txt'    ;
+SEQ_ASCII    CRCompo_txt  :: FILE './_CRF1F2Compo.txt' ;
+SEQ_ASCII    SDCompo_txt  :: FILE './_SDF1F2Compo.txt' ;
+
+REAL reactor_pow := 20.0 ; ! Reactor effective power [MW]
+
+*----
+*  Convert the multicompo from ascii/xsm to linked list
+*----
+
+FA1Compo := FA1Compo_txt ;
+FA2Compo := FA2Compo_txt ;
+BLKCompo := BLKCompo_txt ;
+CRCompo  := CRCompo_txt  ;
+SDCompo  := SDCompo_txt  ;
+
+*-------------------------------------------------------------------------------------------------
+* Define burnup parameters
+*-------------------------------------------------------------------------------------------------
+* Depletion interval of 15 years (total residence time inside the reactor)
+* Time mesh: 
+* 13 total time steps
+* times =    0, 450, 900, 1350, 1800 2250, 2700, 
+* 3150, 3600, 4050, 4500, 4950, 5400 [days]
+* Burnup control time variables Timei, Timef
+*  Timei = initial time of each step
+*  Timef = final time of each step
+
+REAL
+   Timei Timef Delt kold knew DeltaK ;
+
+REAL
+   Tol := 1E-5 ;
+   
+REAL
+   Time_tot_fin := 0.0 ; 
+
+REAL
+   Time_tot_in := 0.0 ; 
+
+INTEGER
+   MaxCycle := 15 ;
+
+INTEGER
+   ICycle := 0 ;
+
+INTEGER
+   IPattern := 1 ;
+REAL
+step2 step3 step4 step5 := 450.0 900.0 1350.0 1800.0 ;
+
+*----------------------------------------------------------
+*
+*                  FULL-CORE  CALCULATION
+*                  ======================
+*---
+* Geometry construction:
+*---
+
+Geom := fbr1_geom ;
+
+*---
+* Reactor material index:
+*---
+
+Geom Matex := USPLIT: Geom :: EDIT 0 NGRP 33 MAXR 40000
+              NREFL 2 RMIX 4 5
+              NFUEL 3 FMIX 1 2 3
+              ;
+
+*---
+* Fuel Map construction
+*---
+
+Flmap Matex := fbr1_fuelmap Matex ;
+
+*---
+* Micro and macro Library creation
+*---
+
+*------------
+*  Mix number assignments in Macrolibs created from MultiCompos
+* 1  : Fuel Assembly of type 1 (15% enriched UO2)
+* 2  : Fuel Assembly of type 2 (19.75 % enriched UO2)
+* 3  : Blanket Assembly (Depleted U)
+* 4  : Control Rod Assembly (42% enriched B4C)
+* 5  : Sodium+AIM1 Assembly (Shutdown Device Out)
+*-------------
+
+*---
+*Fuel-map macrolib
+*---
+
+Mic_evo := NCR: FA1Compo FA2Compo BLKCompo Flmap :: EDIT 1 MICRO 
+          *Fuel_01 15% enriched UO2
+    TABLE FA1Compo 'default'
+    MIX 1 ENDMIX
+          *Fuel_02 19.75% enriched U   
+    TABLE FA2Compo 'default' 
+    MIX 2 ENDMIX
+          *Depleted U
+    TABLE BLKCompo 'default'
+    MIX 3 ENDMIX      
+    ;
+
+Mic_fresh := Mic_evo ;
+
+Mac_depl := Mic_evo :: STEP UP 'MACROLIB' ;
+
+*---
+*Reflector macrolib
+*---
+
+Mic_refl := NCR: CRCompo SDCompo :: EDIT 1 MICRO NMIX 5
+    *Control rod Assembly with 42% enriched B4C
+    COMPO CRCompo 'default'
+    MIX 4 FROM 1 ENDMIX
+    *Sodium+AIM1 Assembly (corresponds to Shutdown Device fully extracted,
+    *                    will serve as reflector assembly as well)
+    COMPO SDCompo 'default'
+    MIX 5 FROM 1 ENDMIX
+    ;
+Mac_refl := Mic_refl :: STEP UP 'MACROLIB' ;
+
+FA1Compo FA2Compo BLKCompo CRCompo SDCompo := 
+DELETE: FA1Compo FA2Compo BLKCompo CRCompo SDCompo ;
+
+*---
+* Extended macrolib 
+*--- 
+
+Ext_Macro Matex := MACINI: Matex Mac_refl Mac_depl :: EDIT 4 ;
+
+*---
+*Tracking, Raviart-Thomas-Schneider method
+*---
+
+Track := TRIVAT: Geom :: EDIT 0
+          MAXR 40000 DUAL 1 3
+          SPN 3 SCAT 2 
+          ;
+*---
+* Numerical solution
+*---
+
+System := TRIVAA: Ext_Macro Track :: EDIT 0 ;
+
+ECHO "TIME FOR PLOT" Time_tot_fin ;
+Flux := FLUD: System Track :: EDIT 2
+          ACCE 3 3 EXTE 1000 1E-05 ADI 10 ;
+
+System Ext_Macro Mac_depl := DELETE: System Ext_Macro Mac_depl ;
+
+Power Flmap := FLPOW: Flmap Flux Track Matex ::
+          EDIT 2 PTOT <<reactor_pow>> ;
+
+GREP: Power :: GETVAL 'K-EFFECTIVE' 1 >>kold<< ;
+
+Burnup Mic_evo := EVO: Mic_evo Power ::
+          EDIT 1 FLUX_POW PIFI SAVE 0.0 DAY 
+          KEEP
+          ;
+
+Flmap := TINST: Flmap Mic_evo ::
+    SAVE 0.0 DAY ;
+
+*-------------------------------------------------------------------------------------------------
+*  Micro-depletion
+*-------------------------------------------------------------------------------------------------
+
+EVALUATE Timef := 0.0 ;
+WHILE ICycle MaxCycle < DO
+
+    EVALUATE Timef := 0.0 ;
+    WHILE Timef step2 < DO
+       EVALUATE Timei := Timef ;
+       EVALUATE Timef := step2 ;
+       EVALUATE Delt := Timef Timei - ;
+       EVALUATE Time_tot_in := Time_tot_fin ;
+       EVALUATE Time_tot_fin := Time_tot_fin Delt + ;
+
+       Burnup Mic_evo := EVO: Burnup Mic_evo Power :: 
+          EDIT 1 FLUX_POW PIFI
+          DEPL <<Time_tot_in>> <<Time_tot_fin>> DAY 
+          KEEP 
+          ;
+
+       Flmap := TINST: Flmap Burnup ::
+          TIME <<Delt>> DAY EDIT 5 ;
+
+       Mac_depl := Mic_evo :: STEP UP 'MACROLIB' ;
+
+       Power := DELETE: Power ;
+
+       Ext_Macro Matex := MACINI: Matex Mac_refl Mac_depl :: EDIT 1 ;
+
+       System := TRIVAA: Ext_Macro Track :: EDIT 0 ;
+
+       ECHO "TIME FOR PLOT" Time_tot_fin ;
+       Flux := FLUD: Flux System Track :: EDIT 2
+          ACCE 3 3 EXTE 1000 1E-05 ADI 10 ;
+
+       Power Flmap := FLPOW: Flmap Flux Track Matex ::
+          EDIT 2 PTOT <<reactor_pow>> ;
+
+       Burnup Mic_evo := EVO: Burnup Mic_evo Power ::
+          FLUX_POW PIFI SAVE <<Time_tot_fin>> DAY  
+          KEEP 
+          ;
+
+       Flmap := TINST: Flmap Mic_evo ::
+          SAVE <<Time_tot_fin>> DAY ;
+
+       IF Timef 1800.0 = THEN
+          ECHO "It's REFUELING time" ;
+          IF IPattern 1 = THEN
+             Mic_shuf Flmap := TINST: Flmap Mic_evo Mic_fresh ::
+                SHUFF CHAN C01B01 TO POOL
+                SHUFF CHAN C02B01 TO POOL
+                SHUFF CHAN C02C02 TO POOL
+                SHUFF CHAN C02E01 TO POOL
+                SHUFF CHAN C02F02 TO POOL
+                SHUFF CHAN C03B01 TO POOL
+                SHUFF CHAN C03C02 TO POOL
+                SHUFF CHAN C03E01 TO POOL
+                SHUFF CHAN C03F03 TO POOL
+                SHUFF CHAN C04B01 TO POOL
+                SHUFF CHAN C04B02 TO POOL
+                SHUFF CHAN C04C03 TO POOL
+                SHUFF CHAN C04C04 TO POOL
+                SHUFF CHAN C04E01 TO POOL
+                SHUFF CHAN C04E02 TO POOL
+                SHUFF CHAN C04F03 TO POOL
+                SHUFF CHAN C04F04 TO POOL
+                REFUEL MICRO CHAN C01B01 3
+                REFUEL MICRO CHAN C02B01 3
+                REFUEL MICRO CHAN C02C02 3
+                REFUEL MICRO CHAN C02E01 3
+                REFUEL MICRO CHAN C02F02 3
+                REFUEL MICRO CHAN C03B01 3
+                REFUEL MICRO CHAN C03C02 3
+                REFUEL MICRO CHAN C03E01 3
+                REFUEL MICRO CHAN C03F03 3
+                REFUEL MICRO CHAN C04B01 3
+                REFUEL MICRO CHAN C04B02 3
+                REFUEL MICRO CHAN C04C03 3
+                REFUEL MICRO CHAN C04C04 3
+                REFUEL MICRO CHAN C04E01 3
+                REFUEL MICRO CHAN C04E02 3
+                REFUEL MICRO CHAN C04F03 3
+                REFUEL MICRO CHAN C04F04 3
+                ;
+
+          ELSEIF IPattern 2 = THEN 
+             Mic_shuf Flmap := TINST: Flmap Mic_evo Mic_fresh ::
+                SHUFF CHAN C01D01 TO POOL
+                SHUFF CHAN C02A01 TO POOL
+                SHUFF CHAN C02B02 TO POOL
+                SHUFF CHAN C02D01 TO POOL
+                SHUFF CHAN C02E02 TO POOL
+                SHUFF CHAN C03A01 TO POOL
+                SHUFF CHAN C03B03 TO POOL
+                SHUFF CHAN C03D01 TO POOL
+                SHUFF CHAN C03E02 TO POOL
+                SHUFF CHAN C04A01 TO POOL
+                SHUFF CHAN C04A02 TO POOL
+                SHUFF CHAN C04B03 TO POOL
+                SHUFF CHAN C04B04 TO POOL
+                SHUFF CHAN C04D01 TO POOL
+                SHUFF CHAN C04D02 TO POOL
+                SHUFF CHAN C04E03 TO POOL
+                SHUFF CHAN C04E04 TO POOL
+                REFUEL MICRO CHAN C01D01 3
+                REFUEL MICRO CHAN C02A01 3
+                REFUEL MICRO CHAN C02B02 3
+                REFUEL MICRO CHAN C02D01 3
+                REFUEL MICRO CHAN C02E02 3
+                REFUEL MICRO CHAN C03A01 3
+                REFUEL MICRO CHAN C03B03 3
+                REFUEL MICRO CHAN C03D01 3
+                REFUEL MICRO CHAN C03E02 3
+                REFUEL MICRO CHAN C04A01 3
+                REFUEL MICRO CHAN C04A02 3
+                REFUEL MICRO CHAN C04B03 3
+                REFUEL MICRO CHAN C04B04 3
+                REFUEL MICRO CHAN C04D01 3
+                REFUEL MICRO CHAN C04D02 3
+                REFUEL MICRO CHAN C04E03 3
+                REFUEL MICRO CHAN C04E04 3
+                ;
+ 
+          ELSEIF IPattern 3 = THEN
+             Mic_shuf Flmap := TINST: Flmap Mic_evo Mic_fresh ::
+                SHUFF CHAN C01F01 TO POOL
+                SHUFF CHAN C02A02 TO POOL
+                SHUFF CHAN C02C01 TO POOL
+                SHUFF CHAN C02D02 TO POOL
+                SHUFF CHAN C02F01 TO POOL
+                SHUFF CHAN C03A02 TO POOL
+                SHUFF CHAN C03C01 TO POOL
+                SHUFF CHAN C03D03 TO POOL
+                SHUFF CHAN C03F01 TO POOL
+                SHUFF CHAN C04A03 TO POOL
+                SHUFF CHAN C04A04 TO POOL
+                SHUFF CHAN C04C01 TO POOL
+                SHUFF CHAN C04C02 TO POOL
+                SHUFF CHAN C04D03 TO POOL
+                SHUFF CHAN C04D04 TO POOL
+                SHUFF CHAN C04F01 TO POOL
+                SHUFF CHAN C04F02 TO POOL
+                REFUEL MICRO CHAN C01F01 3
+                REFUEL MICRO CHAN C02A02 3
+                REFUEL MICRO CHAN C02C01 3
+                REFUEL MICRO CHAN C02D02 3
+                REFUEL MICRO CHAN C02F01 3
+                REFUEL MICRO CHAN C03A02 3
+                REFUEL MICRO CHAN C03C01 3
+                REFUEL MICRO CHAN C03D03 3
+                REFUEL MICRO CHAN C03F01 3
+                REFUEL MICRO CHAN C04A03 3
+                REFUEL MICRO CHAN C04A04 3
+                REFUEL MICRO CHAN C04C01 3
+                REFUEL MICRO CHAN C04C02 3
+                REFUEL MICRO CHAN C04D03 3
+                REFUEL MICRO CHAN C04D04 3
+                REFUEL MICRO CHAN C04F01 3
+                REFUEL MICRO CHAN C04F02 3
+                ;
+          ENDIF ;
+
+          Mic_evo := DELETE: Mic_evo ;
+          Mic_evo := Mic_shuf ;
+          Mic_shuf := DELETE: Mic_shuf ;
+
+          System Ext_Macro Mac_depl := 
+          DELETE: System Ext_Macro Mac_depl ;
+
+          Mac_depl := Mic_evo :: STEP UP 'MACROLIB' ;  
+          Power := DELETE: Power ;
+          Ext_Macro Matex := MACINI: Matex Mac_refl Mac_depl :: EDIT 1 ;
+   
+          System := TRIVAA: Ext_Macro Track :: EDIT 0 ;
+
+          ECHO "TIME FOR PLOT" Time_tot_fin ;
+          Flux := FLUD: Flux System Track :: EDIT 2
+             ACCE 3 3 EXTE 1000 1E-05 ADI 10 ;
+   
+          Power Flmap := FLPOW: Flmap Flux Track Matex ::
+             EDIT 2 PTOT <<reactor_pow>> ;
+ 
+          Burnup Mic_evo := EVO: Burnup Mic_evo Power ::
+             FLUX_POW PIFI SAVE <<Time_tot_fin>> DAY  
+             KEEP 
+             ;
+
+          Flmap := TINST: Flmap Mic_evo ::
+             SAVE <<Time_tot_fin>> DAY ;
+
+          GREP: Power :: GETVAL 'K-EFFECTIVE' 1 >>knew<< ;
+
+          EVALUATE DeltaK := knew kold - ABS ;
+          IF DeltaK Tol < THEN
+             ECHO "EQUILIBRIUM CYCLE REACHED" ;
+             EVALUATE ICycle := MaxCycle 1 + ;
+          ELSE
+             EVALUATE kold := knew ;
+          ENDIF ;
+
+          EVALUATE IPattern := IPattern 1 + ;
+          IF IPattern 4 = THEN
+             EVALUATE IPattern := 1 ;
+          ENDIF ;
+ 
+       ENDIF ;
+   
+       System Ext_Macro Mac_depl := DELETE: System Ext_Macro Mac_depl ;
+       *-----
+       * Increment the time of the simulation
+       *-----
+       EVALUATE step2 step3 step4 step5 := step3 step4 step5 step2 ;
+
+   ENDWHILE ;
+   EVALUATE ICycle := ICycle 1 + ;
+ENDWHILE ;
+UTL: Flmap :: DIR STEP UP TINST-DIR DIR STEP AT 1 DIR ;
+UTL: Flmap :: STEP UP TINSAV-DIR DIR STEP AT 1 DIR ;
+assertS Flux :: 'K-EFFECTIVE' 1 1.010417 ;
+ECHO "Test fbr_tinst_refuel completed" ;
+END: ;
+QUIT "LIST" .

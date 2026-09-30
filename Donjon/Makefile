@@ -69,6 +69,7 @@ tests :
 	./rdonjon -c $(fcompilerSuite) -p $(nomp) -q d2p_rfl.x2m
 	./rdonjon -c $(fcompilerSuite) -p $(nomp) -q d2p_sap.x2m
 	./rdonjon -c $(fcompilerSuite) -p $(nomp) -q fbr_core.x2m
+	./rdonjon -c $(fcompilerSuite) -p $(nomp) -q fbr_tinst_refuel.x2m
 	./rdonjon -c $(fcompilerSuite) -p $(nomp) -q history_mphy.x2m
 	./rdonjon -c $(fcompilerSuite) -p $(nomp) -q pincell_mphy_thm.x2m
 	./rdonjon -c $(fcompilerSuite) -p $(nomp) -q pincell_diphasic_pdrop.x2m
