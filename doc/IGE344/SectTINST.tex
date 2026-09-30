@@ -9,10 +9,9 @@ The scheme can be either specified with \moc{RESINI:}, or directly in \moc{TINST
 The \moc{TINST:} module specification is:
 
 \begin{DataStructure}{Structure \moc{TINST:}}
-$\{$ \dusa{FMAP} \moc{:=} \moc{TINST:} \dusa{FMAP}
-$[$ \dusa{POWER} $]~|$ \\~~
-\dusa{MICLIB3} \dusa{FMAP} \moc{:=} \moc{TINST:} \dusa{FMAP} \dusa{MICLIB2}
-\dusa{MICLIB} $\}$ \\
+$\{$ \dusa{FMAP} \moc{:=} \moc{TINST:} \dusa{FMAP} $[$ \dusa{POWER} $]~[$ \dusa{BURNUP} $]~|$ \\
+\hspace*{0.5cm} \dusa{MICLIB3} \dusa{FMAP} \moc{:=} \moc{TINST:} \dusa{FMAP} \dusa{MICLIB2} \dusa{MICLIB} $|$ \\
+\hspace*{0.5cm} \dusa{FMAP} \moc{:=} \moc{TINST:} \dusa{FMAP} \dusa{MICLIB4} $\}$ \\
 
 
 \moc{::} \dstr{desctinst}
@@ -34,14 +33,20 @@ containing the channel and bundle powers, previously computed by the
 previously specified with the module \moc{RESINI:}, you can refuel
 your core without a \dusa{POWER} object.
 
-\item[\dusa{MICLIB3}] \texttt{character*12} name of a \dds{library} object,
-that will be created by the \moc{TINST:} module. This \dds{MICROLIB} contains the fuel properties after refueling when keyword MICRO is used in \dstr{desctinst}.
-
 \item[\dusa{MICLIB2}] \texttt{character*12} name of a \dds{library} object,
 that will be read by the \moc{TINST:} module. This must be a fuel-map \dusa{LIBRARY} created either created by the \moc{NCR:} or the \moc{EVO:} module.
 
+\item[\dusa{MICLIB3}] \texttt{character*12} name of a \dds{library} object,
+that will be created by the \moc{TINST:} module. This \dds{MICROLIB} contains the fuel properties after refueling when keyword MICRO is used in \dstr{desctinst}.
+
+\item[\dusa{MICLIB4}] \texttt{character*12} name of a \dds{library} object,
+where information will be recovered if the {\tt SAVE} keyword is used.
+
 \item[\dusa{MICLIB}] \texttt{character*12} name of a \dds{library} object,
 that will be read by the \moc{TINST:} module. This \dds{MICROLIB} contains the new fuel properties, that should be used for the refueling.
+
+\item[\dusa{BURNUP}] \texttt{character*12} name of an optional \dds{burnup} object where the initial mass of heavy element contained in each fuel type
+is recovered in case where the {\tt FUEL WEIGHT} information is not available in the \dds{fmap} object named \dusa{FMAP}.
 
 \item[\dstr{desctinst}] structure describing the input data to the \moc{TINST:} module.
 
@@ -87,8 +92,8 @@ of burn-up in the core.
 in \dusa{POWER} structure.
 
 \item[\moc{SAVE}] keyword which allows storing relevant information from the fuel map and an
-input microlib for each specific time step directly into the fuel map. All this information is
-stored in a newly created heterogeneous list called “{\tt \_TINSAV}”. Each time the \moc{SAVE} keyword is
+input microlib \dusa{MICLIB4} for each specific time step directly into the fuel map. All this information is
+stored in a newly created heterogeneous list called “{\tt TINSAV-DIR}”. Each time the \moc{SAVE} keyword is
 called during the simulation, a new item is created and appended inside this list. It is important
 to note that the logic allows storing multiple items at the same time instant. This is particularly
 useful for capturing both pre- and post-refueling states by simply calling \moc{SAVE} before and after
