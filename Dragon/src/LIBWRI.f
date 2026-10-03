@@ -47,7 +47,6 @@
 *  SIMPLE LINEAR INTERFOLATION IN SQRT(TMP)
 *----
       SQTD=MAX(DILT(1),SQRT(DILISO)) ! avoid extrapolation at low dilution
-        SQTD=SQRT(DILISO)
       XSOUT=0.0
       DO 110 IDIL=NDILR,1,-1
         IF(DILT(IDIL).LT.SQDILI) THEN

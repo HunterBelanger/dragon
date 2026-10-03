@@ -78,8 +78,6 @@
       DO 100 IGRR=IGRF,IGRL
         DDLJ=MAX(DILT(1)**2,DLJ(IGRR)) ! avoid extrapolation at low dilution
         DDIL=MAX(DILT(1)**2,DIL(IGRR))
-           DDLJ=DLJ(IGRR)
-           DDIL=DIL(IGRR)
         IF(ABS(IPRINT) .GE. 1000) THEN
           WRITE(IOUT,*) 'Potential XS*GC parameter ',DSIGPL(IGRR-IGRF+1)
         ENDIF
