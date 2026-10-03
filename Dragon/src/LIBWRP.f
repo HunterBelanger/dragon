@@ -19,28 +19,28 @@
 * G. Marleau
 *
 *Parameters: input
-* IPRINT  print flag.           
-* NTYP    number of resonance tables per isotopes. 
-* NGR     number of resonance groups.           
-* NRTOT   maminum number of resonant isotopes.  
-* MAXTEM  maminum number of temperature.        
-* MAXDIL  maminum number of dilutions.          
-* IGR     resonance group number.               
-* IRES    resonance isotope set.                
-* ITYP    XS type.                              
-* DSIGPL  background XS.                        
-* NTM     number of temperatures.               
-* NDI     number of dilutions.                  
-* RTMP    resonance temperature.                
-* RDIL    resonance dilution.                   
-* RESI    resonance integrals.                  
+* IPRINT  print flag.
+* NTYP    number of resonance tables per isotopes.
+* NGR     number of resonance groups.
+* NRTOT   maminum number of resonant isotopes.
+* MAXTEM  maminum number of temperature.
+* MAXDIL  maminum number of dilutions.
+* IGR     resonance group number.
+* IRES    resonance isotope set.
+* ITYP    XS type.
+* DSIGPL  background XS.
+* NTM     number of temperatures.
+* NDI     number of dilutions.
+* RTMP    resonance temperature.
+* RDIL    resonance dilution.
+* RESI    resonance integrals.
 *
 *Parameters: output
-* NTMPR   number of local temperatures.         
-* NDILR   number of local dilutions.            
-* TMPT    work temperature.                     
-* DILT    work dilution.                       
-* REST    work resonance integrals.             
+* NTMPR   number of local temperatures.
+* NDILR   number of local dilutions.
+* TMPT    work temperature.
+* DILT    work dilution.
+* REST    work resonance integrals.
 *
 *-----------------------------------------------------------------------
 *

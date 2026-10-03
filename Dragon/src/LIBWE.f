@@ -698,11 +698,10 @@
 *----
         IGRF=NGF+1
         IGRL=NGF+NGR
-        CALL LIBWRE(NTYP,IPRINT,ITLIB,NGROUP,NL,IGRF,IGRL,NGR,
+        CALL LIBWRE(NTYP,NDILR,IPRINT,ITLIB,NGROUP,NL,IGRF,IGRL,NGR,
      >              SCAT,XSREC(1,IP0),XSREC(1,1),XSREC(1,7),
-     >              XSREC(1,3),XSREC(1,4),XSREC(1,6),
-     >              DELTA,SN(1,JSO),SB(1,JSO),XSOUT,XSCOR,
-     >              DSIGPL(1,IEL))
+     >              XSREC(1,3),XSREC(1,4),XSREC(1,6),DELTA,SN(1,JSO),
+     >              SB(1,JSO),DILT,XSOUT,XSCOR,DSIGPL(1,IEL))
 *----
 *  PRINT CROSS SECTIONS IF REQUIRED
 *----
@@ -710,8 +709,8 @@
           WRITE(IOUT,6100) HNAMIS
           DO 233 IG1=NGF+1,NGFR
             WRITE(IOUT,6101) IG1,SN(IG1,JSO),SB(IG1,JSO),
-     >                       XSOUT(IG1,4),XSREC(IG1,1),
-     >                       XSREC(IG1,IP0),XSREC(IG1,3),XSREC(IG1,9)
+     >                       XSOUT(IG1,4),XSREC(IG1,1),XSREC(IG1,IP0),
+     >                       XSREC(IG1,3),XSREC(IG1,9)
  233      CONTINUE
         ENDIF
 *----

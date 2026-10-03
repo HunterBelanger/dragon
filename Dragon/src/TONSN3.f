@@ -204,7 +204,7 @@
          IRS=ISONR(ISO)
          IF((LSHI(ISO).EQ.INRS).AND.(IRS.GT.0).AND.
      1   (DEN(ISO).NE.0.0)) THEN
-            SN(LLL,ISO)=MAX(1.0,SIGE(IRS,LLL))
+            SN(LLL,ISO)=SIGE(IRS,LLL)
          ELSE IF((LSHI(ISO).EQ.INRS).AND.(IRS.GT.0)) THEN
             SN(LLL,ISO)=1.0E10
          ENDIF

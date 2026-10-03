@@ -1,5 +1,5 @@
 *DECK LIBTE2
-      SUBROUTINE LIBTE2 (NGRO,NSUBM,TMIX,SMIX,TN,SN,TERP)
+      SUBROUTINE LIBTE2 (NGRO,NSUBM,TMIX,SMIX,TN,SN,TERP,SMIN)
 *
 *-----------------------------------------------------------------------
 *
@@ -30,6 +30,7 @@
 *
 *Parameters: output
 * TERP    Lagrange interpolation factors.
+* SMIN    minimum tabulated dilution.
 *
 *-----------------------------------------------------------------------
 *
@@ -37,7 +38,7 @@
 *  SUBROUTINE ARGUMENTS
 *----
       INTEGER NGRO,NSUBM
-      REAL TMIX(NSUBM),SMIX(NSUBM),TN,SN(NGRO),TERP(NGRO,NSUBM)
+      REAL TMIX(NSUBM),SMIX(NSUBM),TN,SN(NGRO),TERP(NGRO,NSUBM),SMIN
       REAL, ALLOCATABLE, DIMENSION(:) :: WORK
 *----
 *  LOCAL VARIABLES
@@ -46,9 +47,7 @@
       DOUBLE PRECISION CHECK
 *
       IF(NSUBM.EQ.1) THEN
-         DO 10 I=1,NGRO
-         TERP(I,1)=1.0
-   10    CONTINUE
+         TERP(:NGRO,1)=1.0
          RETURN
       ENDIF
 *----
@@ -123,24 +122,26 @@
       NSIGZ=NSIGZ+1
       WORK(NSIGZ)=SMIX(JSUBM)
    80 CONTINUE
+      SMIN=WORK(NSIGZ)
 *----
 *  FIND TERP FACTOR FOR SIGMA-ZERO
 *----
       DO 110 JJ=1,NGRO
       TERPS=0.0
-      IF((SN(JJ).GE.WORK(1)).OR.(NSIGZ.EQ.1)) THEN
+      SNIG=MAX(WORK(NSIGZ),SN(JJ)) ! avoid extrapolation at low dilution
+      IF((SNIG.GE.WORK(1)).OR.(NSIGZ.EQ.1)) THEN
          IF(SMAT.EQ.WORK(1)) TERPS=1.0
-      ELSE IF(SN(JJ).LE.WORK(NSIGZ)) THEN
+      ELSE IF(SNIG.LE.WORK(NSIGZ)) THEN
          IF(SMAT.EQ.WORK(NSIGZ)) TERPS=1.0
-      ELSE IF((SN(JJ).GT.WORK(2)).OR.(NSIGZ.EQ.2)) THEN
-         IF(SMAT.EQ.WORK(1)) TERPS=1.0-WORK(2)/SN(JJ)
-         IF(SMAT.EQ.WORK(2)) TERPS=WORK(2)/SN(JJ)
+      ELSE IF((SNIG.GT.WORK(2)).OR.(NSIGZ.EQ.2)) THEN
+         IF(SMAT.EQ.WORK(1)) TERPS=1.0-WORK(2)/SNIG
+         IF(SMAT.EQ.WORK(2)) TERPS=WORK(2)/SNIG
       ELSE
          DO 90 I=2,NSIGZ-1
-         IF(SN(JJ).LT.WORK(I+1)) GO TO 90
-         IF(SMAT.EQ.WORK(I+1)) TERPS=(ALOG10(WORK(I))-ALOG10(SN(JJ)))
+         IF(SNIG.LT.WORK(I+1)) GO TO 90
+         IF(SMAT.EQ.WORK(I+1)) TERPS=(ALOG10(WORK(I))-ALOG10(SNIG))
      X    /(ALOG10(WORK(I))-ALOG10(WORK(I+1)))
-         IF(SMAT.EQ.WORK(I)) TERPS=(ALOG10(SN(JJ))-ALOG10(WORK(I+1)))
+         IF(SMAT.EQ.WORK(I)) TERPS=(ALOG10(SNIG)-ALOG10(WORK(I+1)))
      X    /(ALOG10(WORK(I))-ALOG10(WORK(I+1)))
          GO TO 100
    90    CONTINUE

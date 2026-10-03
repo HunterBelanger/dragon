@@ -1,5 +1,5 @@
 *DECK LIBTER
-      SUBROUTINE LIBTER (NGRO,NSUBM,TMIX,SMIX,TN,SN,TERP)
+      SUBROUTINE LIBTER (NGRO,NSUBM,TMIX,SMIX,TN,SN,TERP,SMIN)
 *
 *-----------------------------------------------------------------------
 *
@@ -30,6 +30,7 @@
 *
 *Parameters: output
 * TERP    Lagrange interpolation factors.
+* SMIN    minimum tabulated dilution.
 *
 *-----------------------------------------------------------------------
 *
@@ -37,7 +38,7 @@
 *  SUBROUTINE ARGUMENTS
 *----
       INTEGER NGRO,NSUBM
-      REAL TMIX(NSUBM),SMIX(NSUBM),TN,SN(NGRO),TERP(NGRO,NSUBM)
+      REAL TMIX(NSUBM),SMIX(NSUBM),TN,SN(NGRO),TERP(NGRO,NSUBM),SMIN
 *----
 *  LOCAL VARIABLES
 *----
@@ -60,9 +61,7 @@
       IF (ST.LT.SMIN) SMIN=ST
    20 CONTINUE
       DO 70 ISUBM=1,NSUBM
-      DO 30 JJ=1,NGRO
-      TERP(JJ,ISUBM)=0.0
-   30 CONTINUE
+      TERP(:NGRO,ISUBM)=0.0
       TMAT=TMIX(ISUBM)
       SMAT=SMIX(ISUBM)
 *----
@@ -78,10 +77,11 @@
       IF (ABS(TERPT).LT.1.0E-5) GO TO 70
    40 CONTINUE
       DO 60 JJ=1,NGRO
+      SNIG=MAX(SMIN,SN(JJ)) ! avoid extrapolation at low dilution
       TERPS=TERPT
-      IF ((SN(JJ).LT.SMIN).AND.(SMAT.GT.1.01*SMIN)) GO TO 60
-      IF ((SN(JJ).LT.BREAK).AND.(SMAT.GT.1.01*BREAK)) GO TO 60
-      IF ((SN(JJ).GE.BREAK).AND.(SMAT.LT.0.99*BREAK)) GO TO 60
+      IF ((SNIG.LT.SMIN).AND.(SMAT.GT.1.01*SMIN)) GO TO 60
+      IF ((SNIG.LT.BREAK).AND.(SMAT.GT.1.01*BREAK)) GO TO 60
+      IF ((SNIG.GE.BREAK).AND.(SMAT.LT.0.99*BREAK)) GO TO 60
       TLAST=-1.0
       DO 50 ISM=1,NSUBM
       TT=TMIX(ISM)
@@ -89,15 +89,15 @@
       IF (TLAST.LT.0.) TLAST=TT
       IF (TT.NE.TLAST) GO TO 50
       IF (ABS(SMAT-ST).LT.1.0E-5*SMAT) GO TO 50
-      IF ((SN(JJ).GE.SMIN).AND.(SN(JJ).LT.BREAK)) THEN
+      IF ((SNIG.GE.SMIN).AND.(SNIG.LT.BREAK)) THEN
          IF (ST.GT.1.01*BREAK) GO TO 50
-         TERPS=TERPS*LOG(SN(JJ)/ST)/LOG(SMAT/ST)
-      ELSE IF ((SN(JJ).GE.SMIN).AND.(SN(JJ).GE.BREAK)) THEN
+         TERPS=TERPS*LOG(SNIG/ST)/LOG(SMAT/ST)
+      ELSE IF ((SNIG.GE.SMIN).AND.(SNIG.GE.BREAK)) THEN
          IF (ST.LT.0.99*BREAK) GO TO 50
-         TERPS=TERPS*((ST/SN(JJ))-1.)/((ST/SMAT)-1.)
+         TERPS=TERPS*((ST/SNIG)-1.)/((ST/SMAT)-1.)
       ELSE
          IF (ST.GT.1.01*SMIN) GO TO 50
-         TERPS=TERPS*(SN(JJ)**2-ST**2)/(SMAT**2-ST**2)
+         TERPS=TERPS*(SNIG**2-ST**2)/(SMAT**2-ST**2)
       ENDIF
       IF (ABS(TERPS).LE.1.0E-5) GO TO 60
    50 CONTINUE
