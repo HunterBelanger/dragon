@@ -192,7 +192,7 @@
       ENDIF
       DO 110 IGG=FGHOMO,FGHOMO+NGHOMO-1
          IGSSC=IGG+1-FGHOMO
-         BACK=SN(IGG)
+         BACK=MAX(SEQHOM(1),SN(IGG)) ! avoid extrapolation at low dilution
          IF(LGONE) THEN
 *----
 *  UNIQUE TABULATED TEMPERATURE.

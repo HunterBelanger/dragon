@@ -749,8 +749,8 @@
 *
       DO 625 LE=1,N6
       L=LE+N2-1
-      SEIM=MAX(0.0,SN(L,IMT))
       DO 620 I=1,NTYPE
+      SEIM=MAX(SIGE(1,I),SN(L,IMT)) ! avoid extrapolation at low dilution
       IF(NSE(I).EQ.1) THEN
          PHI(L,I)=SEFF(1,LE,I)
       ELSE
@@ -776,7 +776,7 @@
       IF(IMPX.GT.4) WRITE(NSYSO,1020)
       SS1(:NGRO)=1.0
       DO 660 L=N2,N2+N6-1
-      SEIM=SN(L,IMT)
+      SEIM=MAX(SIGE(1,1),SN(L,IMT)) ! avoid extrapolation at low dilution
       IF(SEIM.EQ.0.) CALL XABORT('LIBAPL: SELF-SHIELDING FAILURE (3).')
       IF((IAS.NE.0).AND.(ISS.NE.0)) THEN
 *        COMPUTE THE EFFECTIVE FLUX.
@@ -802,7 +802,8 @@
          AUX=0.0
       ENDIF
 *
-      IF(SB(L,IMT).GE.1.0E10) THEN
+      SEIB=MAX(SIGE(1,1),SB(L,IMT)) ! avoid extrapolation at low dilution
+      IF(SEIB.GE.1.0E10) THEN
 *        USE AN INFINITE DILUTION VALUE.
          ZNPHI=0.0
       ELSE IF((I104.NE.0).AND.LINF(L)) THEN
@@ -818,7 +819,7 @@
 *        USE A CALCULATED VALUE.
          ZNPHI=AUX
       ENDIF
-      PHI0=1.0-ZNPHI/SB(L,IMT)
+      PHI0=1.0-ZNPHI/SEIB
       IF((PHI0.LE.0.0).OR.(PHI0.GT.1.2)) THEN
          WRITE(HSMG,980) PHI0,L,ZNPHI,SEIM,(ISONAM(I0,IMT),I0=1,3)
          WRITE(NSYSO,'(/1X,A131)') HSMG
@@ -828,7 +829,7 @@
       IF(IAS.GT.0) SIGA(L)=PHI(L,IAS)/PHI0
       IF(ISS.GT.0) SIGS(L,1)=PHI(L,ISS)/PHI0
       IF(IMPX.GT.4) WRITE(NSYSO,1010) L,PHI0,SIGF(L),SIGA(L),SIGS(L,1),
-     1 SEIM,SB(L,IMT),ZNPHI
+     1 SEIM,SEIB,ZNPHI
   660 CONTINUE
       IF(IMPX.GT.4) WRITE(NSYSO,'(/)')
 *

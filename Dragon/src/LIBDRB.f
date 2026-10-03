@@ -335,9 +335,10 @@
          TERP(:MAXDIL,:NGRO)=0.0
          DILUT(NDIL+1)=1.0E10
          DO 280 IG1=1,NGRRE
+         SNIG=MAX(DILUT(1),SN(IG1)) ! avoid extrapolation at low dilution
          LINF(IG1)=.FALSE.
          ZNPHI(IG1)=0.0D0
-         DILX=MIN(SN(IG1),1.0E10)
+         DILX=MIN(SNIG,1.0E10)
          IF(DILX.LE.0.0) THEN
             WRITE (HSMG,930) IG1
             CALL XABORT(HSMG)
@@ -627,14 +628,14 @@
 *  COMPUTE CONDENSED FINE STRUCTURE FUNCTION.
 *----
          DO 740 IG1=1,NGROIN
+         SBIG=MAX(DILUT(1),SB(IG1)) ! avoid extrapolation at low dilution
          IF((.NOT.LSDIL(1)).AND.(.NOT.LPDIL(1))) THEN
 *           SCATTERING CROSS SECTIONS ARE NOT SELF-SHIELDED.
             TMP=-TOTAL(IG1)
             DO 720 IG2=1,IG1-1
             TMP=TMP+SCAT(IG1,IG2,1)*ZNPHI(IG2)*DELTA(IG2)/DELTA(IG1)
   720       CONTINUE
-            ZNGAR=(TMP+SCAT(IG1,IG1,1))*SB(IG1)/
-     1                               (SB(IG1)-SCAT(IG1,IG1,1))
+            ZNGAR=(TMP+SCAT(IG1,IG1,1))*SBIG/(SBIG-SCAT(IG1,IG1,1))
          ELSE
 *           SCATTERING CROSS SECTIONS ARE SELF-SHIELDED.
             ZNGAR=-TOTAL(IG1)
@@ -645,22 +646,22 @@
          IF(IG1.LT.NGRODP) ZNGAR=0.0D0
          IF(KPHIR.EQ.0) THEN
 *           USE A CALCULATED VALUE.
-            ZNPHI(IG1)=1.0D0+ZNGAR/SB(IG1)
+            ZNPHI(IG1)=1.0D0+ZNGAR/SBIG
          ELSE IF(LINF(IG1)) THEN
 *           USE AN INTERPOLATED VALUE NEAR INFINITE DILUTION.
-            AUX=(DILUT(NDIL)/SB(IG1))**2
+            AUX=(DILUT(NDIL)/SBIG)**2
             ZNPHI(IG1)=AUX*ZNPHI(IG1)+(1.0D0-AUX)*ZNGAR
-            ZNPHI(IG1)=1.0D0+ZNPHI(IG1)/SB(IG1)
+            ZNPHI(IG1)=1.0D0+ZNPHI(IG1)/SBIG
          ELSE
 *           USE AN INTERPOLATED VALUE.
-            ZNPHI(IG1)=1.0D0+ZNPHI(IG1)/SB(IG1)
+            ZNPHI(IG1)=1.0D0+ZNPHI(IG1)/SBIG
          ENDIF
          IF((ZNPHI(IG1).LE.0.0).OR.(ZNPHI(IG1).GT.10.0)) THEN
-            WRITE (HSMG,960) ZNPHI(IG1),IG1,SB(IG1),SN(IG1),KPHIR,
+            WRITE (HSMG,960) ZNPHI(IG1),IG1,SBIG,SNIG,KPHIR,
      1      TRIM(HNAMIS)
             CALL XABORT(HSMG)
          ELSE IF((ZNPHI(IG1).GT.1.2).AND.(IMPX.GE.3)) THEN
-            WRITE (HSMG,960) ZNPHI(IG1),IG1,SB(IG1),SN(IG1),KPHIR,
+            WRITE (HSMG,960) ZNPHI(IG1),IG1,SBIG,SNIG,KPHIR,
      1      TRIM(HNAMIS)
             WRITE(6,'(1X,A)') HSMG
          ENDIF
@@ -701,7 +702,9 @@
          IF(IMPX.GT.4) THEN
             WRITE(IOUT,940)
             DO 840 IG1=1,NGRO
-            WRITE (IOUT,950) IG1,SN(IG1),SB(IG1),ZNPHI(IG1),TOTAL(IG1),
+            SNIG=MAX(DILUT(1),SN(IG1))
+            SBIG=MAX(DILUT(1),SB(IG1))
+            WRITE (IOUT,950) IG1,SNIG,SBIG,ZNPHI(IG1),TOTAL(IG1),
      1      SIGS(IG1,1),SIGF(IG1,0),GOLD(IG1)
   840       CONTINUE
             WRITE (IOUT,'(/)')

@@ -107,7 +107,7 @@
       SS1(L)=1.0
    20 CONTINUE
       DO 50 L=FGHOMO,FGHOMO+NGHOMO-1
-      SEIM=MAX(0.0,SN(L))
+      SEIM=MAX(SEQHOM(1),SN(L)) ! avoid extrapolation at low dilution
       IF(SEIM.EQ.0.) CALL XABORT('LIBA25: SELF SHIELDING FAILURE.')
       IF(LABS.AND.LDIF) THEN
 *        COMPUTE THE EFFECTIVE FLUX.
@@ -133,7 +133,8 @@
          AUX=0.0
       ENDIF
 *
-      IF((NSEQHO.EQ.1).OR.(SB(L).GE.1.0E10)) THEN
+      SEIB=MAX(SEQHOM(1),SB(L)) ! avoid extrapolation at low dilution
+      IF((NSEQHO.EQ.1).OR.(SEIB.GE.1.0E10)) THEN
 *        USE AN INFINITE DILUTION VALUE.
          ZNPHI=0.0
       ELSE IF(L104.AND.(SEIM.GT.SEQHOM(NSEQHO-1))) THEN
@@ -147,7 +148,7 @@
 *        USE A CALCULATED VALUE.
          ZNPHI=AUX
       ENDIF
-      PHI0=REAL(1.0D0-ZNPHI/SB(L))
+      PHI0=REAL(1.0D0-ZNPHI/SEIB)
       STAR=' '
       IF((PHI0.LE.0.0).OR.(PHI0.GT.1.2)) THEN
          STAR='*'
@@ -162,7 +163,7 @@
       IF(LFIS2) SIGF(L)=TAUX(L-FGHOMO+1,3)/DELTA(L)/PHI0
       IF(LDIF) SIGS(L,1)=TAUX(L-FGHOMO+1,2)/DELTA(L)/PHI0
       IF(IMPX.GT.4) WRITE(IOUT,210) L,PHI0,SIGF(L),SECT(L),SIGS(L,1),
-     1 SEIM,SB(L),ZNPHI
+     1 SEIM,SEIB,ZNPHI
    50 CONTINUE
       IF(IMPX.GT.4) WRITE(IOUT,'(/)')
 *

@@ -615,11 +615,10 @@
 *----
         IGRL=IGRF
         IGRF=NGF+1
-        CALL LIBWRE(NTYP,IPRINT,ITLIB,NGROUP,1,IGRF,IGRL,NGR,
+        CALL LIBWRE(NTYP,NDILR,IPRINT,ITLIB,NGROUP,1,IGRF,IGRL,NGR,
      >              SCAT,XSREC(1,IP0),XSREC(1,1),XSREC(1,7),
-     >              XSREC(1,3),XSREC(1,4),XSREC(1,6),
-     >              DELTA,SN(1,JSO),SB(1,JSO),XSOUT,XSCOR,
-     >              DSIGPL)
+     >              XSREC(1,3),XSREC(1,4),XSREC(1,6),DELTA,SN(1,JSO),
+     >              SB(1,JSO),DILT,XSOUT,XSCOR,DSIGPL)
 *----
 *  PRINT CROSS SECTIONS IF REQUIRED
 *----

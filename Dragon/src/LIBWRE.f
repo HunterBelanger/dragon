@@ -1,7 +1,7 @@
 *DECK LIBWRE
-      SUBROUTINE LIBWRE(NTYP,IPRINT,ITLIB ,NGROUP,NL,IGRF,IGRL,NGR,
-     >                  SCAT,SIGS,TOTAL,XSNG,SIGF,XSFI,XNU,DELTA,
-     >                  DIL,DLJ,XSOUT,XSCOR,DSIGPL)
+      SUBROUTINE LIBWRE(NTYP,NDILR,IPRINT,ITLIB,NGROUP,NL,IGRF,IGRL,
+     >                  NGR,SCAT,SIGS,TOTAL,XSNG,SIGF,XSFI,XNU,DELTA,
+     >                  DIL,DLJ,DILT,XSOUT,XSCOR,DSIGPL)
 *
 *-----------------------------------------------------------------------
 *
@@ -23,6 +23,7 @@
 *         = 1 only absorption;
 *         = 2 absorption+fission;
 *         = 3 absorption+fission+scattering.
+* NDILR   number of dilution tables.                
 * IPRINT  print flag.
 * ITLIB   types of library:
 *         = 1 WIMS-AECL;
@@ -43,6 +44,7 @@
 * DELTA   lethargy.
 * DIL     standard dilution.
 * DLJ     Livolant-Jeanpierre dilution.
+* DILT    sqrt(dilution) in table.                  
 * XSOUT   resonnances integrals.
 * XSCOR   total correction.
 * DSIGPL  potential XS times G-C parameters.
@@ -56,11 +58,11 @@
 *----
 * INTEFACE VRAIABLES
 *----
-      INTEGER    NTYP,IPRINT,ITLIB,NGROUP,NL,IGRF,IGRL,NGR
+      INTEGER    NTYP,NDILR,IPRINT,ITLIB,NGROUP,NL,IGRF,IGRL,NGR
       REAL       SCAT(NGROUP,NGROUP,NL),SIGS(NGROUP,NL),TOTAL(NGROUP),
-     1           XSNG(NGROUP),SIGF(NGROUP),XSFI(NGROUP),
-     2           XNU(NGROUP),DELTA(NGROUP),DIL(NGROUP),
-     3           DLJ(NGROUP),XSOUT(NGROUP,7),XSCOR(4),DSIGPL(NGR)
+     1           XSNG(NGROUP),SIGF(NGROUP),XSFI(NGROUP),XNU(NGROUP),
+     2           DELTA(NGROUP),DIL(NGROUP),DLJ(NGROUP),DILT(NDILR),
+     3           XSOUT(NGROUP,7),XSCOR(4),DSIGPL(NGR)
 *----
 * LOCAL VARIABLES
 *----
@@ -74,8 +76,8 @@
         WRITE(IOUT,6000) NAMSBR 
       ENDIF
       DO 100 IGRR=IGRF,IGRL
-        DDLJ=DLJ(IGRR)
-        DDIL=DIL(IGRR)
+        DDLJ=MAX(DILT(1)**2,DLJ(IGRR)) ! avoid extrapolation at low dilution
+        DDIL=MAX(DILT(1)**2,DIL(IGRR))
         IF(ABS(IPRINT) .GE. 1000) THEN
           WRITE(IOUT,*) 'Potential XS*GC parameter ',DSIGPL(IGRR-IGRF+1)
         ENDIF

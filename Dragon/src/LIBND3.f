@@ -53,7 +53,7 @@
 *----
 *  Local variables
 *----
-      REAL WW,ZNGAR,SSFACT,AUX,XN3
+      REAL WW,ZNGAR,SSFACT,AUX,XN3,SNIG,SBIG
       INTEGER I,IG,IG2
       CHARACTER HSMG*131
       LOGICAL LCUBIC
@@ -88,17 +88,18 @@
             GO TO 10
           ENDIF
         ENDDO
-        IF((NBDIL.EQ.1).OR.(SN(IG).GE.DILUS(NBDIL))) THEN
+        SNIG=MAX(DILUS(1),SN(IG)) ! avoid extrapolation at low dilution        
+        IF((NBDIL.EQ.1).OR.(SNIG.GE.DILUS(NBDIL))) THEN
 *         No interpolation above infinite dilution
           TERPD(NBDIL)=1.0
-        ELSE IF((NBDIL.EQ.2).OR.(SN(IG).GE.DILUS(NBDIL-1))) THEN
+        ELSE IF((NBDIL.EQ.2).OR.(SNIG.GE.DILUS(NBDIL-1))) THEN
 *         One over SN interpolation near infinite dilution
           LINF(IG)=.TRUE.
-          TERPD(NBDIL-1)=DILUS(NBDIL-1)/SN(IG)
-          TERPD(NBDIL)=1.0-DILUS(NBDIL-1)/SN(IG)
+          TERPD(NBDIL-1)=DILUS(NBDIL-1)/SNIG
+          TERPD(NBDIL)=1.0-DILUS(NBDIL-1)/SNIG
         ELSE
 *         Perform Ceschino cubic interpolation
-          CALL ALTERP(LCUBIC,NBDIL-1,DD,LOG10(SN(IG)),.FALSE.,
+          CALL ALTERP(LCUBIC,NBDIL-1,DD,LOG10(SNIG),.FALSE.,
      >    TERPD,WK)
         ENDIF
    10   XA2(IG)=0.0
@@ -120,26 +121,28 @@
 *  Livolant-Jeanpierre normalization
 *----
       DO IG=NGF+1,NGFR
-        IF(SB(IG).NE.SN(IG)) THEN
+        SNIG=MAX(DILUS(1),SN(IG)) ! avoid extrapolation at low dilution        
+        SBIG=MAX(DILUS(1),SB(IG))       
+        IF(SBIG.NE.SNIG) THEN
           ZNGAR=-(XA2(IG)+XS2(IG))
           DO IG2=1,IG
             SSFACT=XS2(IG2)/GAR1(IG2,5)
             ZNGAR=ZNGAR+SCAT(IG,IG2)*SSFACT*DELTA(IG2)/DELTA(IG)
           ENDDO
-          XN3=(WT0(IG)-1.0)*SN(IG)
+          XN3=(WT0(IG)-1.0)*SNIG
           IF(LINF(IG)) THEN
 *           Use an interpolated value near infinite dilution
-            AUX=(DILUS(NBDIL-1)/SB(IG))**2
+            AUX=(DILUS(NBDIL-1)/SBIG)**2
             XN3=AUX*XN3+(1.0-AUX)*ZNGAR
-            XN3=1.0+XN3/SB(IG)
+            XN3=1.0+XN3/SBIG
           ELSE
-            XN3=1.0+XN3/SB(IG)
+            XN3=1.0+XN3/SBIG
           ENDIF
           IF((XN3.LE.0.0).OR.(XN3.GT.2.0)) THEN
-            WRITE (HSMG,100) XN3,IG,SB(IG),SN(IG)
+            WRITE (HSMG,100) XN3,IG,SBIG,SNIG
             CALL XABORT(HSMG)
           ELSE IF(XN3.GT.1.2) THEN
-            WRITE (HSMG,100) XN3,IG,SB(IG),SN(IG)
+            WRITE (HSMG,100) XN3,IG,SBIG,SNIG
             WRITE(6,'(1X,A)') HSMG
           ENDIF
           WT0(IG)=XN3
