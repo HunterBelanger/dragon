@@ -1,8 +1,8 @@
 *DECK EXCELP
-      SUBROUTINE EXCELP(  IPTRK, IFTRAK, IPRNTP,  NSOUT,  NREG,  NBMIX,
-     >                   MATCOD, NRENOR, XSSIGT,  IPIJK, N2PRO,   NSBG,
-     >                    NPSYS, NBATCH, TITREC,  NALBP,  ALBP, MATALB,
-     >                   VOLSUR,  DPROB, DPROBX )
+      SUBROUTINE EXCELP(  IPTRK,  IPTCH, IFTRAK, IPRNTP,  NSOUT,  NREG,
+     >                    NBMIX, MATCOD, NRENOR, XSSIGT,  IPIJK, N2PRO,
+     >                     NSBG,  NPSYS, NBATCH, TITREC,  NALBP,  ALBP,
+     >                   IMACRO, MATALB, VOLSUR,  DPROB, DPROBX )
 *
 *-----------------------------------------------------------------------
 *
@@ -20,6 +20,8 @@
 *
 *Parameters: input
 * IPTRK   pointer to the tracking (L_TRACK signature).
+* IPTCH   pointer to the macro-geometry cache. Set to C_NULL_PTR
+*         if the cache is not used.
 * IFTRAK  unit of the sequential binary tracking file.
 * IPRNTP  print flag (equal to zero for no print).
 * NSOUT   number of surfaces.
@@ -38,6 +40,10 @@
 * TITREC  title.
 * NALBP   number of multigroup physical albedos.
 * ALBP    multigroup physical albedos.
+* IMACRO  macro-geometry cache index:
+*         >0 use the corresponding per-macro tracking-cache entry;
+*         =0 bypass the tracking cache and retain the original file or
+*         inline-tracking behavior.
 *
 *Parameters: output
 * MATALB  global mixture/albedo identification vector.
@@ -74,10 +80,10 @@
 *  SUBROUTINE ARGUMENTS
 *----
       CHARACTER         TITREC*72
-      TYPE(C_PTR)       IPTRK
+      TYPE(C_PTR)       IPTRK,IPTCH
       INTEGER           IFTRAK,IPRNTP,NSOUT,NREG,NBMIX,MATCOD(NREG),
      >                  NRENOR,IPIJK,N2PRO,NSBG,NPSYS(NSBG),NBATCH,
-     >                  NALBP,MATALB(-NSOUT:NREG)
+     >                  NALBP,MATALB(-NSOUT:NREG),IMACRO
       REAL              XSSIGT(0:NBMIX,NSBG),ALBP(NALBP,NSBG),
      >                  VOLSUR(-NSOUT:NREG,NSBG)
       LOGICAL           SWNZBC
@@ -85,6 +91,7 @@
 *----
 *  LOCAL VARIABLES
 *----
+      TYPE(C_PTR)       JPTCH,KPTCH
       INTEGER           IOUT, ICPALL, ICPEND, MXGAUS, NSTATE
       PARAMETER       ( IOUT=6, ICPALL=4, ICPEND=3, MXGAUS=64,
      >                  NSTATE=40)
@@ -96,7 +103,7 @@
       INTEGER           NPROB,ISBG,KSBG,ITYPBC,NBCDA
       REAL              EXTKOP(NSTATE),CUTOF,RCUTOF,ASCRP,YGSS,
      >                  XGSS(MXGAUS),WGSS(MXGAUS),WGSSX(MXGAUS)
-      LOGICAL           SWVOID,LPIJK
+      LOGICAL           SWVOID,LPIJK,LCACHE
       CHARACTER         CTRKT*4, COMENT*80
       DOUBLE PRECISION  DANG0,DASCRP
 *
@@ -137,6 +144,15 @@
       INTEGER, ALLOCATABLE, DIMENSION(:,:) :: NUMERO
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:) :: WEIGHT
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:) :: LENGTH
+*-- Pointers arrays used for the macro-geometry cache (pinning)
+      TYPE(C_PTR) NBSEG_PTR,NCOIL1_PTR
+      TYPE(C_PTR) WEIGHT_PTR
+      TYPE(C_PTR) NUMERO_PTR
+      TYPE(C_PTR) LENGTH_PTR
+      INTEGER, POINTER, DIMENSION(:) :: NBSEG_C,NCOIL1_C
+      DOUBLE PRECISION, POINTER, DIMENSION(:) :: WEIGHT_C
+      INTEGER, POINTER, DIMENSION(:,:) :: NUMERO_C
+      DOUBLE PRECISION, POINTER, DIMENSION(:,:) :: LENGTH_C
 *----
 *  Common blocks for Bickley functions
 *----
@@ -154,7 +170,11 @@
       IND(I,J) = MAX(I+NSOUT+1,J+NSOUT+1)*(MAX(I+NSOUT+1,J+NSOUT+1)-1)/2
      1 + MIN(I+NSOUT+1,J+NSOUT+1)
 *----
-* RECOVER EXCELL SPECIFIC TRACKING INFORMATION.
+*  SET MACRO-GEOMETRY TRACKING CACHE
+*----
+      LCACHE=C_ASSOCIATED(IPTCH)
+*----
+*  RECOVER EXCELL SPECIFIC TRACKING INFORMATION.
 *             ALBEDO: SURFACE ALBEDOS (REAL(NBCDA))
 *             KSPEC : KIND OF PIJ INTEGRATION (0:ISOTROPE,1:SPECULAR)
 *             CUTOF : MFP CUTOFF FOR SPECULAR INTEGRATION
@@ -169,11 +189,35 @@
       ICODE(:NBCDA)=0
       CALL LCMGET(IPTRK,'ICODE',ICODE)
       CALL LCMGET(IPTRK,'ALBEDO',ALBG)
-*
+*----
+*  Use tracking information from the macro-geometry cache in IC cases
+*----
       IPRT  = IPRNTP
       IF( IPRT.GE.ICPEND ) WRITE(IOUT,'(1X,A72//)') TITREC
       NPLANE = 1
-      IF(IFTRAK .NE. 0) THEN
+      KPTCH=C_NULL_PTR
+      IF(LCACHE) THEN
+        IF(IMACRO.EQ.0) CALL XABORT(NAMSBR//': IMACRO>0 EXPECTED.')
+        JPTCH=LCMGID(IPTCH,'TRACK_CACHE')
+        KPTCH=LCMGIL(JPTCH,IMACRO)
+        CALL LCMGET(KPTCH,'STATE-VECTOR',ISTATE)
+        NTRK=ISTATE(1)
+        IFMT=ISTATE(2)
+        NDIM=ISTATE(3)
+        ISPEC=ISTATE(4)
+        NREG2=ISTATE(5)
+        NSOUT=ISTATE(6)
+        NALBG=ISTATE(7)
+        NCOR=ISTATE(8)
+        NANGL=ISTATE(9)
+        MXSUB=ISTATE(10)
+        MXSEG=ISTATE(11)
+        IF(NREG2.NE.NREG )THEN
+          CALL XABORT(NAMSBR//': TRACKING FILE HAS INVALID # OF ZONES')
+        ENDIF
+        NCORT=NCOR
+      ELSE IF(IFTRAK .NE. 0) THEN
+        ! read the tracking file
         READ(IFTRAK) CTRKT,NCOMNT,NTRK,IFMT
         IF( CTRKT .NE.'$TRK' .OR.
      >      NCOMNT.LT.0      .OR.
@@ -188,6 +232,7 @@
         ENDIF
         NCORT=NCOR
       ELSE
+        ! generate tracking information on the fly
         IF(ISTATE(7) .NE. 4) CALL XABORT(NAMSBR//
      >  ': Tracking file required unless NXT: tracking provided')
         NREG2=ISTATE(1)
@@ -227,7 +272,11 @@
         MAXMSH=MAX(MXMSH,IEDIMG(17),IEDIMG(20))
       ENDIF
       NUNKNO= NREG+NSOUT+1
-      IF(IFTRAK .NE. 0) THEN
+      IF(LCACHE) THEN
+        CALL LCMGET(KPTCH,'DANG0',DANG0)
+        CALL LCMGET(KPTCH,'VOLSUR',VOLSUR(-NSOUT,1))
+        CALL LCMGET(KPTCH,'MATALB',MATALB(-NSOUT))
+      ELSE IF(IFTRAK .NE. 0) THEN
         READ(IFTRAK) (VOLSUR(JUN,1),JUN=-NSOUT,NREG)
         READ(IFTRAK) (MATALB(JUN),JUN=-NSOUT,NREG)
         READ(IFTRAK) ( NSCRP,JUN=1,NALBG)
@@ -261,9 +310,7 @@
         CALL LCMGET(IPTRK,'VTNormalize ',DVNOR)
       ENDIF
       DO ISBG=2,NSBG
-        DO IUN= -NSOUT, NREG
-          VOLSUR(IUN,ISBG)=VOLSUR(IUN,1)
-        ENDDO
+        VOLSUR(-NSOUT:NREG,ISBG)=VOLSUR(-NSOUT:NREG,1)
       ENDDO
 *----
 *  PREPARE FOR MULTIGROUP CALCULATION
@@ -322,122 +369,162 @@
       IF(IPRNTP.GT.1) WRITE(IOUT,6001)
 *
       IF(IPRNTP .GE. 10) WRITE(IOUT,6010) MXSEG
+      IF(LCACHE) THEN
+        IF( ISPEC.NE.0 )THEN
+          CALL XABORT(NAMSBR//': CACHING WITH CYCLIC TRACKING IS NOT I'
+     >    //'MPLEMENTED.')
+        ELSE IF( NDIM.NE.2 )THEN
+          CALL XABORT(NAMSBR//': CACHING WITH 3D GEOMETRY IS NOT IMPLE'
+     >    //'MENTED.')
+        ENDIF
+        CALL LCMGPD(KPTCH,'NBSEG',NBSEG_PTR)
+        CALL LCMGPD(KPTCH,'NCOIL1',NCOIL1_PTR)
+        CALL LCMGPD(KPTCH,'WEIGHT',WEIGHT_PTR)
+        CALL LCMGPD(KPTCH,'NUMERO',NUMERO_PTR)
+        CALL LCMGPD(KPTCH,'LENGTH',LENGTH_PTR)
+        CALL C_F_POINTER(NBSEG_PTR,NBSEG_C,(/ NTRK /))
+        CALL C_F_POINTER(NCOIL1_PTR,NCOIL1_C,(/ NTRK /))
+        CALL C_F_POINTER(WEIGHT_PTR,WEIGHT_C,(/ NTRK /))
+        CALL C_F_POINTER(NUMERO_PTR,NUMERO_C,(/ MXSEG,NTRK /))
+        CALL C_F_POINTER(LENGTH_PTR,LENGTH_C,(/ MXSEG,NTRK /))
+        ALLOCATE(LOPATH(MXSEG))
+        DO IBATCH=1,(NTRK-1)/NBATCH+1
+*$OMP  PARALLEL DO IF(NSBG.GT.1)
+*$OMP1 PRIVATE(ITRAK,LOPATH)
+          DO ISBG=1,NSBG
+            IF(NPSYS(ISBG).EQ.0) CYCLE
+            DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
+              IF(NCOIL1_C(ITRAK).EQ.0) CYCLE
+              CALL PIJI2D(NREG,NSOUT,NBSEG_C(ITRAK),NCOR,SWVOID,
+     >              SIGT(-NSOUT,ISBG),WEIGHT_C(ITRAK),LENGTH_C(1,ITRAK),
+     >              NUMERO_C(1,ITRAK),LOPATH,DPROB(1,ISBG),
+     >              MKI1,BI1,PAS1,L1,
+     >              MKI2,BI2,PAS2,XLIM2,L2,
+     >              MKI3,BI3,PAS3,XLIM3)
+            ENDDO ! ITRAK
+          ENDDO ! ISBG
+*$OMP END PARALLEL DO
+        ENDDO ! IBATCH
+        DEALLOCATE(LOPATH)
+      ELSE ! NOCACHE
 *----
 *  BATCH TRACKING STORAGE ALLOCATION
 *----
-      ALLOCATE(NCOIL1(NBATCH),NSUB(NBATCH),NBSEG(NBATCH),WEIGHT(NBATCH),
-     1 NUMERO(MXSEG,NBATCH),LENGTH(MXSEG,NBATCH))
-      IF( ISPEC.EQ.0 )THEN
+        ALLOCATE(NCOIL1(NBATCH),NSUB(NBATCH),NBSEG(NBATCH),
+     1  WEIGHT(NBATCH),NUMERO(MXSEG,NBATCH),LENGTH(MXSEG,NBATCH))
+        IF( ISPEC.EQ.0 )THEN
 *----
-*  Standard tracking
+*  Standard tracking (TISO)
 *----
-         IF( NDIM.EQ.2 )THEN
-           ALLOCATE(LOPATH(MXSEG))
-           DO IBATCH=1,(NTRK-1)/NBATCH+1
-           DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
-             IL1=ITRAK-(IBATCH-1)*NBATCH
-             IF(IFTRAK .NE. 0) THEN
+          IF( NDIM.EQ.2 )THEN ! 2D
+            ALLOCATE(LOPATH(MXSEG))
+            DO IBATCH=1,(NTRK-1)/NBATCH+1
+              DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
+                IL1=ITRAK-(IBATCH-1)*NBATCH
+                IF(IFTRAK .NE. 0) THEN
 *----
 *  Read tracks from file
 *----
-               READ(IFTRAK)  NSUB(IL1),NBSEG(IL1),WEIGHT(IL1),IANG,
-     >         (NUMERO(IL,IL1),IL=1,NBSEG(IL1)),
-     >         (LENGTH(IL,IL1),IL=1,NBSEG(IL1))
-               IF(NSUB(IL1).NE.1) CALL XABORT('EXCELP: NSUB.NE.1.')
-               NCOIL1(IL1)=1
-             ELSE
+                  READ(IFTRAK)  NSUB(IL1),NBSEG(IL1),WEIGHT(IL1),IANG,
+     >            (NUMERO(IL,IL1),IL=1,NBSEG(IL1)),
+     >            (LENGTH(IL,IL1),IL=1,NBSEG(IL1))
+                  IF(NSUB(IL1).NE.1) CALL XABORT('EXCELP: NSUB.NE.1.')
+                  NCOIL1(IL1)=1
+                ELSE
 *----
 *  Generate selected track
 *----
-               CALL NXTTGS(IPTRK ,IPRNTP,NDIM  ,NANGL ,NPOINT,NTRK  ,
+                  CALL NXTTGS(IPTRK ,IPRNTP,NDIM  ,NANGL ,NPOINT,NTRK,
      >                     ITRAK ,MAXMSH,NSOUT ,NREG  ,NUCELL,NBUCEL,
      >                     MXGSUR,MXGREG,MAXPIN,MXSEG ,ITYPBC,IUNFLD,
      >                     MATALB,DSV   ,DGMESH,DANGLT,DVNOR ,DWGTRK,
      >                     DORITR,NBSEG(IL1) ,NCORT ,WEIGHT(IL1),
      >                     NUMERO(1,IL1),LENGTH(1,IL1))
-               NCOIL1(IL1)=NCORT
-             ENDIF
-           ENDDO
+                  NCOIL1(IL1)=NCORT
+                ENDIF
+              ENDDO
 *$OMP  PARALLEL DO IF(NSBG.GT.1)
 *$OMP1 PRIVATE(IL1,ITRAK,LOPATH)
-          DO ISBG=1,NSBG
-             IF(NPSYS(ISBG).EQ.0) CYCLE
-             DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
-               IL1=ITRAK-(IBATCH-1)*NBATCH
-               IF(NCOIL1(IL1).EQ.0) CYCLE
-               CALL PIJI2D(NREG,NSOUT,NBSEG(IL1),NCOR,SWVOID,
+              DO ISBG=1,NSBG
+                IF(NPSYS(ISBG).EQ.0) CYCLE
+                DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
+                  IL1=ITRAK-(IBATCH-1)*NBATCH
+                  IF(NCOIL1(IL1).EQ.0) CYCLE
+                  CALL PIJI2D(NREG,NSOUT,NBSEG(IL1),NCOR,SWVOID,
      >                     SIGT(-NSOUT,ISBG),WEIGHT(IL1),LENGTH(1,IL1),
      >                     NUMERO(1,IL1),LOPATH,DPROB(1,ISBG),
      >                     MKI1,BI1,PAS1,L1,
      >                     MKI2,BI2,PAS2,XLIM2,L2,
      >                     MKI3,BI3,PAS3,XLIM3)
-             ENDDO ! ITRAK
-           ENDDO ! ISBG
+                ENDDO ! ITRAK
+              ENDDO ! ISBG
 *$OMP END PARALLEL DO
-           IF(LPIJK)THEN
+              IF(LPIJK)THEN
 *$OMP  PARALLEL DO IF(NSBG.GT.1)
 *$OMP1 PRIVATE(IL1,ITRAK,LOPATH)
-             DO ISBG=1,NSBG
-               IF(NPSYS(ISBG).EQ.0) CYCLE
-               DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
-                 IL1=ITRAK-(IBATCH-1)*NBATCH
-                 IF(NCOIL1(IL1).EQ.0) CYCLE
-                 CALL PIJI2D(NREG,NSOUT,NBSEG(IL1),NCOR,SWVOID,
+                DO ISBG=1,NSBG
+                  IF(NPSYS(ISBG).EQ.0) CYCLE
+                  DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
+                    IL1=ITRAK-(IBATCH-1)*NBATCH
+                    IF(NCOIL1(IL1).EQ.0) CYCLE
+                    CALL PIJI2D(NREG,NSOUT,NBSEG(IL1),NCOR,SWVOID,
      >                       SIGT(-NSOUT,ISBG),WEIGHT(IL1),
      >                       LENGTH(1,IL1),NUMERO(1,IL1),LOPATH,
      >                       DPROBX(1,ISBG),MKI3,BI3,PAS3,L3,
      >                       MKI4,BI4,PAS4,XLIM4,L4,
      >                       MKI5,BI5,PAS5,XLIM5)
-               ENDDO ! ITRAK
-             ENDDO ! ISBG
+                  ENDDO ! ITRAK
+                ENDDO ! ISBG
 *$OMP END PARALLEL DO
-           ENDIF
-           ENDDO ! IBATCH
-           DEALLOCATE(LOPATH)
-         ELSE
-           ALLOCATE(STAYIN(MXSEG),GOSOUT(MXSEG))
-           DO IBATCH=1,(NTRK-1)/NBATCH+1
-           DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
-             IL1=ITRAK-(IBATCH-1)*NBATCH
-             IF(IFTRAK .NE. 0) THEN
-               READ(IFTRAK)  NSUB(IL1),NBSEG(IL1),WEIGHT(IL1),IANG,
-     >         (NUMERO(IL,IL1),IL=1,NBSEG(IL1)),
-     >         (LENGTH(IL,IL1),IL=1,NBSEG(IL1))
-               IF(NSUB(IL1).NE.1) CALL XABORT('EXCELP: NSUB.NE.1.')
-               NCOIL1(IL1)=1
-             ELSE
-               CALL NXTTGS(IPTRK ,IPRNTP,NDIM  ,NANGL ,NPOINT,NTRK  ,
+              ENDIF ! END PIJK
+            ENDDO ! IBATCH
+            DEALLOCATE(LOPATH)
+          ELSE ! 3D
+            ALLOCATE(STAYIN(MXSEG),GOSOUT(MXSEG))
+            DO IBATCH=1,(NTRK-1)/NBATCH+1
+              DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
+                IL1=ITRAK-(IBATCH-1)*NBATCH
+                IF(LCACHE) THEN
+                  CALL XABORT(NAMSBR//': CACHE NOT IMPLEMENTED(1).')
+                ELSE IF(IFTRAK .NE. 0) THEN
+                  READ(IFTRAK) NSUB(IL1),NBSEG(IL1),WEIGHT(IL1),IANG,
+     >            (NUMERO(IL,IL1),IL=1,NBSEG(IL1)),
+     >            (LENGTH(IL,IL1),IL=1,NBSEG(IL1))
+                  IF(NSUB(IL1).NE.1) CALL XABORT('EXCELP: NSUB.NE.1.')
+                  NCOIL1(IL1)=1
+                ELSE
+                  CALL NXTTGS(IPTRK ,IPRNTP,NDIM  ,NANGL ,NPOINT,NTRK  ,
      >                     ITRAK ,MAXMSH,NSOUT ,NREG  ,NUCELL,NBUCEL,
      >                     MXGSUR,MXGREG,MAXPIN,MXSEG ,ITYPBC,IUNFLD,
      >                     MATALB,DSV   ,DGMESH,DANGLT,DVNOR ,DWGTRK,
      >                     DORITR,NBSEG(IL1) ,NCORT ,WEIGHT(IL1),
      >                     NUMERO(1,IL1),LENGTH(1,IL1))
-               NCOIL1(IL1)=NCORT
-             ENDIF
-           ENDDO
+                  NCOIL1(IL1)=NCORT
+                ENDIF
+              ENDDO ! ITRAK
 *$OMP  PARALLEL DO IF(NSBG.GT.1)
 *$OMP1 PRIVATE(IL1,ITRAK,STAYIN,GOSOUT)
-           DO ISBG=1,NSBG
-             IF(NPSYS(ISBG).EQ.0) CYCLE
-             DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
-               IL1=ITRAK-(IBATCH-1)*NBATCH
-               IF(NCOIL1(IL1).EQ.0) CYCLE
-               CALL PIJI3D(NREG,NSOUT,NBSEG(IL1),NCOR,SWVOID,
-     >         SIGT(-NSOUT,ISBG),WEIGHT(IL1),LENGTH(1,IL1),
-     >         NUMERO(1,IL1),STAYIN,GOSOUT,DPROB(1,ISBG))
-             ENDDO ! ITRAK
-           ENDDO ! ISBG
+              DO ISBG=1,NSBG
+                IF(NPSYS(ISBG).EQ.0) CYCLE
+                DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
+                  IL1=ITRAK-(IBATCH-1)*NBATCH
+                  IF(NCOIL1(IL1).EQ.0) CYCLE
+                  CALL PIJI3D(NREG,NSOUT,NBSEG(IL1),NCOR,SWVOID,
+     >            SIGT(-NSOUT,ISBG),WEIGHT(IL1),LENGTH(1,IL1),
+     >            NUMERO(1,IL1),STAYIN,GOSOUT,DPROB(1,ISBG))
+                ENDDO ! ITRAK
+              ENDDO ! ISBG
 *$OMP END PARALLEL DO
-           ENDDO ! IBATCH
-           DEALLOCATE(GOSOUT,STAYIN)
-           IF(LPIJK) CALL XABORT(NAMSBR//': 3D PIJK NOT SUPPORTED')
-         ENDIF
-      ELSEIF( ISPEC.EQ.1 )THEN
+            ENDDO ! IBATCH
+            DEALLOCATE(GOSOUT,STAYIN)
+            IF(LPIJK) CALL XABORT(NAMSBR//': 3D PIJK NOT SUPPORTED')
+          ENDIF ! 2D/3D
+        ELSEIF( ISPEC.EQ.1 )THEN
 *----
-*  CYCLIC TRACKING
+*  CYCLIC TRACKING (TSPC)
 *----
-         RCUTOF= CUTOF
-         IF( NDIM.EQ.2 )THEN
+          RCUTOF= CUTOF
+          IF( NDIM.EQ.2 )THEN ! 2D
             IF( DANG0.EQ. 0.0D0 )THEN
                NGSS= NANGL/8
             ELSE
@@ -470,7 +557,9 @@
             DO IBATCH=1,(NTRK-1)/NBATCH+1
             DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
               IL1=ITRAK-(IBATCH-1)*NBATCH
-              IF(IFTRAK .NE. 0) THEN
+              IF(LCACHE) THEN
+                CALL XABORT(NAMSBR//': CACHE NOT IMPLEMENTED(2).')
+              ELSE IF(IFTRAK .NE. 0) THEN
                 READ(IFTRAK)  NSUB(IL1),NBSEG(IL1),WEIGHT(IL1),
      >          (IANG,IL=1,NSUB(IL1)),(NUMERO(IL,IL1),IL=1,NBSEG(IL1)),
      >          (LENGTH(IL,IL1),IL= 1,NBSEG(IL1))
@@ -516,13 +605,15 @@
             ENDIF
             ENDDO ! IBATCH
             DEALLOCATE(GOSOUT,STAYIN,SIGANG)
-         ELSE
+          ELSE ! 3D
             ALLOCATE(STAYIN(MXSEG),GOSOUT(MXSEG))
             DO IBATCH=1,(NTRK-1)/NBATCH+1
             DO ITRAK=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NTRK)
               IL1=ITRAK-(IBATCH-1)*NBATCH
-              IF(IFTRAK .NE. 0) THEN
-                READ(IFTRAK)  NSUB(IL1),NBSEG(IL1),WEIGHT(IL1),
+              IF(LCACHE) THEN
+                CALL XABORT(NAMSBR//': CACHE NOT IMPLEMENTED(3).')
+              ELSE IF(IFTRAK .NE. 0) THEN
+                READ(IFTRAK) NSUB(IL1),NBSEG(IL1),WEIGHT(IL1),
      >          (IANG,IL=1,NSUB(IL1)),(NUMERO(IL,IL1),IL=1,NBSEG(IL1)),
      >          (LENGTH(IL,IL1),IL=1,NBSEG(IL1))
                 NCOIL1(IL1)=1
@@ -551,14 +642,22 @@
 *$OMP END PARALLEL DO
             ENDDO ! IBATCH
             DEALLOCATE(GOSOUT,STAYIN)
-         ENDIF
-      ENDIF
-      IF(IFTRAK .EQ. 0) THEN
-        DEALLOCATE(DVNOR,DWGTRK,DORITR,DANGLT)
-        DEALLOCATE(IUNFLD)
-        DEALLOCATE(DGMESH,DSV)
-        CALL LCMSIX(IPTRK,'NXTRecords  ',ILCMDN)
-      ENDIF
+          ENDIF ! 2D/3D
+        ENDIF ! TISO/TSPC
+*----
+*  BATCH TRACKING STORAGE DEALLOCATION
+*----
+        DEALLOCATE(LENGTH,NUMERO,WEIGHT,NBSEG,NSUB,NCOIL1)
+*----
+*  NXT TRACKING STORAGE DEALLOCATION
+*----
+        IF(IFTRAK .EQ. 0) THEN
+          DEALLOCATE(DVNOR,DWGTRK,DORITR,DANGLT)
+          DEALLOCATE(IUNFLD)
+          DEALLOCATE(DGMESH,DSV)
+          CALL LCMSIX(IPTRK,'NXTRecords  ',ILCMDN)
+        ENDIF
+      ENDIF ! CACHE/NOCACHE
 *
       DO 2050 ISBG=1,NSBG
          IF(NPSYS(ISBG).EQ.0) GO TO 2050
@@ -570,10 +669,6 @@
      >                 VOLSUR(-NSOUT,ISBG),.TRUE.,DPROBX(1,ISBG))
          ENDIF
  2050 CONTINUE
-*----
-*  BATCH TRACKING STORAGE DEALLOCATION
-*----
-      DEALLOCATE(LENGTH,NUMERO,WEIGHT,NBSEG,NSUB,NCOIL1)
 *----
 *  RENORMALIZE ALL ISOTROPIC PROBS WITH VARIOUS OPTIONS
 *----

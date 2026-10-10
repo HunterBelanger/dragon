@@ -1,6 +1,6 @@
 *DECK SPHDRV
-      SUBROUTINE SPHDRV(IPTRK,IFTRK,IPMACR,IPFLX,IPRINT,IMC,NGCOND,
-     1 NMERGE,NALBP,IGRMIN,IGRMAX,SPH)
+      SUBROUTINE SPHDRV(IPTRK,IFTRK,IPMACR,IPFLX,IPTCH,IPRINT,IMC,
+     1 NGCOND,NMERGE,NALBP,IGRMIN,IGRMAX,SPH)
 *
 *-----------------------------------------------------------------------
 *
@@ -24,6 +24,8 @@
 * IFTRK   unit of the macro-tracking binary sequential file.
 * IPMACR  pointer to the Macrolib (L_MACROLIB signature).
 * IPFLX   pointer towards an initialization flux (L_FLUX signature).
+* IPTCH   pointer to the macro-geometry cache. Set to C_NULL_PTR
+*         if the cache is not used.
 * IPRINT  print flag (equal to 0 for no print).
 * IMC     type of macro-calculation (=1 diffusion or SPN; 
 *         =2 other options;
@@ -43,7 +45,7 @@
 *----
 *  SUBROUTINE ARGUMENTS
 *----
-      TYPE(C_PTR) IPTRK,IPMACR,IPFLX
+      TYPE(C_PTR) IPTRK,IPMACR,IPFLX,IPTCH
       INTEGER   IFTRK,IPRINT,IMC,NGCOND,NMERGE,NALBP,IGRMIN,IGRMAX
       REAL      SPH(NMERGE+NALBP,NGCOND)
 *----
@@ -197,9 +199,9 @@
 *----
 *  GENERAL PROCEDURE FOR COMPUTING THE SPH FACTORS
 *----
-      CALL SPHEQU(NBMIX2,IPTRK,IFTRK,IPMACR,IPFLX,CNDOOR,NSPH,KSPH,
-     1 MAXIT,MAXNBI,EPSPH,IPRINT,IMC,NGCOND,NMERGE,NALBP,ISCAT,NREG2,
-     2 NUN2,MAT2,VOL2,KEY2,MERG2,ILK,CTITRE,IGRMIN,IGRMAX,SPH)
+      CALL SPHEQU(NBMIX2,IPTRK,IFTRK,IPMACR,IPFLX,IPTCH,CNDOOR,NSPH,
+     1 KSPH,MAXIT,MAXNBI,EPSPH,IPRINT,IMC,NGCOND,NMERGE,NALBP,ISCAT,
+     2 NREG2,NUN2,MAT2,VOL2,KEY2,MERG2,ILK,CTITRE,IGRMIN,IGRMAX,SPH)
       IF(C_ASSOCIATED(IPTRK)) DEALLOCATE(MERG2,KEY2,MAT2,VOL2)
 *----
 *  PRINT SPH FACTORS

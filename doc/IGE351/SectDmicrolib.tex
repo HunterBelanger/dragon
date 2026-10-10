@@ -664,6 +664,15 @@ I_{\mathrm{flux}} = \left\{
 \end{array} \right.
 \end{displaymath}
 
+\item Option for using macro-geometry tracking cache $I_{\mathrm{cache}}=\mathcal{S}^{s}_{9}$ 
+\begin{displaymath}
+I_{\mathrm{cache}} = \left\{
+\begin{array}{ll}
+0 & \textrm{don't use (default)} \\
+1 & \textrm{use} \\
+\end{array} \right.
+\end{displaymath}
+
 \end{itemize}
 
 \subsection{State vector content for the subgroup self-shielding sub-directory}\label{sect:sssubgroupstate}
@@ -782,6 +791,9 @@ I_{\mathrm{norm}} = \left\{
 \RealEnr
   {TCEPS-SHIBA\blank{1}}{$1$}{1}
   {Value of the relative tolerance for skipping {\tt DOORPV}/{\tt DOORAV} calls in {\tt TONE:}. }
+\OptDirEnr
+  {NXT-CACHE\blank{3}}{$I_{\mathrm{cache}} = 1$}
+  {Macro-geometry tracking cache used with the multicell surfacic approximation.}
 \end{DescriptionEnregistrement}
 
 \subsection{The subgroup self-shielding sub-directory \dir{uss-selfshield} in
@@ -800,6 +812,9 @@ I_{\mathrm{norm}} = \left\{
 \DirVar
   {\listedir{isodir}}
   {List of sub-directories that contain isotopic subgroup information collected by the {\tt USS:} module.}
+\OptDirEnr
+  {NXT-CACHE\blank{3}}{$I_{\mathrm{cache}} = 1$}
+  {Macro-geometry tracking cache used with the multicell surfacic approximation.}
 \end{DescriptionEnregistrement}
 
 The list of directory \listedir{isodir} named $\mathsf{ISODIR}$ will be composed according to
