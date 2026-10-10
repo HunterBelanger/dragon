@@ -47,9 +47,7 @@ REAL densHe_498 := 0.00015129 ; ! calcolata con legge gas perfetti
 REAL densB4C_42 := 2.16754 ;
 REAL densMIXTRANS := 9.910508917136502 ; ! volume-fraction-weighed average between lead and clad
 
-STRING  SPHType := "FixedPt" ;
-INTEGER IterEmax := 10 ;
-INTEGER m := 2 ; ! Anderson window size
+STRING  Cache := "CACHE" ;
 
 *-------------------------------------------------------------------------------------------------
 *  Microlib: DRAGLIB ENDFB_VIII SHEM 370 groups with pseudo Q-values for depletion,
@@ -142,6 +140,7 @@ Track_ssh Track_f_ssh := SALT: tiso ::
      ALLG 
      BATCH 300
      TISO 12 100.0
+     MERGMIX
      IC
      ;
 
@@ -153,6 +152,7 @@ MicroSS := TONE: Micro Track_ssh Track_f_ssh ::
      GRMIN 15     (*2.865 MeV*)
      GRMAX 281    (*4.63 ev*)
      PIJ
+     <<Cache>>
      ;
 
 Track2 Track_tspc := SALT: tspc_sect ::

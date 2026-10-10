@@ -51,6 +51,7 @@ $[$ \moc{MXIT} \dusa{imxit} $]~~[$ \moc{EPS} \dusa{valeps} $]~~[$ \moc{TCEPS} \d
 $[~\{$ \moc{SPH} $|$ \moc{NOSP} $\}~]$
 $[~\{$ \moc{TRAN} $|$ \moc{NOTR} $\}~]$
 $[~\{$ \moc{PIJ} $|$ \moc{ARM} $\}~]$ \\
+$[~\{$ \moc{CACHE} $|$ \moc{NOCACHE} $\}~]$ \\
 {\tt ;}
 \end{DataStructure}
 
@@ -119,6 +120,13 @@ This option is not available for \moc{MCCGT:} trackings.
 \item[\moc{ARM}] keyword to specify the use of iterative flux techniques
 in the self-shielding calculations of \moc{TONE:}.
 This is the default option for \moc{MCCGT:} trackings.
+
+\item[\moc{CACHE}] keyword to activate the macro-geometry tracking cache. The tracking
+information is kept in memory to save CPU resources, at the cost of increased memory
+consumption. This option is only available with the multicell surfacic approximation ({\tt IC} option in
+module {\tt SALT:}).
+
+\item[\moc{NOCACHE}] keyword to deactivate the macro-geometry tracking cache. This is the default option.
 
 \end{ListeDeDescription}
 \eject

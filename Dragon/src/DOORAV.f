@@ -1,6 +1,6 @@
 *DECK DOORAV
-      SUBROUTINE DOORAV (CDOOR,JPSYS,NPSYS,IPTRK,IFTRAK,IMPX,NGRP,NREG,
-     1 NBMIX,NANI,NW,MAT,VOL,KNORM,LEAKSW,TITR,NALBP,ISTRM)
+      SUBROUTINE DOORAV (CDOOR,JPSYS,NPSYS,IPTRK,IPTCH,IFTRAK,IMPX,NGRP,
+     1 NREG,NBMIX,NANI,NW,MAT,VOL,KNORM,LEAKSW,TITR,NALBP,ISTRM)
 *
 *-----------------------------------------------------------------------
 *
@@ -24,6 +24,8 @@
 *         to each energy group. Set to zero if a group is not to be
 *         processed. Usually, NPSYS(I)=I.
 * IPTRK   pointer to the tracking (L_TRACK signature).
+* IPTCH   pointer to the macro-geometry cache. Set to C_NULL_PTR
+*         if the cache is not used.
 * IFTRAK  unit of the sequential binary tracking file.
 * IMPX    print flag (equal to zero for no print).
 * NGRP    number of energy groups.
@@ -52,7 +54,7 @@
 *----
       CHARACTER CDOOR*12,TITR*72
       LOGICAL LEAKSW
-      TYPE(C_PTR) JPSYS,IPTRK
+      TYPE(C_PTR) JPSYS,IPTRK,IPTCH
       INTEGER NPSYS(NGRP),IFTRAK,IMPX,NGRP,NREG,NBMIX,NANI,NW,MAT(NREG),
      > KNORM,NALBP,ISTRM
       REAL VOL(NREG)
@@ -111,8 +113,8 @@
      1         //'LENGTH(1).')
                CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR)
                CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS)
-               CALL MUSA(KPSYS,IPTRK,IFTRAK,IMPX,NREG,NBMIX,SGAR,SGAS,
-     1         NBATCH,TITR,NALBP,ALBP)
+               CALL MUSA(KPSYS,IPTRK,IPTCH,IFTRAK,IMPX,NREG,NBMIX,SGAR,
+     1         SGAS,NBATCH,TITR,NALBP,ALBP)
                IF(LBIHET) CALL LCMSIX(KPSYS,' ',2)
             ENDIF
   90     CONTINUE

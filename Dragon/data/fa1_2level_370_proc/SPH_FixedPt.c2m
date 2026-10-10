@@ -22,6 +22,7 @@
 *    epsout    : convergence criterion for outer iterations    *
 *    IterEmax  : maximum number of iterations                  *
 *    m         : Anderson window size                          *
+*    Cache     : Macro-geometry cache ('CACHE'/'NOCACHE')      *
 *                                                              *
 ****************************************************************
 PARAMETER  MicroCond TRACK Track_f ::
@@ -33,7 +34,9 @@ LOGICAL Conv ;
 REAL Keff fmin fmax epsout ;
 DOUBLE rmsval ;
 INTEGER IterE IterEmax m ;
-  :: >>fmin<< >>fmax<< >>epsout<< >>IterEmax<< >>m<< ;
+STRING Cache ;
+
+  :: >>fmin<< >>fmax<< >>epsout<< >>IterEmax<< >>m<< >>Cache<< ;
 
 !****************************************
 !****************************************
@@ -56,7 +59,7 @@ REPEAT
   ENDIF ;
   ECHO "#------------------------------" ;
 
-  SYSTEM := ASM: MACRO2 TRACK Track_f :: EDIT 1 PIJ ;
+  SYSTEM := ASM: MACRO2 TRACK Track_f :: EDIT 1 PIJ <<Cache>> ;
   IF IterE 1 = THEN
     CALC := FLU: SYSTEM MACRO2 TRACK Track_f :: EDIT 1 TYPE K P1 ;
   ELSE

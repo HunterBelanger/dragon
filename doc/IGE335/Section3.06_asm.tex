@@ -46,6 +46,7 @@ $[$ $\{$ \moc{ARM} $|$ \\
 ~~~~$[$ \moc{PNOR} $\{$ \moc{NONE} $|$ \moc{DIAG} $|$ \moc{GELB} $|$ \moc{HELI} $|$ \moc{NONL} $\}$ $]$ \\
 $\}$ $]$ \\
 $[~\{$ \moc{ECCO} $|$ \moc{HETE} $\}~]$ \\
+$[~\{$ \moc{CACHE} $|$ \moc{NOCACHE} $\}~]$ \\
 {\tt ;}
 \end{DataStructure}
 
@@ -139,6 +140,13 @@ streaming model. By default, this information is not calculated.
 \item[\moc{HETE}] keyword used to compute the information required by a
 method of characteristics (MOC) solution of the TIBERE anisotropic
 streaming model. By default, this information is not calculated.
+
+\item[\moc{CACHE}] keyword to activate the macro-geometry tracking cache. The tracking
+information is kept in memory to save CPU resources, at the cost of increased memory
+consumption. This option is only available with the multicell surfacic approximation ({\tt IC} option in
+module {\tt SALT:}).
+
+\item[\moc{NOCACHE}] keyword to deactivate the macro-geometry tracking cache. This is the default option.
 
 \end{ListeDeDescription}
 \eject

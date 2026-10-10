@@ -184,7 +184,9 @@ $[$ \moc{ITER}  $[$ \dusa{maxout} $]$  $[$ \dusa{epsout} $]~]$ \\
 $[$ \moc{MAXNB} \dusa{maxnb} $]$ \\
 $[$ \moc{GRMIN}  \dusa{lgrmin} $]~[$ \moc{GRMAX}  \dusa{lgrmax} $]$ \\
 $[~\{$ \moc{EQUI} \dusa{TEXT4} $[$ \moc{LOCNAM} \dusa{TEXT80} $]~|~$ \moc{EQUI} \dusa{TEXT80} $\}~]$ \\
-$[$~\moc{UPS}~$]~[$~\moc{LEAK}~$[$~\dusa{b2}~$]~]$ \\
+$[$~\moc{UPS}~$]$ \\
+$[~\{$ \moc{CACHE} $|$ \moc{NOCACHE} $\}~]$ \\
+$[$~\moc{LEAK}~$[$~\dusa{b2}~$]~]$ \\
 \end{DataStructure}
 
 \noindent where
@@ -374,6 +376,13 @@ SPH factors in an \dds{apex} or \dds{mpo} file.
 \item[\moc{UPS}] keyword to specify that the macrolib and/or microlib cross sections recovered from a Saphyb, APEX or MPO file are
 corrected so as to eliminate up-scattering. This option is useful for reactor analysis codes which cannot
 take into account such cross sections.
+
+\item[\moc{CACHE}] keyword to activate the macro-geometry tracking cache. The tracking
+information is kept in memory to save CPU resources, at the cost of increased memory
+consumption. This option is only available with the multicell surfacic approximation ({\tt IC} option in
+module {\tt SALT:}).
+
+\item[\moc{NOCACHE}] keyword to deactivate the macro-geometry tracking cache. This is the default option.
 
 \item[\moc{LEAK}] keyword used to introduce leakage in the embedded {\sc macrolib}. The buckling is recovered from
 a RHS \dds{multicompo}, \dds{saphyb}, \dds{apex} or \dds{mpo} database. Otherwise, the buckling is recovered from optional variable \dusa{b2}.

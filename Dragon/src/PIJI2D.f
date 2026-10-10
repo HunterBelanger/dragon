@@ -21,8 +21,8 @@
 *
 *Parameters: input
 * NREG    total number of regions.
-* NSOUT   number of outer surface.
-* NSLINE  number of segemnts on line.
+* NSOUT   number of outer surfaces.
+* NSLINE  number of segments on line.
 * NCOR    maximum number of corners.
 * SWVOID  flag to indicate if there are voids.
 * SIGTAL  albedo-cross section vector.
@@ -37,21 +37,21 @@
 * BIN1    elements quadratic BICKLEY table order N+1.
 * PAS1    step quadratic BICKLEY table order N+1.
 * XLM1    upper limit quadratic BICKLEY table order N+1.
-* L1      log divergence quadratic BICKLEY table order N+1. 
+* L1      log divergence quadratic BICKLEY table order N+1.
 * MKI2    nb element quadratic BICKLEY table order N+2.
 * BIN2    elements quadratic BICKLEY table order N+2.
 * PAS2    step quadratic BICKLEY table order N+2.
 * XLM2    upper limit quadratic BICKLEY table order N+2.
 *
 *Parameters: output
-* DPR     CP matrix. 
+* DPR     CP matrix.
 *
 *Parameters: scratch
 * SEGPAT  optical path.
 *
 *Comments:
 *  PIJ  => WITH BICKLEY FUNCTIONS OF ORDER 1,2,3
-*  PIJK => WITH BICKLEY FUNCTIONS OF ORDER 3,4,5 
+*  PIJK => WITH BICKLEY FUNCTIONS OF ORDER 3,4,5
 *
 *-----------------------------------------------------------------------
 *
@@ -81,7 +81,8 @@
 *  Local variables
 *----
       INTEGER          IL,ISD,ISF,NSEG,ISEG,IREG,LPOS,ICSEG,JCSEG,
-     >                 JSEG,IR1
+     >                 JSEG,IR1,KREG1,KREG2,KREG3
+      REAL             ST2,ST3
       DOUBLE PRECISION FLOG0,FLOG1,ZREF1,ZREF2,ZREF3,XPOS,ZINTP,
      >                 X3,ZI,X
 *----
@@ -95,16 +96,16 @@
 *  FOR KI1 -> X*LOG(X)        FOR K<L0 AND L0>0
 *  FOR KI2 -> -X**2*LOG(X)/2. FOR K<L1 AND L1>0
 *----
-      FLOG0=FLOAT(L0/MAX(1,L0))
-      FLOG1=-0.5*FLOAT(L1/MAX(1,L1))
+      FLOG0=DBLE(L0/MAX(1,L0))
+      FLOG1=-0.5D0*DBLE(L1/MAX(1,L1))
 *----
 *  Process track required
 *----
       NSEG=NSLINE-2*NCOR
       ZI=0.0D0
-      ZREF3=CBIN2(0,0.0D0)*WEIGHT
-      ZREF2=CBIN1(0,0.0D0)*WEIGHT
-      ZREF1=CBIN0(0,0.0D0)*WEIGHT
+      ZREF1=BIN0(0,1)*WEIGHT
+      ZREF2=BIN1(0,1)*WEIGHT
+      ZREF3=BIN2(0,1)*WEIGHT
 *----
 *  CONVERT SEGMENT LENGHT TO PATH LENGTH
 *----
@@ -124,9 +125,9 @@
 *  INTEGRATE OVER FIRST REGION AND COMPUTE PVS, PSS
 *----
       ICSEG=NCOR+1
+      IR1=NRSEG(NCOR+1)
       DO 220 ISEG=1,NSEG
         IREG=NRSEG(ICSEG)
-        IR1=NRSEG(NCOR+1)
         XPOS=XPOS+SEGPAT(ISEG)
         LPOS=MIN(NINT(XPOS*PAS2),MKI2)
         ZI=WEIGHT*CBIN2(LPOS,XPOS)
@@ -140,7 +141,7 @@
         ICSEG=ICSEG+1
  220  CONTINUE
  221  CONTINUE
-      IR1=NRSEG(NCOR+1)
+
       DO 226 ISF=NSLINE-NCOR+1,NSLINE
         DPR(IR1,NRSEG(ISF))=DPR(IR1,NRSEG(ISF))-ZI
         DO 227 ISD=1,NCOR
@@ -153,32 +154,41 @@
         XPOS=0.0D0
         ZINTP=ZREF3
         JCSEG=ICSEG
+
+        KREG1=NRSEG(ICSEG-1)
+        KREG2=NRSEG(ICSEG)
+
         DO 240 JSEG=ISEG,NSEG
+          KREG3=NRSEG(JCSEG)
+
           XPOS=XPOS+SEGPAT(JSEG)
           LPOS=MIN(NINT(XPOS*PAS2),MKI2)
           ZI=WEIGHT*CBIN2(LPOS,XPOS)
           X3=ZI-ZINTP
-          DPR(NRSEG(ICSEG-1),NRSEG(JCSEG))=
-     >        DPR(NRSEG(ICSEG-1),NRSEG(JCSEG))-X3
-          DPR(NRSEG(ICSEG),NRSEG(JCSEG))=
-     >        DPR(NRSEG(ICSEG),NRSEG(JCSEG))+X3
+
+          DPR(KREG1,KREG3)=DPR(KREG1,KREG3)-X3
+          DPR(KREG2,KREG3)=DPR(KREG2,KREG3)+X3
+
           IF(XPOS.GT.XLM2) GO TO 241
+
           ZINTP=ZI
           JCSEG=JCSEG+1
  240    CONTINUE
  241    CONTINUE
+        KREG1=NRSEG(ICSEG)
+        KREG2=NRSEG(ICSEG-1)
         DO 235 ISF=NSLINE-NCOR+1,NSLINE
-          DPR(NRSEG(ICSEG),NRSEG(ISF))=
-     >          DPR(NRSEG(ICSEG),NRSEG(ISF))-ZI
-          DPR(NRSEG(ICSEG-1),NRSEG(ISF))=
-     >          DPR(NRSEG(ICSEG-1),NRSEG(ISF))+ZI
+          KREG3=NRSEG(ISF)
+          DPR(KREG1,KREG3)=DPR(KREG1,KREG3)-ZI
+          DPR(KREG2,KREG3)=DPR(KREG2,KREG3)+ZI
  235    CONTINUE
         ICSEG=ICSEG+1
  230  CONTINUE
       ICSEG=NCOR+NSEG
+      KREG1=NRSEG(ICSEG)
       DO 236 ISF=NSLINE-NCOR+1,NSLINE
-        DPR(NRSEG(ICSEG),NRSEG(ISF))=
-     >        DPR(NRSEG(ICSEG),NRSEG(ISF))+ZREF3
+        KREG2=NRSEG(ISF)
+        DPR(KREG1,KREG2)=DPR(KREG1,KREG2)+ZREF3
  236  CONTINUE
 *----
 *  FOR VOID REGIONS RESET PROBABILITIES
@@ -186,79 +196,81 @@
       IF(SWVOID) THEN
         ICSEG=NCOR+1
         DO 300 ISEG=1,NSEG
-          IF(SIGTAL(NRSEG(ICSEG)).NE.0.0) GO TO 301
+          KREG1=NRSEG(ICSEG)
+          IF(SIGTAL(KREG1).NE.0.0) GO TO 301
           XPOS=0.0D0
-          DPR(NRSEG(ICSEG),NRSEG(ICSEG))=
-     >        DPR(NRSEG(ICSEG),NRSEG(ICSEG))
-     >        + 0.5*ZREF1*SEGLEN(ICSEG)*SEGLEN(ICSEG)
+          DPR(KREG1,KREG1)=
+     >        DPR(KREG1,KREG1) + 0.5*ZREF1*SEGLEN(ICSEG)*SEGLEN(ICSEG)
           ZINTP=ZREF2*SEGLEN(ICSEG)
           JCSEG=ICSEG+1
           DO 310 JSEG=ISEG+1,NSEG
-            IF(SIGTAL(NRSEG(JCSEG)).EQ.0.0) THEN
+            KREG2=NRSEG(JCSEG)
+            ZI=WEIGHT*SEGLEN(ICSEG)
+            ST2=SIGTAL(KREG2)
+            IF(ST2.EQ.0.0) THEN
               LPOS=MIN(NINT(XPOS*PAS0),MKI0)
+              ZI=ZI*SEGLEN(JCSEG)
               IF(LPOS.LT.L0.AND.XPOS.NE.0.0) THEN
-                ZI=WEIGHT*SEGLEN(ICSEG)*SEGLEN(JCSEG)*
-     >            (CBIN0(LPOS,XPOS)+FLOG0*XPOS*LOG(XPOS))
+                ZI=ZI*(CBIN0(LPOS,XPOS)+FLOG0*XPOS*LOG(XPOS))
               ELSE
-                ZI=WEIGHT*SEGLEN(ICSEG)*SEGLEN(JCSEG)*CBIN0(LPOS,XPOS)
+                ZI=ZI*CBIN0(LPOS,XPOS)
               ENDIF
               X3=0.5*ZI
             ELSE
               XPOS=XPOS+SEGPAT(JSEG)
               LPOS=MIN(NINT(XPOS*PAS1),MKI1)
               IF(LPOS.LT.L1.AND.XPOS.NE.0.0) THEN
-                ZI=WEIGHT*SEGLEN(ICSEG)*
-     >            (CBIN1(LPOS,XPOS)+FLOG1*XPOS*XPOS*LOG(XPOS))
+                ZI=ZI*(CBIN1(LPOS,XPOS)+FLOG1*XPOS*XPOS*LOG(XPOS))
               ELSE
-                ZI=WEIGHT*SEGLEN(ICSEG)*CBIN1(LPOS,XPOS)
+                ZI=ZI*CBIN1(LPOS,XPOS)
               ENDIF
               X3=ZINTP-ZI
               ZINTP=ZI
             ENDIF
-            DPR(NRSEG(ICSEG),NRSEG(JCSEG))=
-     >          DPR(NRSEG(ICSEG),NRSEG(JCSEG))+X3
+            DPR(KREG1,KREG2)=DPR(KREG1,KREG2)+X3
             IF(XPOS.GT.XLM1) GO TO 311
             JCSEG=JCSEG+1
  310      CONTINUE
  311      CONTINUE
           DO 320 ISF=NSLINE-NCOR+1,NSLINE
-            DPR(NRSEG(ICSEG),NRSEG(ISF))=
-     >            DPR(NRSEG(ICSEG),NRSEG(ISF))+ZINTP
+            KREG2=NRSEG(ISF)
+            DPR(KREG1,KREG2)=DPR(KREG1,KREG2)+ZINTP
  320      CONTINUE
           XPOS=0.0D0
           ZINTP=ZREF2*SEGLEN(ICSEG)
           JCSEG=ICSEG-1
           DO 330 JSEG=ISEG-1,1,-1
-            IF(SIGTAL(NRSEG(JCSEG)).EQ.0.0) THEN
+            KREG3=NRSEG(JCSEG)
+            ZI=WEIGHT*SEGLEN(ICSEG)
+            ST3=SIGTAL(KREG3)
+            IF(ST3.EQ.0.0) THEN
               LPOS=MIN(NINT(XPOS*PAS0),MKI0)
+              ZI=ZI*SEGLEN(JCSEG)
               IF(LPOS.LT.L0.AND.XPOS.NE.0.0) THEN
-                ZI=WEIGHT*SEGLEN(ICSEG)*SEGLEN(JCSEG)*
-     >            (CBIN0(LPOS,XPOS)+FLOG0*XPOS*LOG(XPOS))
+                ZI=ZI*(CBIN0(LPOS,XPOS)+FLOG0*XPOS*LOG(XPOS))
               ELSE
-                ZI=WEIGHT*SEGLEN(ICSEG)*SEGLEN(JCSEG)*CBIN0(LPOS,XPOS)
+                ZI=ZI*CBIN0(LPOS,XPOS)
               ENDIF
               X3=0.5*ZI
             ELSE
               XPOS=XPOS+SEGPAT(JSEG)
               LPOS=MIN(NINT(XPOS*PAS1),MKI1)
               IF(LPOS.LT.L1.AND.XPOS.NE.0.0) THEN
-                ZI=WEIGHT*SEGLEN(ICSEG)*
-     >            (CBIN1(LPOS,XPOS)+FLOG1*XPOS*XPOS*LOG(XPOS))
+                ZI=ZI*(CBIN1(LPOS,XPOS)+FLOG1*XPOS*XPOS*LOG(XPOS))
               ELSE
-                ZI=WEIGHT*SEGLEN(ICSEG)*CBIN1(LPOS,XPOS)
+                ZI=ZI*CBIN1(LPOS,XPOS)
               ENDIF
               X3=ZINTP-ZI
               ZINTP=ZI
             ENDIF
-            DPR(NRSEG(ICSEG),NRSEG(JCSEG))=
-     >          DPR(NRSEG(ICSEG),NRSEG(JCSEG))+X3
+            DPR(KREG1,KREG3)=DPR(KREG1,KREG3)+X3
             IF(XPOS.GT.XLM1) GO TO 331
             JCSEG=JCSEG-1
  330      CONTINUE
  331      CONTINUE
           DO 340 ISD=1,NCOR
-            DPR(NRSEG(ICSEG),NRSEG(ISD))=
-     >            DPR(NRSEG(ICSEG),NRSEG(ISD))+ZINTP
+            KREG2=NRSEG(ISD)
+            DPR(KREG1,KREG2)=DPR(KREG1,KREG2)+ZINTP
  340      CONTINUE
  301      CONTINUE
         ICSEG=ICSEG+1

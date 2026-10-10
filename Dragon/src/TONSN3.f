@@ -1,6 +1,6 @@
 *DECK TONSN3
-      SUBROUTINE TONSN3 (IPLIB,IPTRK,IFTRAK,NGRO,NBISO,NBM,NREG,NUN,
-     1 CDOOR,INRS,NBNRS,IMPX,ISONAM,MIX,DEN,SN,LSHI,IPHASE,MAT,VOL,
+      SUBROUTINE TONSN3 (IPLIB,IPTRK,IPTCH,IFTRAK,NGRO,NBISO,NBM,NREG,
+     1 NUN,CDOOR,INRS,NBNRS,IMPX,ISONAM,MIX,DEN,SN,LSHI,IPHASE,MAT,VOL,
      2 KEYFLX,LEAKSW,TITR,START,SIGT2,SIGT3,NOCONV,TCEPS,ICPIJ,TK3,TK4)
 *
 *-----------------------------------------------------------------------
@@ -22,6 +22,8 @@
 * IPLIB   pointer to the internal microscopic cross section library
 *         (L_LIBRARY signature).
 * IPTRK   pointer to the tracking. (L_TRACK signature).
+* IPTCH   pointer to the macro-geometry cache. Set to C_NULL_PTR
+*         if the cache is not used.
 * IFTRAK  unit number of the sequential binary tracking file.
 * NGRO    number of energy groups.
 * NBISO   number of isotopes present in the calculation domain.
@@ -74,7 +76,7 @@
 *----
 *  SUBROUTINE ARGUMENTS
 *----
-      TYPE(C_PTR) IPLIB,IPTRK
+      TYPE(C_PTR) IPLIB,IPTRK,IPTCH
       INTEGER IFTRAK,NGRO,NBISO,NBM,NREG,NUN,INRS,NBNRS,IMPX,
      1 ISONAM(3,NBISO),MIX(NBISO),LSHI(NBISO),IPHASE,MAT(NREG),
      2 KEYFLX(NREG),ICPIJ
@@ -193,8 +195,8 @@
 *
       SIGE(:NBNRS,:NGRO)=0.0
       CALL LCMSIX(IPLIB,'--AVERAGE--',1)
-      CALL TONDST(IPLIB,NPSYS,IPTRK,IFTRAK,CDOOR,IMPX,NBM,NBNRS,NREG,
-     1 NUN,NGRO,IPHASE,MAT,VOL,KEYFLX,LEAKSW,IRES,DENM,SIGT0,SIGT2,
+      CALL TONDST(IPLIB,NPSYS,IPTRK,IPTCH,IFTRAK,CDOOR,IMPX,NBM,NBNRS,
+     1 NREG,NUN,NGRO,IPHASE,MAT,VOL,KEYFLX,LEAKSW,IRES,DENM,SIGT0,SIGT2,
      2 SIGT3,TCEPS,TITR,SIGE,TK3,TK4)
       CALL LCMSIX(IPLIB,' ',2)
       DO 130 LLL=1,NGRO

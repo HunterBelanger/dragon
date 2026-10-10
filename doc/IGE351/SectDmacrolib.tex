@@ -667,6 +667,9 @@ containing input data:
 \OptRealEnr
   {SPH-EPSILON\blank{1}}{$1$}{$\mathcal{S}^{\rm sph}_{1}\ge 2$}{1}
   {Convergence criterion for stopping the SPH iterations.}
+\OptDirEnr
+  {NXT-CACHE\blank{3}}{$\mathcal{S}^{\rm sph}_{9} = 1$}
+  {Macro-geometry tracking cache used with the multicell surfacic approximation.}
 \end{DescriptionEnregistrement}
 
 The dimensioning parameters for this data structure, which are stored in the state vector
@@ -731,6 +734,15 @@ I_{\rm imc} = \left\{
 \item The first group index where the equivalence process is applied $\mathcal{S}^{\rm sph}_{7}$ 
 
 \item The maximum group index where the equivalence process is applied $\mathcal{S}^{\rm sph}_{8}$ 
+
+\item Option for using macro-geometry tracking cache $I_{\rm cache}=\mathcal{S}^{\rm sph}_{9}$ 
+\begin{displaymath}
+I_{\rm cache} = \left\{
+\begin{array}{ll}
+0 & \textrm{don't use (default)} \\
+1 & \textrm{use} \\
+\end{array} \right.
+\end{displaymath}
 
 \end{itemize}
 

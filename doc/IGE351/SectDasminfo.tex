@@ -107,12 +107,21 @@ I_{\rm diff} = \left\{
 
 \item Type of equation solved. $I_{\rm bfp}=\mathcal{S}^{a}_{13}$
 \begin{displaymath}
-\mathcal{S}^{t}_{13} = \left\{
+I_{\rm bfp} = \left\{
 \begin{array}{rl}
  0 & \textrm{Boltzmann transport equation} \\
  1 & \textrm{Boltzmann Fokker-Planck equation with Galarkin energy propagation factors} \\
  2 & \textrm{Boltzmann Fokker-Planck equation with Przybylski and Ligou energy propagation} \\
   & \textrm{factors.}
+\end{array} \right.
+\end{displaymath}
+
+\item Option for using macro-geometry tracking cache $I_{\mathrm{cache}}=\mathcal{S}^{a}_{14}$ 
+\begin{displaymath}
+I_{\mathrm{cache}} = \left\{
+\begin{array}{ll}
+0 & \textrm{don't use (default)} \\
+1 & \textrm{use} \\
 \end{array} \right.
 \end{displaymath}
 
@@ -148,6 +157,9 @@ following records and sub-directories will be found in the \dir{asminfo} directo
   The specification of this directory is given in Sect.~\ref{sect:asminfodhdirgroup} or~\ref{sect:asminfodirgroup}
   depending if a double-heterogeneity is present or not. A double-heterogeneity is present if $\mathcal{S}^{t}_{40}=1$
   in the {\sc tracking} object.}
+\OptDirEnr
+  {NXT-CACHE\blank{3}}{$I_{\mathrm{cache}} = 1$}
+  {Macro-geometry tracking cache used with the multicell surfacic approximation.}
 \end{DescriptionEnregistrement}
 
 \clearpage
