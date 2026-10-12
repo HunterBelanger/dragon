@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# author : A. Hebert
+# author : A. Hebert, G. Cirillo
 # use    : rdragon [-c:|-q|-w|-p:|-i:] <file.x2m>
 # note   : <file.x2m> must be located on directory ./data/
 #          If <file.access> exists, it is executed.
@@ -56,21 +56,36 @@ while getopts ":c:qwi:p:" opt; do
   esac
 done
 
+# Set paths for input and output
+working_dir=$PWD  # Input directory
+
 xxx=`basename $mydata .x2m`
-Code=`basename "$PWD"`
+CodeDir=$(cd "$(dirname "$0")" && pwd -P)
+Code=`basename "$CodeDir"`
+
 if [ $quiet = 0 ]; then
   echo 'execute' $xxx 'with' $Code 'on system' $MACH 'with' $typ 'compiler'
 fi
 
-if [ -d "$MACH" ]; then
-  if [ $quiet = 0 ]; then
-    echo 'use the existing directory' $MACH
+# Execution mode:
+#  - launched from inside the code directory (regression tests):
+#      input in $CodeDir/data, output in $CodeDir/$MACH (as in the original script)
+#  - launched from elsewhere: input and output in the current directory
+if [ "`cd "$working_dir" && pwd -P`" = "`cd "$CodeDir" && pwd -P`" ]; then
+  DataDir="$CodeDir/data"
+  OutDir="$CodeDir/$MACH"
+  if [ -d "$OutDir" ]; then
+    if [ $quiet = 0 ]; then
+      echo 'use the existing directory' $MACH
+    fi
+  else
+    echo 'creation of directory' $MACH
+    mkdir -p "$OutDir"
   fi
 else
-  echo 'creation of directory' $MACH
-  mkdir "$MACH"
+  DataDir="$working_dir"
+  OutDir="$working_dir"
 fi
-CodeDir=$PWD
 
 if [ $Sysx = "AIX" ]; then
   Tmpdir=/usr/tmp
@@ -96,17 +111,23 @@ if [ $typ = 'custom' ]; then
 else
   cp "$CodeDir"/bin/"$MACH"'_'$typ/$Code ./code
 fi
-cp "$CodeDir"/data/$mydata ./mydata
+# Copy input data
+if [ -f "$DataDir/$mydata" ]; then
+  cp "$DataDir/$mydata" ./mydata
+else
+  echo "Error: Input file $mydata not found in $DataDir." >&2
+  exit 1
+fi
 
 export NO_STOP_MESSAGE=1
-if [ -d "$CodeDir"/data/`echo $xxx`_proc ]; then
-  cp "$CodeDir"/data/`echo $xxx`_proc/*.c2m . 2> /dev/null
+if [ -d "$DataDir"/`echo $xxx`_proc ]; then
+  cp "$DataDir"/`echo $xxx`_proc/*.c2m . 2> /dev/null
 fi
-if [ -f "$CodeDir"/data/$xxx.access ]; then
+if [ -f "$DataDir"/$xxx.access ]; then
   if [ $quiet = 0 ]; then
-    "$CodeDir"/data/$xxx.access "$CodeDir"
+    "$DataDir"/$xxx.access "$CodeDir"
   else
-    "$CodeDir"/data/$xxx.access "$CodeDir" > /dev/null
+    "$DataDir"/$xxx.access "$CodeDir" > /dev/null
   fi
 fi
 if [ -f "$CodeDir"/data/assertS.c2m ]; then
@@ -136,19 +157,19 @@ if [ $quiet = 0 ]; then
   printf 'End of execution. Total execution time: %dh %dmin %ds\n' \
     $(($time/3600)) $(($time%3600/60)) $(($time%60))
 fi
-if [ -f "$CodeDir"/data/$xxx.save ]; then
+if [ -f "$DataDir"/$xxx.save ]; then
   if [ $quiet = 0 ]; then
-    "$CodeDir"/data/$xxx.save "$CodeDir"
+    "$DataDir"/$xxx.save "$CodeDir"
   else
-    "$CodeDir"/data/$xxx.save "$CodeDir" > /dev/null
+    "$DataDir"/$xxx.save "$CodeDir" > /dev/null
   fi
 fi
-mv $xxx.result "$CodeDir"/"$MACH"
+mv $xxx.result "$OutDir"
 if [ $quiet = 0 ]; then
-  echo 'the listing is located on ./'$MACH
+  echo 'the listing is located on' $OutDir
 fi
 
-cd "$CodeDir"/"$MACH"
+cd "$OutDir"
 if [ $quiet = 0 ] && [ $term = 0 ]; then
   tail -15 $xxx.result
 elif [ $term = 0 ]; then
