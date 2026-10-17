@@ -149,7 +149,7 @@ contains
        if (alloc_ok /= 0) call XABORT("G2S: createCB(1) => allocation pb")
        call LCMGET(ip,'MIX         ',cell%mix)
     else
-       call XABORT("G2S: no mix in the cellule " // name)
+       call XABORT("G2S: no mix in cell " // name)
     end if
 
     call LCMLEN(ip,'MERGE       ',lg,typ)

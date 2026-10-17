@@ -153,8 +153,10 @@ subroutine G2S(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
      drawMix=2
   else if (text12 == 'DRAWELEM') then
      drawMix=3
-  else if (text12 == 'DRAWMACRO') then
+  else if (text12 == 'DRAWFLUX') then
      drawMix=4
+  else if (text12 == 'DRAWMACRO') then
+     drawMix=5
   else if (text12 == 'ZOOMX') then
     call REDGET(indic,nitma,zoomx(1),text12,dflott)
     if (indic /= 2) call XABORT('g2s_g2s: real data expected(1).')
@@ -265,7 +267,7 @@ subroutine G2S(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
   endif
 
   !impression des segArc charges
-  if (ipPs /= -1) call drawSegArc(ipPs,sizeSA,drawMix,imacro,zoomx,zoomy)
+  if (ipPs /= -1) call drawSegArc(ipPs,sizeSA,drawMix,merg,imacro,zoomx,zoomy)
 
   if (c_associated(ipGeo_1)) then
      !creation du fichier de commande SAL

@@ -615,10 +615,15 @@ Sub-directory containing group form factor information. This information can be 
 {\sl fine power reconstruction} over a fuel assembly.
 
 \begin{DescriptionEnregistrement}{Records in the \moc{/GFF/} sub-directory}{7.5cm}
-\DirEnr
-  {GFF-GEOM\blank{4}}
-  {Macro--geometry directory. This geometry corresponds to an unfolded fuel assembly and is compatible
-  for a discretization with TRIVAC. This directory follows the specification presented in \Sect{geometrydirmain}.}
+\OptDirEnr
+  {GFF-GEOM\blank{4}}{$I_{\rm macrog} \ne 31$}
+  {Macro--geometry sub-directory defined if the macro-geometry type $I_{\rm macrog}\ne$ 31. This geometry corresponds to a fuel assembly and is compatible
+  for a discretization with TRIVAC. This sub-directory follows the specification presented in \Sect{geometrydirmain}.}
+\OptDirlEnr
+  {GFF-GEOM-LST}{$N_{m}$}{$I_{\rm macrog} = 31$}
+  {List of macro--geometry sub-directories defined if the macro-geometry type $I_{\rm macrog}=$ 31. These geometries correspond to fuel assemblies and are compatible
+  for a discretization with TRIVAC. These sub-directories follow the specification presented in
+  Sects.~\ref{sect:geometrydirmain} and \ref{sect:geometrymacro}.}
 \RealEnr
   {VOLUME\blank{6}}{$N_{m},I_{\rm gff}$}{cm$^{3}$}
   {Volumes of homogenized cells $V_{m}$}
