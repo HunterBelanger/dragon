@@ -1,6 +1,6 @@
 *DECK MACCRE
-      SUBROUTINE MACCRE(IPOLD,IPNEW,NL,NW,NF,NGRP,NMXOLD,NMXNEW,NTOT,
-     1 MIX,LMAP,IMPX)
+      SUBROUTINE MACCRE(IPOLD,IPNEW,NL,NW,NF,NGRP,NMXOLD,NGEOLD,NMXNEW,
+     1 NTOT,MIX,LMAP,IMPX)
 *
 *-----------------------------------------------------------------------
 *
@@ -16,20 +16,19 @@
 *
 *Parameters: input
 * IPOLD   pointer to the initial macrolib.
+* IPNEW   pointer to the final macrolib.
 * NL      number of legendre orders (=1 for isotropic scattering).
 * NW      legendre order of NTOT information (=0: NTOT0; =1: NTOT1).
 * NF      number of fissile isotopes.
 * NGRP    number of energy groups.
 * NMXOLD  number of material mixtures in the initial macrolib.
+* NGEOLD  number of form factors per mixture and per energy group.
 * NMXNEW  number of material mixtures in the final macrolib.
 * NTOT    total number of all (material and virtual) mixtures.
 * MIX     index of all (material and virtual) mixtures.
 * LMAP    flag for the initial macrolib:
 *          =.true. if the fuel map macrolib.
 * IMPX    printing index (=0 for no print).
-*
-*Parameters: input/output
-* IPNEW   pointer to the final macrolib.
 *
 *-----------------------------------------------------------------------
 *
@@ -38,15 +37,20 @@
 *  SUBROUTINE ARGUMENTS
 *----
       TYPE(C_PTR) IPOLD,IPNEW
-      INTEGER NL,NW,NF,NGRP,NMXOLD,NMXNEW,NTOT,MIX(NTOT)
+      INTEGER NL,NW,NF,NGRP,NMXOLD,NGEOLD,NMXNEW,NTOT,MIX(NTOT)
       LOGICAL LMAP
 *----
 *  LOCAL VARIABLES
 *----
       PARAMETER(IOUT=6)
-      CHARACTER CM*2,NAME*12,FIRST*12
+      CHARACTER CM*2,NAME*12,FIRST*12,HSMG*131
       TYPE(C_PTR) JPOLD,JPNEW,KPOLD,KPNEW
-      REAL, ALLOCATABLE, DIMENSION(:) ::SCAT,SCAT2,DATA,DATA2
+*----
+*  ALLOCATABLE ARRAYS
+*----
+      REAL, ALLOCATABLE, DIMENSION(:) :: SCAT,SCAT2,DATA,DATA2
+      REAL, ALLOCATABLE, DIMENSION(:,:) :: VGFF_OLD,VGFF
+      REAL, ALLOCATABLE, DIMENSION(:,:,:,:) :: GFF_OLD,GFF
 *
       ALLOCATE(SCAT(NMXOLD*NL*NGRP*NGRP))
       ALLOCATE(SCAT2(NMXNEW*NL*NGRP*NGRP))
@@ -57,7 +61,7 @@
 *----
       JPOLD=LCMGID(IPOLD,'GROUP')
       JPNEW=LCMLID(IPNEW,'GROUP',NGRP)
-      DO 100 JGR=1,NGRP
+      DO 70 JGR=1,NGRP
       KPOLD=LCMGIL(JPOLD,JGR)
       KPNEW=LCMDIL(JPNEW,JGR)
       IF(IMPX.GT.3)CALL LCMLIB(KPOLD)
@@ -95,6 +99,7 @@
             J=MIX(IBM)
           ENDIF
 *         COPY DATA
+          IF(ITOT.GT.NMXNEW) CALL XABORT('MACCRE: NMXNEW OVERFLOW.')
           DATA2(ITOT)=DATA(J)
    20     CONTINUE
 *         STORE DATA
@@ -134,6 +139,7 @@
           ENDIF
 *         COPY DATA
           J1=(INF-1)*NMXOLD+J
+          IF(ITOT.GT.NMXNEW*NF) CALL XABORT('MACCRE: NMXNEW OVERFLOW.')
           DATA2(ITOT)=DATA(J1)
    30     CONTINUE
    35     CONTINUE
@@ -197,6 +203,7 @@
           J=MIX(IBM)
         ENDIF
 *       COPY DATA
+        IF(ITOT.GT.NMXNEW) CALL XABORT('MACCRE: NMXNEW OVERFLOW.')
         DATA2(ITOT)=DATA(J)
    50   CONTINUE
 *       STORE DATA
@@ -204,7 +211,97 @@
         DEALLOCATE(DATA,DATA2)
       ENDIF
       IF(IMPX.GT.3)CALL LCMLIB(KPNEW)
-  100 CONTINUE
+   70 CONTINUE
       DEALLOCATE(SCAT,SCAT2)
+*----
+*  RECOVER GFF DATA
+*----
+      IF(NGEOLD.GT.0) then
+        CALL LCMLEN(IPNEW,'GFF',LENGFF,ITYP)
+        CALL LCMSIX(IPOLD,'GFF',1)
+        CALL LCMSIX(IPNEW,'GFF',1)
+        CALL LCMLEN(IPOLD,'GFF-GEOM',LENGT,ITYP)
+        IF(LENGT.EQ.-1) THEN
+          JPOLD=LCMGID(IPOLD,'GFF-GEOM')
+          JPNEW=LCMDID(IPNEW,'GFF-GEOM')
+          CALL LCMEQU(JPOLD,JPNEW)
+        ENDIF
+        CALL LCMLEN(IPOLD,'GFF-GEOM-LST',LENGT,ITYP)
+        IF(LENGT.EQ.NMXOLD) THEN
+          JPOLD=LCMGID(IPOLD,'GFF-GEOM-LST')
+          JPNEW=LCMLID(IPNEW,'GFF-GEOM-LST',NMXNEW)
+          ITOT=0
+          DO 80 IBM=1,NTOT
+          IF(MIX(IBM).EQ.0)GOTO 80
+          ITOT=ITOT+1
+          IF(LMAP)THEN
+*           ONLY FUEL DATA WILL BE COPIED
+            IF(MIX(IBM).GT.0)GOTO 80
+            J=-MIX(IBM)
+          ELSE
+*           FUEL DATA WILL NOT BE COPIED
+            IF(MIX(IBM).LT.0)GOTO 80
+            J=MIX(IBM)
+          ENDIF
+*         COPY DATA
+          IF(ITOT.GT.NMXNEW) CALL XABORT('MACCRE: NMXNEW OVERFLOW.')
+          KPOLD=LCMGIL(JPOLD,J)
+          KPNEW=LCMDIL(JPNEW,ITOT)
+          CALL LCMEQU(KPOLD,KPNEW)
+   80     CONTINUE
+        ENDIF
+        ALLOCATE(VGFF(NMXNEW,NGEOLD),GFF(NMXNEW,NGEOLD,NGRP,2))
+        IF(LENGFF.EQ.0) THEN
+          VGFF(:NMXNEW,:NGEOLD)=0.0
+          GFF(:NMXNEW,:NGEOLD,:NGRP,:2)=0.0
+        ELSE
+          CALL LCMLEN(IPNEW,'NWT0',LENGT,ITYP)
+          IF(LENGT.NE.NMXNEW*NGEOLD*NGRP) THEN
+            WRITE(HSMG,'(42HMACCRE: INVALID LENGTH FOR NWT0 IN NEW DIR,
+     1      23HECTORY GFF. OLD LENGTH=,I5,12H NEW LENGTH=,I5,1H.)')
+     2      LENGT,NMXNEW*NGEOLD*NGRP
+            CALL XABORT(HSMG)
+          ENDIF
+          CALL LCMGET(IPNEW,'VOLUME',VGFF)
+          CALL LCMGET(IPNEW,'NWT0',GFF(1,1,1,1))
+          CALL LCMGET(IPNEW,'H-FACTOR',GFF(1,1,1,2))
+        ENDIF
+        ALLOCATE(VGFF_OLD(NMXOLD,NGEOLD),GFF_OLD(NMXOLD,NGEOLD,NGRP,2))
+        CALL LCMLEN(IPOLD,'NWT0',LENGT,ITYP)
+        IF(LENGT.NE.NMXOLD*NGEOLD*NGRP) THEN
+          WRITE(HSMG,'(44HMACCRE: INVALID LENGTH FOR NWT0 IN OLD DIREC,
+     1    21HTORY GFF. OLD LENGTH=,I5,12H NEW LENGTH=,I5,1H.)') LENGT,
+     2    NMXNEW*NGEOLD*NGRP
+          CALL XABORT(HSMG)
+        ENDIF
+        CALL LCMGET(IPOLD,'VOLUME',VGFF_OLD)
+        CALL LCMGET(IPOLD,'NWT0',GFF_OLD(1,1,1,1))
+        CALL LCMGET(IPOLD,'H-FACTOR',GFF_OLD(1,1,1,2))
+        ITOT=0
+        DO 90 IBM=1,NTOT
+        IF(MIX(IBM).EQ.0)GOTO 90
+        ITOT=ITOT+1
+        IF(LMAP)THEN
+*         ONLY FUEL DATA WILL BE COPIED
+          IF(MIX(IBM).GT.0)GOTO 90
+          J=-MIX(IBM)
+        ELSE
+*         FUEL DATA WILL NOT BE COPIED
+          IF(MIX(IBM).LT.0)GOTO 90
+          J=MIX(IBM)
+        ENDIF
+*       COPY DATA
+        IF(ITOT.GT.NMXNEW) CALL XABORT('MACCRE: NMXNEW OVERFLOW.')
+        VGFF(ITOT,:NGEOLD)=VGFF_OLD(J,:NGEOLD)
+        GFF(ITOT,:NGEOLD,:NGRP,:2)=GFF_OLD(J,:NGEOLD,:NGRP,:2)
+   90   CONTINUE
+        DEALLOCATE(GFF_OLD,VGFF_OLD)
+        CALL LCMPUT(IPNEW,'VOLUME',NMXNEW*NGEOLD,2,VGFF)
+        CALL LCMPUT(IPNEW,'NWT0',NMXNEW*NGEOLD*NGRP,2,GFF(1,1,1,1))
+        CALL LCMPUT(IPNEW,'H-FACTOR',NMXNEW*NGEOLD*NGRP,2,GFF(1,1,1,2))
+        DEALLOCATE(GFF,VGFF)
+        CALL LCMSIX(IPNEW,' ',2)
+        CALL LCMSIX(IPOLD,' ',2)
+      ENDIF
       RETURN
       END

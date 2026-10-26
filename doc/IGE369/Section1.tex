@@ -1588,7 +1588,7 @@ The calling specifications are:
 
 \item[\dusa{TRACK}] {\tt character*12} name of the \dds{lcm} object (type {\tt L\_TRACK}) containing the \dds{tracking}.
 
-\item[\dstr{gptflu\_data}] structure containing the data to module {\tt GPTFLU:}\label{sect:gptflu_data}.
+\item[\dstr{gptflu\_data}] structure containing the data to module {\tt GPTFLU:} (see Sect.~\ref{sect:gptflu_data}).
 
 \end{ListeDeDescription}
 
@@ -1711,7 +1711,7 @@ with the \moc{INTG} \moc{VAL} option. This information is described in Sect.~\re
 
 \item[\dusa{MATEX}] {\tt character*12} name of the optional \dds{lcm} object (type {\tt L\_MATEX}) created by DONJON.
 
-\item[\dstr{out\_data}] structure containing the data to module {\tt OUT:}\label{sect:out_data}.
+\item[\dstr{out\_data}] structure containing the data to module {\tt OUT:} (see Sect.~\ref{sect:out_data}).
 
 \end{ListeDeDescription}
 
@@ -1726,7 +1726,7 @@ $[~\{$ \moc{DIRE} $|$ \moc{PROD} $\}~]$ \\
 $[~\{$ \moc{POWR} \dusa{power} $|$ \moc{FISS} \dusa{number} $|$ \moc{SOUR} \dusa{snumb} $\}~]$ \\
 $[$ \moc{COND} $[~\{$ \moc{NONE} $|$ (\dusa{icond}(i), i=1,ngcond) $\}~]~]$ \\
 $[$ \moc{INTG} $\{$ \moc{NONE} $|$ \moc{COMP} $|$ \moc{MATX} $|$ \moc{IN} $|$ \moc{MIX} $|$ (\dusa{ihom}(i), i=1,nreg) $|$
-\moc{VAL} \dusa{MACGEO}~$\}~]$ \\
+\moc{VAL} $[$ \moc{PMAP} $]$ \dusa{MACGEO}~$\}~]$ \\
 $[$ \moc{PKIN} $]$ \\
 ;
 \end{DataStructure}
@@ -1785,10 +1785,62 @@ to be performed, so that \dusa{ngcond}$=$\dusa{ngroup} (default option).
 
 \item[\dusa{ihom}] index of the homogenized region corresponding to the each region of the geometry (see Sect.~\ref{sect:geo_data1}) before mesh-splitting.
 
+\item[\dusa{nreg}] integer number of regions before mesh-splitting.
+
 \item[\moc{VAL}] keyword used to specify that the homogenization will be based on the voxel information available in the data structure named \dusa{IFLU} ({\tt L\_FVIEW} signature) and macrogeometry information available in the data structure named \dusa{MACGEO} ({\tt L\_GEOM} signature). For
 hexagonal geometries, the origin of the radial plane is the center of the central hexagon.
 
+\item[\moc{PMAP}] keyword used to specify that the homogenization will be based on the voxelized power distribution included in the \dusa{IFLU} data structure. By default, only the voxelized flux distributions are used.
+
 \item[\moc{PKIN}] keyword used to compute point kinetics parameters for the full core. This option activates option \moc{PROD} and requires an adjoint flux solution.
+
+\end{ListeDeDescription}
+\clearpage
+
+\subsection{The {\tt GFF:} module}
+
+The {\tt GFF:} module is used to extract a macro-geometry (type {\tt L\_FLUX}) from a BIVAC/TRIVAC global 2D or 3D geometry or from the {\tt GFF} directory of a macrolib. The output macro-geometry can be plotted using the {\tt G2S:} module of DRAGON. The calling specifications are:
+
+\begin{DataStructure}{Structure \dstr{GFF:}}
+\dusa{GEOM2} \moc{:=} \moc{G2S:} $\{$ \dusa{GEOM} $|$ \dusa{MACRO} $\}$ \\
+\hskip 0.5cm \moc{::} \dstr{gff\_data}
+\end{DataStructure}
+
+\noindent where
+\begin{ListeDeDescription}{mmmmmm}
+
+\item[\dusa{GEOM2}] {\tt character*12} name of the \dds{lcm} object (type {\tt L\_GEOM}) containing the output macro-\dds{geometry} (\dds{type} $=31$).
+
+\item[\dusa{GEOM}] {\tt character*12} name of the \dds{lcm} object (type {\tt L\_GEOM}) BIVAC/TRIVAC global 2D or 3D \dds{geometry} (\dds{type} $=5$, $=7$, $=8$ or $=9$).
+
+\item[\dusa{MACRO}] {\tt character*12} name of the \dds{lcm} object (type {\tt L\_MACROLIB}) containing a {\tt GFF} directory.
+
+\item[\dstr{out\_gff}] structure containing the data to module {\tt GFF:} (see Sect.~\ref{sect:gff_data}).
+
+\end{ListeDeDescription}
+
+\vskip 0.2cm
+
+\subsubsection{Data input for module {\tt GFF:}}\label{sect:gff_data}
+
+\begin{DataStructure}{Structure \dstr{gff\_data}}
+$[$ \moc{EDIT} \dusa{iprint} $]$ \\
+\moc{MIX} $\{$ \dusa{ibm} $|$ \moc{ALL} $\}$ \\
+;
+\end{DataStructure}
+\goodbreak
+\noindent where
+\begin{ListeDeDescription}{mmmmmm}
+
+\item[\moc{EDIT}] keyword used to set \dusa{iprint}.
+
+\item[\dusa{iprint}] index used to control the printing in module {\tt OUT:}. =0 for no print; =1 for minimum printing (default value).
+
+\item[\moc{MIX}] keyword used to specify the specific macro-geometry to extract.
+
+\item[\dusa{ibm}] mixture index corresponding to the macro-geometry to extract.
+
+\item[\moc{ALL}] keyword used to extract the global macro-geometry corresponding to a radial plane of the core. This option os only available if a RHS macrolib \dusa{MACRO} is available.
 
 \end{ListeDeDescription}
 \clearpage
@@ -2236,7 +2288,7 @@ is performed.
 
 \subsection{The {\tt VAL:} module}\label{sect:VALData}
 
-The \moc{VAL:} module supplies an interpolation of the flux in diffusion or $SP_n$ calculations for Cartesian geometries and hexagonal geometries discretized
+The \moc{VAL:} module produces a voxelized flux or power distribution based on polynomial interpolation in diffusion or $SP_n$ aproximation for Cartesian geometries or hexagonal geometries discretized
 with a Raviart-Thomas-Schneider approximation. A Cartesian voxel matrix is produced in all cases. This module also provide {\sl flux reconstruction} with nodal
 methods. The calling specifications are:
 
@@ -2258,7 +2310,7 @@ structure ({\tt L\_TRACK} signature) containing the tracking.
 structure ({\tt L\_FLUX} signature) containing a transport solution.
 
 \item[\dusa{MACRO}] {\tt character*12} name of the \dds{lcm} object (type {\tt L\_MACROLIB}) containing the cross sections and diffusion coefficients.
-This data structure is required with nodal methods and in case the \moc{POWR} keyword is set.
+This data structure is mandatory with nodal methods and in case the \moc{POWR} keyword is set. In all cases, \dusa{MACRO} is used to normalize the voxelized flux and power distributions.
 
 \item[\dstr{descval}] structure containing the input data to this module to compute interpolated flux
 (see \Sect{descval}).
@@ -2272,7 +2324,9 @@ $[$ \moc{EDIT} \dusa{iprint} $]$ \\
 $[$ \moc{MODE} \dusa{imode} $]$ \\
 $[$ \moc{POWR} \dusa{power} $]$ \\
 $[~\{$ \moc{NOCCOR} $|$ \moc{CCOR} $\}~]$ \\
+$[$ \moc{PMAP} $[$ \moc{GFF} $]~]$ \\
 \moc{DIM} \dusa{dim} (\dusa{dxyz}$(i)$, $i=1,dim$) \\
+$[$ \moc{PICK} {\tt >>} \dusa{error} {\tt <<} $]$ \\
 ;
 \end{DataStructure}
 
@@ -2293,17 +2347,25 @@ will produce increasing amounts of output.
 
 \item[\moc{POWR}] keyword used to set \dusa{power}.
 
+\item[\dusa{power}] value of the power in MW used to normalize the flux. By default, the flux is not normalized.
+
 \item[\moc{NOCCOR}] keyword used to desactivate {\sl corner flux correction} with 2D/3D nodal methods.
 
 \item[\moc{CCOR}] keyword used to activate {\sl corner flux correction} with 2D/3D nodal methods (default option).
 
-\item[\dusa{power}] value of the power in MW used to normalize the flux. By default, the flux is not normalized.
+\item[\moc{POWR}] keyword used to generate a voxelized power distribution.
+
+\item[\moc{GFF}] keyword used to include pin power reconstruction factors in the voxelized power distribution.
 
 \item[\moc{DIM}] keyword to specify the number \dusa{dim}.
 
 \item[\dusa{dim}] number of dimension of the geometry. 
 
 \item[\dusa{dxyz}] mesh interval along each direction which is used to define the grid where the flux is interpolated. 
+
+\item[\moc{PICK}]  keyword used to recover the maximum relative voxelization error on volumes.
+
+\item[\dusa{error}] \texttt{character*12} CLE-2000 variable name in which the maximum relative voxelization error will be placed.
 
 \end{ListeDeDescription}
 

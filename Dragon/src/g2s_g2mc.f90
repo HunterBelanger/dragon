@@ -48,7 +48,7 @@ subroutine G2MC(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
   character*12 HENTRY
   dimension IENTRY(*),JENTRY(*),KENTRY(*),HENTRY(*)
 
-  integer,parameter :: dimTabCelluleBase = 20000
+  integer,parameter :: dimTabCelluleBase = 50000
   integer,parameter :: dimTabSegArc = 100000
 
   type(c_ptr) :: ipGeo,ipGeo_1

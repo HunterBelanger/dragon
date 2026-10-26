@@ -43,6 +43,7 @@ subroutine g2s_macrogeom(impx,ipgeo,dimTabCelluleBase,dimTabSegArc,iszSA, &
     integer :: istate(nstate)
     double precision :: sArea,point1(2),point2(2)
     type(t_segArc) :: sa
+    character(len=131) :: hsmg
 
     ! allocatable arrays
     integer, dimension(:), allocatable :: itnode
@@ -59,7 +60,11 @@ subroutine g2s_macrogeom(impx,ipgeo,dimTabCelluleBase,dimTabSegArc,iszSA, &
       if(impx>0) write(6,200) istate(:5)
       idim=istate(1)
       nbNode=istate(2)
-      if(nbNode>dimTabCelluleBase) call XABORT('g2s_macrogeom: tabSegArc overflow')
+      if(nbNode>dimTabCelluleBase) THEN
+        write(hsmg,'(42hg2s_macrogeom: tabSegArc overflow (nbNode=,i7,20h, dimTabCelluleBase=,i7,2h).)') &
+        & nbNode,dimTabCelluleBase
+        call XABORT(hsmg)
+      endif
       nmerg=istate(4)
       allocate(node(idim,nbNode),itnode(nbNode))
       call LCMGET(ipgeo,'NODE',node)
