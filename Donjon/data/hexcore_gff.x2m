@@ -8,8 +8,8 @@
 PROCEDURE    hex_geom hex_fuelmap assertS ;
 MODULE       DELETE: END: LIB: NCR: MACINI: USPLIT: TRIVAT: TRIVAA: FLUD: VAL: FLPOW:
              GFF: G2S: GEOD: OUT: GREP: ABORT: ;
-LINKED_LIST  Geom Matex Flmap FA1Compo RF1Compo Mic_fresh Mic_evo Mac_depl Mic_refl
-             Mac_refl Ext_Macro Track System Flux Iflu Power Mgeom Edit Obj1 ;
+LINKED_LIST  Geom Matex Flmap FA1Compo RF1Compo Mic_evo Mac_depl Mic_refl Mac_refl
+             Ext_Macro Track System Flux Iflu Power Mgeom Edit Obj1 ;
 REAL         volerr flot ;
 *--
 * Multicompo reactor databases:  ! Adjust the paths 
@@ -51,13 +51,6 @@ Geom Matex := USPLIT: Geom :: EDIT 0 NGRP 33 MAXR 40000
               ;
 
 *---
-*  Print the macro-geometry Mgeom over MIX 769
-*---
-
-Mgeom := GFF: Geom :: EDIT 3 MIX 1145 ;
-Mgeom := DELETE: Mgeom ;
-
-*---
 *  Fuel Map construction
 *---
 
@@ -80,12 +73,10 @@ Mic_evo := NCR: FA1Compo Flmap :: EDIT 1 MICRO
     MIX 1 ENDMIX
     ;
 
-Mic_fresh := Mic_evo ;
-
 Mac_depl := Mic_evo :: STEP UP 'MACROLIB' ;
 
 *---
-*  Print the global macro-geometry over an entire plane of the core
+*  Plot the global macro-geometry over an entire plane of the core
 *---
 
 Mgeom := GFF: Mac_depl :: EDIT 2 MIX ALL ;
@@ -93,11 +84,10 @@ fa_all_tdt fa_all.eps := G2S: Mgeom :: EDIT 0 ;
 Mgeom := DELETE: Mgeom ;
 
 *---
-*  Print the unfolded macro-geometry in GFF-GEOM-LST(1)
+*  Plot the unfolded macro-geometry in GFF-GEOM-LST(1)
 *---
 
 Mgeom := Mac_depl :: STEP UP GFF STEP UP GFF-GEOM-LST STEP AT 1 ;
-
 fa_macro_tdt fa_macro.eps := G2S: Mgeom :: EDIT 0 DRAWFLUX ;
 Mgeom := DELETE: Mgeom ;
 
