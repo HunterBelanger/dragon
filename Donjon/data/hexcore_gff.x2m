@@ -18,7 +18,7 @@ SEQ_ASCII    FA1Compo_txt :: FILE './_fa1-compo.txt'  ;
 SEQ_ASCII    RF1Compo_txt  :: FILE './_rf1-compo.txt' ;
 SEQ_ASCII    _Iflu :: FILE  './_HEXFLUD.txt' ;
 
-REAL reactor_pow := 20.0 ; ! Reactor effective power [MW]
+REAL reactor_pow := 30.0 ; ! Reactor effective power [MW]
 REAL kold ;
 SEQ_ASCII fa_macro.eps :: FILE './fa1_macro.eps' ;
 SEQ_ASCII fa_all.eps :: FILE './fa1_all.eps' ;
@@ -115,8 +115,8 @@ Ext_Macro Matex := MACINI: Matex Mac_refl Mac_depl :: EDIT 1 ;
 *---
 
 Track := TRIVAT: Geom :: EDIT 0
-          MAXR 40000 DUAL 2 3
-          SPN 3 SCAT 2 
+          MAXR 40000 DUAL 2 1
+          SPN 3 SCAT 1 
           ;
 *---
 *  Numerical flux solution
@@ -141,7 +141,7 @@ ECHO "voxelization error=" volerr "%" ;
 _Iflu := Iflu ;
 System Mac_depl := DELETE: System Mac_depl ;
 
-REAL REFVALUE := 0.3306273 ;
+REAL REFVALUE := 0.25255 ;
 REAL DELTA := volerr REFVALUE - REFVALUE / ABS ;
 IF DELTA 1.0E-5 < THEN
   ECHO "TEST SUCCESSFUL; DELTA=" DELTA ;
@@ -166,7 +166,7 @@ GREP: Obj1 :: GETVAL 'FLUX-INTG' 1 >>flot<< ;
 ECHO "Obj1 FLUX-INTG" flot ;
 GREP: Obj1 :: GETVAL 'H-FACTOR' 1 >>flot<< ;
 ECHO "Obj1 H-FACTOR" flot ;
-assertS Obj1 :: 'FLUX-INTG' 1 5.25824E4 ;
+assertS Obj1 :: 'FLUX-INTG' 1 4.87255E4 ;
 assertS Obj1 :: 'H-FACTOR' 1 1.0 ;
 Obj1 Edit := DELETE: Obj1 Edit ;
 
@@ -175,7 +175,7 @@ Power Flmap := FLPOW: Flmap Flux Track Matex ::
 
 GREP: Power :: GETVAL 'K-EFFECTIVE' 1 >>kold<< ;
 ECHO "final K-EFFECTIVE=" kold ;
-assertS Flux :: 'K-EFFECTIVE' 1 0.94246477 ;
+assertS Flux :: 'K-EFFECTIVE' 1 0.9726955 ;
 
 ECHO "Test hexcore_gff completed" ;
 END: ;

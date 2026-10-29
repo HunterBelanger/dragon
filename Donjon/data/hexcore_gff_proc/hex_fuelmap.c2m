@@ -33,7 +33,7 @@ Flmap Matex := RESINI: Matex ::
     ::: GEO: HEXZ 127 6 EDIT 0
       Z- VOID Z+ VOID
       HBC COMPLETE VOID
-      SIDE 12.1534 (*[cm] side of each assembly*)
+      SIDE 12.4 (*[cm] side of each assembly*)
       SPLITL 1
       MESHZ 0.0 25.0 37.0 47.0 177.0 187.0 204.0
       MIX
