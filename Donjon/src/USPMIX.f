@@ -1,5 +1,5 @@
 *DECK USPMIX
-      SUBROUTINE USPMIX(IPMTX,NEL,NREFL,NFUEL,MAT,RMIX,FMIX,INDX,NMIX)
+      SUBROUTINE USPMIX(IPMTX,NEL,NREFL,NFUEL,MAT,RMIX,FMIX)
 *
 *-----------------------------------------------------------------------
 *
@@ -21,10 +21,6 @@
 * RMIX   reflector-type mixtures indices.
 * FMIX   fuel-type mixtures indices.
 *
-*Parameters: output
-* INDX   renumbered material index.
-* NMIX   total number of non-virtual volumes.
-*
 *-----------------------------------------------------------------------
 *
       USE GANLIB
@@ -32,8 +28,7 @@
 *  SUBROUTINE ARGUMENTS
 *----
       TYPE(C_PTR) IPMTX
-      INTEGER NEL,NREFL,NFUEL,MAT(NEL),RMIX(NREFL),FMIX(NFUEL),
-     1 INDX(NEL),NMIX
+      INTEGER NEL,NREFL,NFUEL,MAT(NEL),RMIX(NREFL),FMIX(NFUEL)
 *----
 *  LOCAL VARIABLES
 *----
@@ -47,14 +42,6 @@
 *----
       RTOT(:NREFL)=0
       FTOT(:NFUEL)=0
-      INDX(:NEL)=0
-      NMIX=0
-      DO IEL=1,NEL
-        IF(MAT(IEL).NE.0)THEN
-          NMIX=NMIX+1
-          INDX(IEL)=NMIX
-        ENDIF
-      ENDDO
       IF((NFUEL.EQ.0).AND.(NREFL.EQ.0)) GOTO 20
 *     CHECK MIXTURES
       DO 10 IEL=1,NEL
@@ -77,7 +64,6 @@
    10 CONTINUE
 *     STORAGE
    20 CALL LCMPUT(IPMTX,'MAT-INIT',NEL,1,MAT)
-      CALL LCMPUT(IPMTX,'INDEX',NEL,1,INDX)
       IF(NREFL.NE.0) THEN
          CALL LCMPUT(IPMTX,'RMIX',NREFL,1,RMIX)
          CALL LCMPUT(IPMTX,'RTOT',NREFL,1,RTOT)

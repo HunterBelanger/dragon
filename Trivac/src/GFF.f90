@@ -1,0 +1,340 @@
+SUBROUTINE GFF(NENTRY,HENTRY,IENTRY,JENTRY,KENTRY)
+!
+!-----------------------------------------------------------------------
+!
+!Purpose:
+! Recover a macro-geometry from a geometry or macrolib object.
+!
+!Copyright:
+! Copyright (C) 2026 Ecole Polytechnique de Montreal
+! This library is free software; you can redistribute it and/or
+! modify it under the terms of the GNU Lesser General Public
+! License as published by the Free Software Foundation; either
+! version 2.1 of the License, or (at your option) any later version
+!
+!Author(s): A. Hebert
+!
+!Parameters: input/output
+! NENTRY  number of LCM objects or files used by the operator.
+! HENTRY  name of each LCM object or file:
+!         HENTRY(1): create type(L_GEOM);
+!         HENTRY(2): read-only type(L_GEOM) or type(L_MACROLIB).
+! IENTRY  type of each LCM object or file:
+!         =1 LCM memory object; =2 XSM file; =3 sequential binary file;
+!         =4 sequential ascii file.
+! JENTRY  access of each LCM object or file:
+!         =0 the LCM object or file is created;
+!         =1 the LCM object or file is open DO modifications;
+!         =2 the LCM object or file is open in read-only mode.
+! KENTRY  LCM object address or file unit number.
+!
+!-----------------------------------------------------------------------
+!
+  USE GANLIB
+  !----
+  !  SUBROUTINE ARGUMENTS
+  !----
+  INTEGER  NENTRY,IENTRY(NENTRY),JENTRY(NENTRY)
+  TYPE(C_PTR)  KENTRY(NENTRY)
+  CHARACTER    HENTRY(NENTRY)*12
+  !----
+  !  LOCAL VARIABLES
+  !----
+  TYPE(C_PTR) IPGEO1,IPGEO2,JPGEO2,KPGEO2,IPMAC,JPMAC,KPMAC
+  INTEGER NSTATE
+  PARAMETER (NSTATE=40,MAXNOD=20)
+  INTEGER ISTATE(NSTATE)
+  CHARACTER TEXT12*12,HSIGN*12
+  REAL CENTER(2)
+  DOUBLE PRECISION DFLOT,ANGLE,RADIUS,DCENTER(2),SUMMIT(2,6)
+  DOUBLE PRECISION, PARAMETER :: PI=3.141592653589793D0
+  DOUBLE PRECISION, PARAMETER :: SQRT3=SQRT(3.0D0)
+  !----
+  !  ALLOCATABLE ARRAYS
+  !----
+  INTEGER, ALLOCATABLE, DIMENSION(:) :: ITNODE
+  INTEGER, ALLOCATABLE, DIMENSION(:,:,:) :: NUM
+  REAL, ALLOCATABLE, DIMENSION(:) :: XXX,YYY,ZZZ
+  REAL, ALLOCATABLE, DIMENSION(:,:) :: NODE,ZNODE,CENTER_ALL
+  !----
+  !  PARAMETER VALIDATION
+  !----
+  IF(NENTRY.NE.2) CALL XABORT('GFF: 2 PARAMETERS EXPECTED.')
+  IPGEO2=C_NULL_PTR
+  IPMAC=C_NULL_PTR
+  IF((IENTRY(1).NE.1).AND.(IENTRY(1).NE.2)) CALL XABORT('GFF: LCM ' &
+  & //'OBJECT EXPECTED AT LHS.')
+  IF(JENTRY(1).NE.0) CALL XABORT('GFF: ENTRY IN CREATE MODE EXPECTED.')
+  IPGEO1=KENTRY(1)
+  IF(JENTRY(2).NE.2) CALL XABORT('GFF: LCM OBJECT IN READ-ONLY MOD' &
+  & //'E EXPECTED AT RHS.')
+  CALL LCMGTC(KENTRY(2),'SIGNATURE',12,HSIGN)
+  IF(HSIGN.EQ.'L_GEOM') THEN
+    IPGEO2=KENTRY(2)
+  ELSEIF(HSIGN.EQ.'L_MACROLIB') THEN
+    IPMAC=KENTRY(2)
+  ELSE
+    TEXT12=HENTRY(2)
+    CALL XABORT('GFF: SIGNATURE OF '//TEXT12//' IS '//HSIGN// &
+    & '. L_GEOM OR L_MACROLIB EXPECTED.')
+  ENDIF
+  !----
+  !  READ INPUT PARAMETERS
+  !----
+  IBM=0
+  IMPX=0
+  10 CALL REDGET(INDIC,NITMA,FLOTT,TEXT12,DFLOT)
+  IF(INDIC.NE.3) CALL XABORT('GFF: CHARACTER DATA EXPECTED.')
+  IF(TEXT12.EQ.'EDIT') THEN
+     CALL REDGET(INDIC,IMPX,FLOTT,TEXT12,DFLOT)
+     IF(INDIC.NE.1) CALL XABORT('GFF: INTEGER DATA EXPECTED.')
+  ELSE IF(TEXT12.EQ.'MIX') THEN
+     CALL REDGET(INDIC,NITMA,FLOTT,TEXT12,DFLOT)
+     IF(INDIC.EQ.1) THEN
+       IBM=NITMA
+     ELSE IF((INDIC.EQ.3).AND.(TEXT12.EQ.'ALL')) THEN
+       IF(.NOT.C_ASSOCIATED(IPMAC)) CALL XABORT('GFF: RHS MACROLIB EXPECTED.')
+       IBM=-99
+     ELSE
+       CALL XABORT('GFF: INTEGER DATA OR ALL EXPECTED.')
+     ENDIF
+  ELSE IF(TEXT12.EQ.';') THEN
+     GO TO 20
+  ELSE
+     CALL XABORT('GFF: '//TRIM(TEXT12)//' IS AN INVALID KEYWORD.')
+  ENDIF
+  GO TO 10
+  !----
+  !  RECOVER A MACRO-GEOMETRY
+  !----
+  20 IF(IBM.EQ.0) CALL XABORT('GFF: MIX DATA MISSING.')
+  NDIM=0
+  NZS=0
+  IF(C_ASSOCIATED(IPGEO2)) THEN
+    ! Recover a macro-geometry from a RHS BIVAC/TRIVAC geometry
+    CALL LCMGET(IPGEO2,'STATE-VECTOR',ISTATE)
+    NX=ISTATE(3)
+    NY=ISTATE(4)
+    NZ=ISTATE(5)
+    NREG=ISTATE(6)
+    IF((ISTATE(1).EQ.5).OR.(ISTATE(1).EQ.7)) THEN
+      ! Cartesian 2D/3D
+      ALLOCATE(NUM(NX,NY,NZ),XXX(NX+1),YYY(NY+1))
+      CALL LCMGET(IPGEO2,'MESHX',ZZZ)
+      CALL LCMGET(IPGEO2,'MESHY',YYY)
+      CALL LCMGET(IPGEO2,'MIX',NUM)
+      NDIM=3
+      IF(ISTATE(1).EQ.5) THEN
+        NDIM=2
+        NZ=1
+      ELSE
+        ALLOCATE(ZZZ(NZ+1))
+        CALL LCMGET(IPGEO2,'MESHZ',ZZZ)
+      ENDIF
+      NZS=0
+      ALLOCATE(NODE(MAXNOD,NREG),ZNODE(2,NREG),ITNODE(NREG))
+      NODE(:MAXNOD,:NREG)=0.0
+      DO IZ=1,NZ
+        DO IY=1,NY
+          DO IX=1,NX
+            IMIX=NUM(IX,1,IZ)
+            IF(IMIX.NE.IBM) CYCLE
+            IF(IMPX.GT.1) WRITE(6,'(17H GFF: EXTRACT IX=,I5,4H IY=,I5,4H IZ=,I5,6H (IBM=,I5,2H).)') &
+            & IX,IY,IZ,IBM
+            NZS=NZS+1
+            IF(NZS.GT.NREG) CALL XABORT('GFF: NREG OVERFLOW(1).')
+            ITNODE(NZS)=1
+            NODE(1,NZS)=XXX(IX) ; NODE(2,NZS)=XXX(IX+1)
+            NODE(3,NZS)=YYY(IY) ; NODE(4,NZS)=YYY(IY+1)
+            IF(NDIM.EQ.3) THEN
+              ZNODE(1,NZS)=ZZZ(IZ)
+              ZNODE(2,NZS)=ZZZ(IZ+1)
+            ENDIF
+          ENDDO ! IX
+        ENDDO ! IY
+      ENDDO ! IZ
+      DEALLOCATE(YYY,XXX)
+    ELSE IF((ISTATE(1).EQ.8).OR.(ISTATE(1).EQ.9)) THEN
+      ALLOCATE(NUM(NX,1,NZ))
+      CALL LCMGET(IPGEO2,'MIX',NUM)
+      ! Hexagonal 2D/3D
+      NDIM=3
+      NY=1
+      IF(ISTATE(1).EQ.8) THEN
+        NDIM=2
+        NZ=1
+      ELSE
+        ALLOCATE(ZZZ(NZ+1))
+        CALL LCMGET(IPGEO2,'MESHZ',ZZZ)
+      ENDIF
+      NZS=0
+      CALL LCMGET(IPGEO2,'SIDE',SIDEH)
+      SUMMIT(1,1)=SIDEH/2  ; SUMMIT(2,1)=-SIDEH*SQRT3/2
+      SUMMIT(1,2)=SIDEH    ; SUMMIT(2,2)=0
+      SUMMIT(1,3)=SIDEH/2  ; SUMMIT(2,3)=SIDEH*SQRT3/2
+      SUMMIT(1,4)=-SIDEH/2 ; SUMMIT(2,4)=SIDEH*SQRT3/2
+      SUMMIT(1,5)=-SIDEH   ; SUMMIT(2,5)=0
+      SUMMIT(1,6)=-SIDEH/2 ; SUMMIT(2,6)=-SIDEH*SQRT3/2
+      ALLOCATE(NODE(MAXNOD,NREG),ZNODE(2,NREG),ITNODE(NREG))
+      NODE(:MAXNOD,:NREG)=0.0
+      DO IZ=1,NZ
+        ICMIN=0
+        DO IX=1,NX
+          IMIX=NUM(IX,1,IZ)
+          IC=IX-1
+          NBC = CEILING((1.0+SQRT(1.0+IC*4.0/3.0))/2.0)
+          ICMAX = 3*(NBC*(NBC-1))
+          IF(IMIX.NE.IBM) CYCLE
+          IF(IMPX.GT.1) WRITE(6,'(17H GFF: EXTRACT IX=,I5,4H IZ=,I5,6H (IBM=,I5,2H).)') IX,IZ,IBM
+          NZS=NZS+1
+          IF(NZS.GT.NREG) CALL XABORT('GFF: NREG OVERFLOW(2).')
+          ! Compute hexagon center
+          DCENTER(:)=0.0D0
+          IF(NBC == 2) THEN
+            ANGLE=PI/6 +(IC-ICMIN)*PI/(3*(NBC-1))
+            DCENTER(:)=SQRT3*SIDEH* (/COS(ANGLE), SIN(ANGLE)/)
+          ELSE IF(NBC > 2) THEN
+            IF(IC-ICMIN > 2*(NBC-1) .AND. IC-ICMIN < 3*(NBC-1)) THEN
+              IND = IC-ICMIN-2*(NBC-1)
+              DCENTER(:) = (/-1.5D0*(NBC-1),0.5D0*(NBC-1-2*IND)*SQRT3/)*SIDEH
+            ELSE IF(IC-ICMIN > 5*(NBC-1).AND.IC-ICMIN < 6*(NBC-1)) THEN
+              IND = IC-ICMIN-5*(NBC-1)
+              DCENTER(:) = (/1.5D0*(NBC-1),-0.5D0*(NBC-1-2*IND)*SQRT3/)*SIDEH
+            ELSE
+              ! Use the cos law for RADIUS and the sin law for ANGLE
+              ANGLE = PI/6+(IC-ICMIN)*PI/(3*(NBC-1))
+              RADIUS = 0.0D0
+              IF(ANGLE > 0 .AND. ANGLE <= PI/2) THEN
+                RADIUS = SQRT3*SIDEH*SQRT(REAL((NBC-1)**2+(IC-ICMIN)**2-(NBC-1)*(IC-ICMIN)))
+                ANGLE = PI/6+ASIN(1.5D0*(IC-ICMIN)*SIDEH/RADIUS)
+              ELSE IF(ANGLE > PI/2 .AND. ANGLE <= PI) THEN
+                RADIUS = SQRT3*SIDEH*SQRT(REAL((NBC-1)**2+(IC-ICMIN-NBC+1)**2-(NBC-1)*(IC-ICMIN-NBC+1)))
+                ANGLE = PI/2+ASIN(1.5D0*(IC-ICMIN-NBC+1)*SIDEH/RADIUS)
+              ELSE IF(ANGLE > PI .AND. ANGLE <= 3*PI/2) THEN
+                RADIUS = SQRT3*SIDEH*SQRT(REAL((NBC-1)**2+(IC-ICMIN-3*NBC+3)**2-(NBC-1)*(IC-ICMIN-3*NBC+3)))
+                ANGLE = 7*PI/6+ASIN(1.5D0*(IC-ICMIN-3*NBC+3)*SIDEH/RADIUS)
+              ELSE IF(ANGLE > 3*PI/2 .AND. ANGLE <= 2*PI) THEN
+                RADIUS = SQRT3*SIDEH*SQRT(REAL((NBC-1)**2+(IC-ICMIN-4*NBC+4)**2-(NBC-1)*(IC-ICMIN-4*NBC+4)))
+                ANGLE = 3*PI/2+ASIN(1.5D0*(IC-ICMIN-4*NBC+4)*SIDEH/RADIUS)
+              ENDIF
+              DCENTER(:) = RADIUS*(/ COS(ANGLE), SIN(ANGLE) /)
+            ENDIF
+          ENDIF
+          ITNODE(NZS)=6
+          NODE(:2,NZS)=REAL(DCENTER(:)+SUMMIT(:,1))
+          NODE(3:4,NZS)=REAL(DCENTER(:)+SUMMIT(:,2))
+          NODE(5:6,NZS)=REAL(DCENTER(:)+SUMMIT(:,3))
+          NODE(7:8,NZS)=REAL(DCENTER(:)+SUMMIT(:,4))
+          NODE(9:10,NZS)=REAL(DCENTER(:)+SUMMIT(:,5))
+          NODE(11:12,NZS)=REAL(DCENTER(:)+SUMMIT(:,6))
+          IF(NDIM.EQ.3) THEN
+            ZNODE(1,NZS)=ZZZ(IZ)
+            ZNODE(2,NZS)=ZZZ(IZ+1)
+          ENDIF
+        ENDDO ! IX
+      ENDDO ! IZ
+    ELSE
+      CALL XABORT('GFF: CARTESIAN OR HEXAGONAL GEOMETRY EXPECTED.')
+    ENDIF
+    IF(NZS.EQ.0) CALL XABORT('GFF: NO MACRO-GEOMETRY FOUND FOR THE GIVEN MIX.')
+    IF(NDIM.EQ.3) DEALLOCATE(ZZZ)
+    DEALLOCATE(NUM)
+    ! Create the LHS macro-geometry
+    HSIGN='L_GEOM'
+    CALL LCMPTC(IPGEO1,'SIGNATURE',12,HSIGN)
+    ISTATE(:NSTATE)=0
+    ISTATE(1)=31
+    CALL LCMPUT(IPGEO1,'STATE-VECTOR',NSTATE,1,ISTATE)
+    CALL LCMSIX(IPGEO1,'MACRO-GEOM',1)
+    ISTATE(:NSTATE)=0
+    ISTATE(1)=MAXNOD
+    ISTATE(2)=NZS
+    ISTATE(3)=0
+    ISTATE(4)=0
+    ISTATE(5)=NDIM
+    CALL LCMPUT(IPGEO1,'STATE-VECTOR',NSTATE,1,ISTATE)
+    CALL LCMPUT(IPGEO1,'NODE',MAXNOD*NZS,2,NODE)
+    CALL LCMPUT(IPGEO1,'ITNODE',NZS,1,ITNODE)
+    CENTER(:2)=REAL(DCENTER(:2))
+    CALL LCMPUT(IPGEO1,'CENTER',2,2,CENTER)
+    IF(NDIM.EQ.3) CALL LCMPUT(IPGEO1,'ZNODE',2*NZS,2,ZNODE)
+    CALL LCMSIX(IPGEO1,' ',2)
+    DEALLOCATE(ITNODE,ZNODE,NODE)
+  ELSE IF(C_ASSOCIATED(IPMAC)) THEN
+    ! Recover a macro-geometry from a RHS macrolib containing GFF info
+    CALL LCMGET(IPMAC,'STATE-VECTOR',ISTATE)
+    IF(ISTATE(16).EQ.0) CALL XABORT('GFF: MISSING GFF DIRECTORY.')
+    NBMIX=ISTATE(2)
+    CALL LCMSIX(IPMAC,'GFF',1)
+    JPMAC=LCMGID(IPMAC,'GFF-GEOM-LST')
+    IF(IBM.EQ.-99) THEN
+      NZS=0
+      DO IBM=1,NBMIX
+        CALL LCMLEL(JPMAC,IBM,ILONG,ITYLCM)
+        IF(ILONG.EQ.0) CYCLE
+        KPMAC=LCMGIL(JPMAC,IBM)
+        CALL LCMSIX(KPMAC,'MACRO-GEOM',1)
+        CALL LCMGET(KPMAC,'STATE-VECTOR',ISTATE)
+        CALL LCMSIX(KPMAC,' ',2)
+        NZS=NZS+ISTATE(2)
+      ENDDO
+      ALLOCATE(NODE(MAXNOD,NZS),ITNODE(NZS))
+      NODE(:MAXNOD,:NZS)=0.0
+      NZS=0
+      ALLOCATE(CENTER_ALL(2,NBMIX))
+      LOOP1: DO IBM=1,NBMIX
+        CALL LCMLEL(JPMAC,IBM,ILONG,ITYLCM)
+        IF(ILONG.EQ.0) CYCLE
+        KPMAC=LCMGIL(JPMAC,IBM)
+        CALL LCMSIX(KPMAC,'MACRO-GEOM',1)
+        CALL LCMGET(KPMAC,'STATE-VECTOR',ISTATE)
+        IF(ISTATE(5).NE.2) CALL XABORT('GFF: 2D MACRO-GEOMETRY IN GFF-GEOM-LST EXPECTED.')
+        CALL LCMGET(KPMAC,'CENTER',CENTER)
+        DO JBM=1,IBM-1
+          IF((ABS(CENTER_ALL(1,JBM)-CENTER(1)).LT.1.0E-6).AND. &
+           & (ABS(CENTER_ALL(2,JBM)-CENTER(2)).LT.1.0E-6)) CYCLE LOOP1
+        ENDDO
+        CENTER_ALL(:2,IBM)=CENTER(:2)
+        CALL LCMGET(KPMAC,'ITNODE',ITNODE(NZS+1:NZS+ISTATE(2)))
+        CALL LCMGET(KPMAC,'NODE',NODE(1,NZS+1:NZS+ISTATE(2)))
+        CALL LCMSIX(KPMAC,' ',2)
+        NZS=NZS+ISTATE(2)
+      ENDDO LOOP1
+      DEALLOCATE(CENTER_ALL)
+      ! Create the LHS macro-geometry
+      HSIGN='L_GEOM'
+      CALL LCMPTC(IPGEO1,'SIGNATURE',12,HSIGN)
+      ISTATE(:NSTATE)=0
+      ISTATE(1)=31
+      CALL LCMPUT(IPGEO1,'STATE-VECTOR',NSTATE,1,ISTATE)
+      CALL LCMSIX(IPGEO1,'MACRO-GEOM',1)
+      ISTATE(:NSTATE)=0
+      ISTATE(1)=MAXNOD
+      ISTATE(2)=NZS
+      ISTATE(3)=0
+      ISTATE(4)=0
+      ISTATE(5)=2
+      CALL LCMPUT(IPGEO1,'STATE-VECTOR',NSTATE,1,ISTATE)
+      CALL LCMPUT(IPGEO1,'NODE',MAXNOD*NZS,2,NODE)
+      CALL LCMPUT(IPGEO1,'ITNODE',NZS,1,ITNODE)
+      CALL LCMSIX(IPGEO1,' ',2)
+      DEALLOCATE(ITNODE,NODE)
+    ELSE
+      IF(IBM.GT.NBMIX) CALL XABORT('GFF: NBMIX OVERFLOW(1).')
+      KPGEO2=LCMGIL(JPGEO2,IBM)
+      CALL LCMEQU(KPGEO2,IPGEO1)
+    ENDIF
+    CALL LCMSIX(IPMAC,' ',2)
+  ENDIF
+  !----
+  !  PRINT INFO ABOUT THE MACRO-GEOMETRY
+  !----
+  IF(IMPX.GT.0) THEN
+    CALL LCMLIB(IPGEO1)
+    CALL LCMSIX(IPGEO1,'MACRO-GEOM',1)
+    CALL LCMLIB(IPGEO1)
+    CALL LCMSIX(IPGEO1,' ',2)
+  ENDIF
+  IF(IMPX.GT.2) CALL LCMEXP(IPGEO1,0,6,2,1)
+  RETURN
+END SUBROUTINE GFF

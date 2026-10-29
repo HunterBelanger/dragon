@@ -1,0 +1,182 @@
+*-------------------------------------------------------------------------------------------------
+*  Name          : hexcore_gff.x2m                                                                
+*  Non-regression test for GFF interpolation with macro-geometries
+*-------------------------------------------------------------------------------------------------
+*----
+*  Structures, modules and procedures definitions
+*----
+PROCEDURE    hex_geom hex_fuelmap assertS ;
+MODULE       DELETE: END: LIB: NCR: MACINI: USPLIT: TRIVAT: TRIVAA: FLUD: VAL: FLPOW:
+             GFF: G2S: GEOD: OUT: GREP: ABORT: ;
+LINKED_LIST  Geom Matex Flmap FA1Compo RF1Compo Mic_evo Mac_depl Mic_refl Mac_refl
+             Ext_Macro Track System Flux Iflu Power Mgeom Edit Obj1 ;
+REAL         volerr flot ;
+*--
+* Multicompo reactor databases:  ! Adjust the paths 
+*--
+SEQ_ASCII    FA1Compo_txt :: FILE './_fa1-compo.txt'  ;
+SEQ_ASCII    RF1Compo_txt  :: FILE './_rf1-compo.txt' ;
+SEQ_ASCII    _Iflu :: FILE  './_HEXFLUD.txt' ;
+
+REAL reactor_pow := 30.0 ; ! Reactor effective power [MW]
+REAL kold ;
+SEQ_ASCII fa_macro.eps :: FILE './fa1_macro.eps' ;
+SEQ_ASCII fa_all.eps :: FILE './fa1_all.eps' ;
+SEQ_ASCII fa_macro_tdt fa_all_tdt ;
+
+*----
+*  Convert the multicompo from ascii/xsm to linked list
+*----
+
+FA1Compo := FA1Compo_txt ;
+RF1Compo  := RF1Compo_txt  ;
+
+*----------------------------------------------------------
+*
+*                  FULL-CORE  CALCULATION
+*                  ======================
+*---
+* Geometry construction:
+*---
+
+Geom := hex_geom ;
+
+*---
+*  Reactor material index:
+*---
+
+Geom Matex := USPLIT: Geom :: EDIT 0 NGRP 33 MAXR 40000
+              NREFL 1 RMIX 2
+              NFUEL 1 FMIX 1
+              ;
+
+*---
+*  Fuel Map construction
+*---
+
+Flmap Matex := hex_fuelmap Matex ;
+
+*---
+*  Micro and macro Library creation
+*  Mix number assignments in Macrolibs created from MultiCompos
+*  1  : Fuel Assembly
+*  2  : Reflector Assembly
+*-------------
+
+*---
+*  Fuel-map macrolib
+*---
+
+Mic_evo := NCR: FA1Compo Flmap :: EDIT 1 MICRO 
+    *Fuel Assembly
+    TABLE FA1Compo 'NOMINAL'
+    MIX 1 ENDMIX
+    ;
+
+Mac_depl := Mic_evo :: STEP UP 'MACROLIB' ;
+
+*---
+*  Plot the global macro-geometry over an entire plane of the core
+*---
+
+Mgeom := GFF: Mac_depl :: EDIT 2 MIX ALL ;
+fa_all_tdt fa_all.eps := G2S: Mgeom :: EDIT 0 ;
+Mgeom := DELETE: Mgeom ;
+
+*---
+*  Plot the unfolded macro-geometry in GFF-GEOM-LST(1)
+*---
+
+Mgeom := Mac_depl :: STEP UP GFF STEP UP GFF-GEOM-LST STEP AT 1 ;
+fa_macro_tdt fa_macro.eps := G2S: Mgeom :: EDIT 0 DRAWFLUX ;
+Mgeom := DELETE: Mgeom ;
+
+*---
+*  Reflector macrolib
+*---
+
+Mic_refl := NCR: RF1Compo :: EDIT 1 MICRO NMIX 2
+    *Reflector Assembly
+    COMPO RF1Compo 'default'
+    MIX 2 FROM 1 ENDMIX
+    ;
+Mac_refl := Mic_refl :: STEP UP 'MACROLIB' ;
+
+FA1Compo RF1Compo := DELETE: FA1Compo RF1Compo ;
+
+*---
+*  Extended macrolib 
+*---
+
+Ext_Macro Matex := MACINI: Matex Mac_refl Mac_depl :: EDIT 1 ;
+
+*---
+*  Tracking, Raviart-Thomas-Schneider method
+*---
+
+Track := TRIVAT: Geom :: EDIT 0
+          MAXR 40000 DUAL 2 1
+          SPN 3 SCAT 1 
+          ;
+*---
+*  Numerical flux solution
+*---
+
+System := TRIVAA: Ext_Macro Track :: EDIT 0 ;
+
+Flux := FLUD: System Track :: EDIT 2
+          ACCE 3 3 EXTE 1000 1E-05 ADI 5 ;
+
+*---
+*  Voxelization of the power distribution
+*---
+
+Iflu := VAL: Track Flux Ext_Macro :: 
+   EDIT 1
+   DIM 3 2.5 2.15 1.0
+*   DIM 3 0.625 0.5375 0.5
+   PMAP GFF
+   PICK >>volerr<< ;
+ECHO "voxelization error=" volerr "%" ;
+_Iflu := Iflu ;
+System Mac_depl := DELETE: System Mac_depl ;
+
+REAL REFVALUE := 0.25255 ;
+REAL DELTA := volerr REFVALUE - REFVALUE / ABS ;
+IF DELTA 1.0E-5 < THEN
+  ECHO "TEST SUCCESSFUL; DELTA=" DELTA ;
+ELSE
+  ECHO "------------" ;
+  ECHO "TEST FAILURE" ;
+  ECHO "------------" ;
+  ECHO "REFERENCE=" REFVALUE " CALCULATED=" volerr ;
+  ABORT: ;
+ENDIF ;
+
+*---
+*  Integration of the voxelized power distribution over the macro-geometry Mgeom for MIX 1145
+*  corresponding to an hexagon with center (0.0, 21.0503) cm and axial planes between 47 and 60 cm.
+*---
+Mgeom := GFF: Geom :: EDIT 3 MIX 1145 ;
+
+Edit := OUT: Track Ext_Macro Geom Iflu Mgeom ::
+      EDIT 2 INTG VAL Mgeom ;
+Obj1 := Edit :: STEP UP GROUP STEP AT 1 ;
+GREP: Obj1 :: GETVAL 'FLUX-INTG' 1 >>flot<< ;
+ECHO "Obj1 FLUX-INTG" flot ;
+GREP: Obj1 :: GETVAL 'H-FACTOR' 1 >>flot<< ;
+ECHO "Obj1 H-FACTOR" flot ;
+assertS Obj1 :: 'FLUX-INTG' 1 4.87255E4 ;
+assertS Obj1 :: 'H-FACTOR' 1 1.0 ;
+Obj1 Edit := DELETE: Obj1 Edit ;
+
+Power Flmap := FLPOW: Flmap Flux Track Matex ::
+          EDIT 2 PTOT <<reactor_pow>> ;
+
+GREP: Power :: GETVAL 'K-EFFECTIVE' 1 >>kold<< ;
+ECHO "final K-EFFECTIVE=" kold ;
+assertS Flux :: 'K-EFFECTIVE' 1 0.9726955 ;
+
+ECHO "Test hexcore_gff completed" ;
+END: ;
+QUIT "LIST" .

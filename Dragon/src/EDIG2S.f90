@@ -20,7 +20,7 @@
 ! IFGEO   unit file number of the surfacic file.
 ! NREG    number of regions.
 !
-!Parameters: input
+!Parameters: output
 ! NMERGE  number of merged indices in array IMERGE after REMIX.
 ! IMERGE  merged regions position.
 !

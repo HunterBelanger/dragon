@@ -165,7 +165,7 @@ CONTAINS
     IF((TYPGEO==0).OR.((TYPGEO==6).AND.(NBFOLD==0))) THEN
       CONTINUE
     ELSE IF((TYPGEO==1).AND.(NBFOLD==3)) THEN
-      HSYM='QUAR'
+      HSYM='DIAG'
     ELSE IF(((TYPGEO==1).AND.(NBFOLD==8)).OR.((TYPGEO==7).AND.(NBFOLD==0))) THEN
       HSYM='EIGH'
     ELSE IF(((TYPGEO==1).AND.(NBFOLD==6)).OR.((TYPGEO==8).AND.(NBFOLD==0))) THEN
@@ -238,7 +238,7 @@ CONTAINS
     !
     IF((ISPEC==0).AND.(IC.EQ.4)) THEN
       !*    unfold domain
-      IF(HSYM=='QUAR') THEN
+      IF(HSYM=='DIAG') THEN
         IF(PRTIND>0) WRITE(*,*) "SAL110: DIAG unfold"
         IF(NANIS>1) CALL XABORT('SAL110: unfold unsupported with NANIS>1')
         ANGGEO=2.0*ANGGEO
@@ -271,9 +271,9 @@ CONTAINS
         CALL SALFOLD_1('SB60',GG)
         CALL SALFOLD_1('SYMX',GG)
       ELSE IF(HSYM=='RA60') THEN
-        IF(PRTIND>0) WRITE(*,*) "SAL110: SR60 unfold with rotation"
+        IF(PRTIND>0) WRITE(*,*) "SAL110: RA60 unfold with rotation"
         IF(NANIS>1) CALL XABORT('SAL110: unfold unsupported with NANIS>1')
-        CALL SALFOLD_2('SR60',GG)
+        CALL SALFOLD_2('RA60',GG)
         CALL SALFOLD_2('R180',GG)
       ELSE IF(HSYM=='R120') THEN
         IF(PRTIND>0) WRITE(*,*) "SAL110: SR120 unfold with rotation"
@@ -3418,7 +3418,7 @@ CONTAINS
     ! unfold the domain with rotation
     !
     !Parameters: input
-    ! HSYM: type of symmetry: SR60': dual 60-degree rotation; R180: 180-degree
+    ! HSYM: type of symmetry: RA60': dual 60-degree rotation; R180: 180-degree
     !       rotation; R120: dual 120-degree rotation
     !
     !Parameters: input/output
@@ -3456,7 +3456,7 @@ CONTAINS
     LENGTHX=XMAX-XMIN; LENGTHY=YMAX-YMIN;
     !
     NSYM=0
-    IF(HSYM=='SR60') THEN ! define rotation center
+    IF(HSYM=='RA60') THEN ! define rotation center
       NSYM=3
       CENTER_X=XMIN+0.5_PDB*LENGTHX; CENTER_Y=YMIN+0.5_PDB*SQRT(3._PDB)*LENGTHX
       THROT(1)=0.0_PDB; THROT(2)=-PI/3.0_PDB; THROT(3)=PI/3.0_PDB

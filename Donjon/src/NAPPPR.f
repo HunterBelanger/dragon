@@ -615,7 +615,7 @@ C       end IG
         IF(IMPX.GE.100)WRITE(6,*) 'debug PPR:',TFDINF
 *   GEt Volume, phi^t,inf_p and phi^d,inf_m,p from macrolib of fuel
 *      Note: if homoGEneous (normal PPR), m=1
-        ALLOCATE(VOLM(NGFF),HFM(NMIX,NGFF,NG),
+        ALLOCATE(VOLM(NGFF*(NPIN+1)),HFM(NMIX,NGFF,NG),
      1   FTINFM(NMIX,NGFF,NG),FDINFM(NMIX,NGFF,NG))
         ALLOCATE(VOL(NPIN,NPIN,NZASS,NASS))
         ALLOCATE(HF(NPIN,NPIN,NZASS,NG,NASS))
@@ -630,7 +630,13 @@ C       end IG
         if(LDEBUG) call LCMLIB(IPMAC)
         CALL LCMSIX(IPMAC,'GFF',1)
         if(LDEBUG) call LCMLIB(IPMAC)
+        CALL LCMLEN(IPMAC,'VOLUME',LENGTH,INDIC)
+        IF(LENGTH.GT.NGFF*(NPIN+1)) call XABORT('NAPPPR: VOLUME OVERF'
+     1  //'LOW.')
         CALL LCMGET(IPMAC,'VOLUME',VOLM)
+        CALL LCMLEN(IPMAC,'H-FACTOR',LENGTH,INDIC)
+        IF(LENGTH.GT.NMIX*NGFF*NG) call XABORT('NAPPPR: H-FACTOR OVER'
+     1  //'FLOW.')
         CALL LCMGET(IPMAC,'H-FACTOR',HFM)
         CALL LCMGET(IPMAC,'NWT0',FTINFM)
         CALL LCMGET(IPMAC,TFDINF,FDINFM)

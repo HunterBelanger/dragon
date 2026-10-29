@@ -1,0 +1,12 @@
+#!/bin/sh
+if [ $# = 0 ]
+   then
+   echo "usage: hexcore_gff.access directory" 1>&2
+   exit 1
+fi
+echo "execute hexcore_gff.access"
+
+ln -s $1/data/hexcore_gff_proc/_fa1-compo.txt .
+ln -s $1/data/hexcore_gff_proc/_rf1-compo.txt .
+ls -l
+echo "hexcore_gff.access script terminated"

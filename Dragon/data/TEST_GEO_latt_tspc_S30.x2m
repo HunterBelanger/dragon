@@ -7,7 +7,7 @@
 *  Define STRUCTURES and MODULES used
 *-------------------------------------------------------------------------------------------------
 SEQ_ASCII ALFR_LATT_b :: FILE './lattice_hex_tspc_S30_7cells.dat' ;
-SEQ_ASCII LatTEST_b :: FILE './LatTEST_b_S30.ps' ;
+SEQ_ASCII LatTEST_b :: FILE './LatTEST_b_S30.eps' ;
 SEQ_ASCII Lines_HEX.m :: FILE './Lines_HEX.m' ;
 LINKED_LIST 
     LATT MICRO MICRO2 TRACK CP FLUX OUT ;

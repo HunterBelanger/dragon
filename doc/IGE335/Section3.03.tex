@@ -1477,7 +1477,7 @@ This {\sl do-it-yourself} macro-geometry is an abstract representation of a 2D o
 \hskip 0.5cm \moc{HEXA} \dusa{x1} \dusa{y1} \dusa{x2} \dusa{y2} \dusa{x3} \dusa{y3} \dusa{x4} \dusa{y4} \dusa{x5} \dusa{y5} \dusa{x6} \dusa{y6} $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]~|$ \\
 \hskip 0.5cm \moc{POLY} \dusa{ncorn} (\dusa{x}(i),\dusa{y}(i),i=1,\dusa{ncorn}) $[$ \moc{AXIAL} \dusa{zm} \dusa{zp} $]$ \\
 \hskip 1.35cm $\}~]]$ \\
-$[$ \moc{CENTER} \dusa{x0} \dusa{y0} $[$ $\{$ \moc{NONE} $|$ \moc{REFL} $|$ \moc{ROTA} $\}~]~]$ \\
+$[$ \moc{CENTER} \dusa{x0} \dusa{y0} $[$ $\{$ \moc{NONE} $|$ \moc{EIGHT} $|$ \moc{SYME} $|$ \moc{DIAG} $|$ \moc{S30} $|$ \moc{SA60} $|$ \moc{RA60} $|$ \moc{R120} $\}~]~]$ \\
 $[$ \moc{REMIX} (\dusa{ireg2}(ii),ii=1,\dusa{lp}) $]$
 \end{DataStructure}
 
@@ -1491,17 +1491,17 @@ repeating the \moc{RECT}, \moc{TRIA}, \moc{QUAD}, \moc{HEXA} and/or \moc{POLY} d
 
 \item[\moc{RECT}] keyword used to specify a unique region based on a rectangular node. 
 
-\item[\dusa{xm}] lower limit of the homogeneous node alonx X--axis.
+\item[\dusa{xm}] lower limit of the homogeneous node along X--axis.
 
-\item[\dusa{xp}] upper limit of the homogeneous node alonx X--axis.
+\item[\dusa{xp}] upper limit of the homogeneous node along X--axis.
 
-\item[\dusa{ym}] lower limit of the homogeneous node alonx Y--axis.
+\item[\dusa{ym}] lower limit of the homogeneous node along Y--axis.
 
-\item[\dusa{yp}] upper limit of the homogeneous node alonx Y--axis.
+\item[\dusa{yp}] upper limit of the homogeneous node along Y--axis.
 
-\item[\dusa{zm}] lower limit of the homogeneous node alonx Z--axis.
+\item[\dusa{zm}] lower limit of the homogeneous node along Z--axis.
 
-\item[\dusa{zp}] upper limit of the homogeneous node alonx Z--axis.
+\item[\dusa{zp}] upper limit of the homogeneous node along Z--axis.
 
 \item[\moc{TRIA}] keyword used to specify a unique region based on a triangular node.
 
@@ -1545,15 +1545,25 @@ repeating the \moc{RECT}, \moc{TRIA}, \moc{QUAD}, \moc{HEXA} and/or \moc{POLY} d
 
 \item[\moc{CENTER}] keyword used to specify the geometry center in the $X-Y$ plane. This keyword is useful to perform unfolding of a macro-geometry.
 
-\item[\dusa{x0}] center alonx X--axis.
+\item[\dusa{x0}] center along X--axis.
 
-\item[\dusa{y0}] center alonx Y--axis.
+\item[\dusa{y0}] center along Y--axis.
 
 \item[\moc{NONE}] no symmetry and no unfolding is to be performed (default option).
 
-\item[\moc{REFL}] reflexion is assumed (adapted to S30 or SA60 symmetries).
+\item[\moc{EIGHT}] eight Cartesian assembly with symmetries on all sides.
 
-\item[\moc{ROTA}] rotation is assumed (adapted to RA60 or R120 symmetries).
+\item[\moc{SYME}] quarter Cartesian assembly with symmetries on all sides.
+
+\item[\moc{DIAG}] half Cartesian assembly with diagonal symmetry.
+
+\item[\moc{S30}] S30 unfold with symmetries on all sides.
+
+\item[\moc{SA60}] SA60 unfold with symmetries on all sides.
+
+\item[\moc{RA60}] RA60 unfold with rotation.
+
+\item[\moc{R120}] R120 unfold with rotation.
 
 \item[\moc{REMIX}] some regions of the macro-geometry are merged according to \dusa{imix2} indices. By default, each region forms a mixture.
 

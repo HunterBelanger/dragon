@@ -46,7 +46,7 @@
       INTEGER ISTATE(NSTATE)
       TYPE(C_PTR) JPMAC1,KPMAC1,JPVAL
       CHARACTER TEXT4*4,TEXT12*12
-      REAL CXYZ(3)
+      REAL SXYZ(3)
       DOUBLE PRECISION DFLOTT,ZNORM
 *----
 *  ALLOCATABLE ARRAYS
@@ -85,8 +85,7 @@
          JPMAC1=LCMGID(IPMAC1,'GROUP')
          CALL LCMGET(IPVAL,'STATE-VECTOR',ISTATE)
          IF(ISTATE(1).NE.NGRP) CALL XABORT('OUTVOX: INVALID NGRP.')
-         CALL LCMGET(IPVAL,'CXYZ',CXYZ)
-         VOL=CXYZ(1)*CXYZ(2)*CXYZ(3)
+         CALL LCMGET(IPVAL,'SXYZ',SXYZ)
          IXLG=ISTATE(2)
          IYLG=ISTATE(3)
          IZLG=ISTATE(4)
@@ -116,7 +115,14 @@
              DO J=1,IYLG
                DO I=1,IXLG
                  L=MATXYZ(I,J,K)
-                 IF(L.GT.0) ZNORM=ZNORM+FLU(I,J,K)*VOL*SGD(L)
+                 IF(L.GT.0) THEN
+                   VOL=SXYZ(1)*SXYZ(2)*SXYZ(3)
+                   IF((I.EQ.1).OR.(I.EQ.IXLG)) VOL=VOL/2.0
+                   IF((J.EQ.1).OR.(J.EQ.IYLG)) VOL=VOL/2.0
+                   IF((IZLG.GT.1).AND.((K.EQ.1).OR.(K.EQ.IZLG)))
+     1               VOL=VOL/2.0
+                   ZNORM=ZNORM+FLU(I,J,K)*VOL*SGD(L)
+                 ENDIF
                ENDDO
              ENDDO
            ENDDO
@@ -132,8 +138,7 @@
          JPMAC1=LCMGID(IPMAC1,'GROUP')
          CALL LCMGET(IPVAL,'STATE-VECTOR',ISTATE)
          IF(ISTATE(1).NE.NGRP) CALL XABORT('OUTVOX: INVALID NGRP.')
-         CALL LCMGET(IPVAL,'CXYZ',CXYZ)
-         VOL=CXYZ(1)*CXYZ(2)*CXYZ(3)
+         CALL LCMGET(IPVAL,'SXYZ',SXYZ)
          IXLG=ISTATE(2)
          IYLG=ISTATE(3)
          IZLG=ISTATE(4)
@@ -161,7 +166,14 @@
              DO J=1,IYLG
                DO I=1,IXLG
                  L=MATXYZ(I,J,K)
-                 IF(L.GT.0) ZNORM=ZNORM+FLU(I,J,K)*VOL*SGD(L)
+                 IF(L.GT.0) THEN
+                   VOL=SXYZ(1)*SXYZ(2)*SXYZ(3)
+                   IF((I.EQ.1).OR.(I.EQ.IXLG)) VOL=VOL/2.0
+                   IF((J.EQ.1).OR.(J.EQ.IYLG)) VOL=VOL/2.0
+                   IF((IZLG.GT.1).AND.((K.EQ.1).OR.(K.EQ.IZLG)))
+     1               VOL=VOL/2.0
+                   ZNORM=ZNORM+FLU(I,J,K)*VOL*SGD(L)
+                 ENDIF
                ENDDO
              ENDDO
            ENDDO
@@ -180,8 +192,7 @@
          IXLG=ISTATE(2)
          IYLG=ISTATE(3)
          IZLG=ISTATE(4)
-         CALL LCMGET(IPVAL,'CXYZ',CXYZ)
-         VOL=CXYZ(1)*CXYZ(2)*CXYZ(3)
+         CALL LCMGET(IPVAL,'SXYZ',SXYZ)
          ALLOCATE(MATXYZ(IXLG,IYLG,IZLG),SGD(NBMIX))
          CALL LCMGET(IPVAL,'MATXYZ',MATXYZ)
          DO IGR=1,NGRP
@@ -196,7 +207,14 @@
              DO J=1,IYLG
                DO I=1,IXLG
                  L=MATXYZ(I,J,K)
-                 IF(L.GT.0) ZNORM=ZNORM+VOL*SGD(L)
+                 IF(L.GT.0) THEN
+                   VOL=SXYZ(1)*SXYZ(2)*SXYZ(3)
+                   IF((I.EQ.1).OR.(I.EQ.IXLG)) VOL=VOL/2.0
+                   IF((J.EQ.1).OR.(J.EQ.IYLG)) VOL=VOL/2.0
+                   IF((IZLG.GT.1).AND.((K.EQ.1).OR.(K.EQ.IZLG)))
+     1               VOL=VOL/2.0
+                   ZNORM=ZNORM+VOL*SGD(L)
+                 ENDIF
                ENDDO
              ENDDO
            ENDDO

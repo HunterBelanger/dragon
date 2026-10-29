@@ -43,27 +43,32 @@ subroutine g2s_macrogeom(impx,ipgeo,dimTabCelluleBase,dimTabSegArc,iszSA, &
     integer :: istate(nstate)
     double precision :: sArea,point1(2),point2(2)
     type(t_segArc) :: sa
+    character(len=131) :: hsmg
 
     ! allocatable arrays
     integer, dimension(:), allocatable :: itnode
     real, dimension(:,:), allocatable :: node
 
-    ! ----------------------------------
+    ! -------------------------------------
     ! Recover the macro-geometry from ipgeo
-    ! ----------------------------------
+    ! -------------------------------------
     if(impx>0) write(6,'(/40h g2s_macrogeom: process a macro-geometry)')
     call LCMGET(ipgeo,'STATE-VECTOR',istate)
     if(istate(1).ne.31) call XABORT('g2s_macrogeom: istate(1)=40 expected')
     call LCMSIX(ipgeo,'MACRO-GEOM',1)
       call LCMGET(ipgeo,'STATE-VECTOR',istate)
+      if(impx>0) write(6,200) istate(:5)
       idim=istate(1)
       nbNode=istate(2)
-      if(nbNode>dimTabCelluleBase) call XABORT('g2s_macrogeom: tabSegArc overflow')
+      if(nbNode>dimTabCelluleBase) THEN
+        write(hsmg,'(42hg2s_macrogeom: tabSegArc overflow (nbNode=,i7,20h, dimTabCelluleBase=,i7,2h).)') &
+        & nbNode,dimTabCelluleBase
+        call XABORT(hsmg)
+      endif
       nmerg=istate(4)
       allocate(node(idim,nbNode),itnode(nbNode))
       call LCMGET(ipgeo,'NODE',node)
       call LCMGET(ipgeo,'ITNODE',itnode)
-      if(impx>0) write(6,200) istate(:5)
       do im=1,nbNode
         if(itnode(im)==1) then
           if(idim.lt.4) call XABORT('g2s_macrogeom: idim overflow(1).')
@@ -164,6 +169,7 @@ subroutine g2s_macrogeom(impx,ipgeo,dimTabCelluleBase,dimTabSegArc,iszSA, &
           if((abs(point2(1)-sa%x)<gSALeps).and.(abs(point2(2)-sa%y)<gSALeps).and. &
           & ((abs(point1(1)-sa%dx)<gSALeps).and.(abs(point1(2)-sa%dy)<gSALeps))) then
             tabSegArc(i)%noded=im
+            tabSegArc(i)%neutronicMixd=im
             return
           endif
         enddo

@@ -31,20 +31,6 @@
 *         =2 the LCM object or file is open in read-only mode.
 * KENTRY  LCM object address or file unit number.
 *
-*Comments:
-* The VAL: calling specifications are:
-* IFLU  := VAL: TRKNAM FLUNAM :: (descval) ; 
-* where
-*   IFLU   : name of the \dds{interpflux} data structure (L\_FVIEW} signature) 
-*     where the interpolated flux distribution will be stored.
-*   TRKNAM : name of the read-only \dds{tracking} data structure (L\_TRACK 
-*     signature) containing the tracking. 
-*   FLUNAM : name of the read-only \dds{fluxunk} data structure (L\_FLUX
-*     signature) containing a transport solution.
-*   descval : structure containing the input data to this module to compute 
-*     interpolated flux
-* 
-*
 *-----------------------------------------------------------------------
 *
       USE GANLIB
@@ -63,15 +49,15 @@
       CHARACTER TEXT12*12,HSIGN*12,CMODUL*12
       INTEGER INDIC,NITMA
       DOUBLE PRECISION DFLOT,ZNORM,XDRCST,EVJ
-      REAL FLOT,SIDE,VNORM,DX,DY,DZ,POWER,DELMXD,DELMYD
+      REAL FLOT,SIDE,VNORM,DX,DY,DZ,POWER,DELMXD,DELMYD,VOLERR
       LOGICAL L2D,L3D
       INTEGER IGP(NSTATE),IFL(NSTATE),IFV(NSTATE),IMV(NSTATE),NXD,NYD,
      1 NZD,IELEM,NUN,IMPX,DIM,NG,NLF,NXI,NYI,NZI,NREG,ICHX,IDIM,ITYPE,
      2 L4,MAXKN,MKN,LC,ITYLCM,IREG,IGMAX,NMIX,NBFIS,IBM,IFISS,LENGT,
-     3 LL4F,LL4X,LL4Y,ITRIAL,ICORN,LXH,ISPLH,NRING,NBLOS
-      INTEGER I,IG,J,K
+     3 LL4F,LL4X,LL4Y,ITRIAL,ICORN,LXH,ISPLH,NRING,NBLOS,IMAPP,NCODE(6),
+     2 I,IG,J,K,IPICK
       REAL E(25),SXYZ(3)
-      TYPE(C_PTR) IPFVW,IPTRK,IPFLU,JPFLU,JPFVW,IPMAC,JPMAC,KPMAC
+      TYPE(C_PTR) IPFVW,IPTRK,IPFLU,JPFLU,IPMAC,JPMAC,KPMAC
 *----
 *  ALLOCATABLE ARRAYS
 *----
@@ -80,6 +66,7 @@
      1 MZI,FLXD,XXX,YYY,ZZZ,SGD,VOL
       REAL, DIMENSION(:,:), ALLOCATABLE :: FXYZ
       REAL, DIMENSION(:,:), ALLOCATABLE :: ZUFIS
+      REAL, DIMENSION(:,:,:), ALLOCATABLE :: RPOW
 *----
 *  PARAMETER VALIDATION
 *----
@@ -87,7 +74,7 @@
         CALL XABORT('VAL: 3 OR 4 PARAMETERS EXPECTED.')
       ENDIF
       IPMAC=C_NULL_PTR
-      IF((IENTRY(1).NE.1).AND.(IENTRY(1).NE.2)) CALL XABORT('FLD: LCM '
+      IF((IENTRY(1).NE.1).AND.(IENTRY(1).NE.2)) CALL XABORT('VAL: LCM '
      1 //'OBJECT EXPECTED AT LHS.')
       IF(JENTRY(1).NE.0) CALL XABORT('VAL: ENTRY IN CREATE MODE '
      1 //'EXPECTED.')
@@ -112,7 +99,7 @@
         ENDIF
       ENDDO
       HSIGN='L_FVIEW'
-      CALL LCMPTC(KENTRY(1),'SIGNATURE',12,HSIGN)
+      CALL LCMPTC(IPFVW,'SIGNATURE',12,HSIGN)
       L2D=.TRUE.
       L3D=.TRUE.
 *
@@ -191,9 +178,11 @@
       DZ=1.
       ZNORM=1.0D0
       ICORN=1
+      IMAPP=0
+      IPICK=0
    10 CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
       IF(INDIC.NE.3) CALL XABORT('VAL: character data expected.')
-      IF(TEXT12.EQ.'EDIT') THEN
+   20 IF(TEXT12.EQ.'EDIT') THEN
         CALL REDGET(INDIC,IMPX,FLOT,TEXT12,DFLOT)
         IF(INDIC.NE.1) CALL XABORT('VAL: integer data expected(1).')
       ELSE IF(TEXT12.EQ.'MODE') THEN
@@ -244,11 +233,11 @@
             ENDDO
             DEALLOCATE(ZUFIS)
           ENDIF
-          DO 20 K=1,NREG
+          DO 30 K=1,NREG
           IBM=MAT(K)
-          IF((IBM.EQ.0).OR.(KFLX(K).EQ.0)) GO TO 20
+          IF((IBM.EQ.0).OR.(KFLX(K).EQ.0)) GO TO 30
           ZNORM=ZNORM+FLXD(KFLX(K))*VOL(K)*SGD(IBM)
-   20     CONTINUE
+   30     CONTINUE
         ENDDO
         ZNORM=POWER/ZNORM
         WRITE(6,300) ' DIRECT',ZNORM
@@ -257,8 +246,20 @@
         ICORN=0
       ELSE IF(TEXT12.EQ.'CCOR') THEN
         ICORN=1
+      ELSE IF(TEXT12.EQ.'PMAP') THEN
+        IMAPP=1
+        CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
+        IF(INDIC.NE.3) CALL XABORT('VAL: character data expected.')
+        IF(TEXT12.EQ.'GFF') THEN
+          IMAPP=2
+        ELSE
+          GO TO 20
+        ENDIF
+      ELSE IF(TEXT12.EQ.'PICK') THEN
+        IPICK=1
+        GO TO 40
       ELSE IF(TEXT12.EQ.';') THEN
-        GO TO 30
+        GO TO 40
       ELSE
         CALL XABORT('VAL: unknownn keyword-->'//TEXT12)
       ENDIF
@@ -266,9 +267,10 @@
 *----
 *  Get Data in L_TRACK
 *----
-   30 ALLOCATE(MAT(NREG),KFLX(NREG))
+   40 ALLOCATE(MAT(NREG),KFLX(NREG))
       CALL LCMGET(IPTRK,'MATCOD',MAT)
       CALL LCMGET(IPTRK,'KEYFLX',KFLX)
+      CALL LCMGET(IPTRK,'NCODE',NCODE)
       IF(ITYPE.LE.7) THEN
         ALLOCATE(MXD(NXD+1),MYD(NYD+1),MZD(NZD+1))
         ALLOCATE(XX(NREG),YY(NREG),ZZ(NREG))
@@ -321,6 +323,12 @@
           ENDDO
         ENDDO
         IF(IREG.NE.NREG) CALL XABORT('VAL: invalid tracking')
+        IF(NCODE(1).EQ.5) XXX(1)=XXX(1)/2.0
+        IF(NCODE(2).EQ.5) XXX(NXD)=XXX(NXD)/2.0
+        IF(NCODE(3).EQ.5) YYY(1)=YYY(1)/2.0
+        IF(NCODE(4).EQ.5) YYY(NYD)=YYY(NYD)/2.0
+        IF(NCODE(5).EQ.5) ZZZ(1)=ZZZ(1)/2.0
+        IF(NCODE(6).EQ.5) ZZZ(NZD)=ZZZ(NZD)/2.0
       ELSE IF(L3D) THEN
 *       3D hexagonal
         ALLOCATE(ZZZ(NZD))
@@ -338,6 +346,8 @@
           ENDDO
         ENDDO
         IF(IREG.NE.NREG) CALL XABORT('VAL: invalid tracking')
+        IF(NCODE(5).EQ.5) ZZZ(1)=ZZZ(1)/2.0
+        IF(NCODE(6).EQ.5) ZZZ(NZD)=ZZZ(NZD)/2.0
       ELSE IF(L2D.AND.(ITYPE.LE.7)) THEN
 *       2D Cartesian
         DO J=1,NYD
@@ -360,6 +370,10 @@
           ENDDO
         ENDDO
         IF(IREG.NE.NREG) CALL XABORT('VAL: invalid tracking')
+        IF(NCODE(1).EQ.5) XXX(1)=XXX(1)/2.0
+        IF(NCODE(2).EQ.5) XXX(NXD)=XXX(NXD)/2.0
+        IF(NCODE(3).EQ.5) YYY(1)=YYY(1)/2.0
+        IF(NCODE(4).EQ.5) YYY(NYD)=YYY(NYD)/2.0
       ELSE IF(ITYPE.EQ.2) THEN
 *       1D Cartesian
         DO I=1,NXD
@@ -373,6 +387,8 @@
           ENDIF
         ENDDO
         IF(IREG.NE.NREG) CALL XABORT('VAL: invalid tracking')
+        IF(NCODE(1).EQ.5) XXX(1)=XXX(1)/2.0
+        IF(NCODE(2).EQ.5) XXX(NXD)=XXX(NXD)/2.0
       ENDIF
       IF(ITYPE.LE.7) THEN
         MXD(1)=0.0
@@ -454,7 +470,7 @@
       IF((ICHX.EQ.4).OR.(ICHX.EQ.5).OR.(ICHX.EQ.6)) THEN
 *       recover removal xs and diffusion coefficients in JPMAC
         IF(.NOT.C_ASSOCIATED(IPMAC)) CALL XABORT('VAL: MISSING RHS MAC'
-     1  //'ROLIB.')
+     1  //'ROLIB(1).')
         CALL LCMGET(IPMAC,'STATE-VECTOR',IMV)
         NMIX=IMV(2)
         JPMAC=LCMGID(IPMAC,'GROUP')
@@ -595,14 +611,29 @@
       IFV(2)=NXI
       IFV(3)=NYI
       IFV(4)=NZI
+      IFV(5)=IMAPP
       CALL LCMPUT(IPFVW,'STATE-VECTOR',NSTATE,1,IFV)
       CALL LCMPUT(IPFVW,'MATXYZ',NXI*NYI*NZI,1,MATXYZ)
-      JPFVW=LCMLID(IPFVW,'FLUX',NG)
-      DO IG=1,NG
-        CALL LCMPDL(JPFVW,IG,NXI*NYI*NZI,2,FXYZ(1,IG))
-      ENDDO
 *----
-*  Save results
+*  Save the voxelized flux or compute the voxelized power distribution
+*----
+      CALL VALPMA(IPFVW,IPMAC,IPTRK,IPFLU,NXI,NYI,NZI,NG,IMPX,FXYZ,
+     1 VOLERR)
+*----
+*  Recover the voxelization accuracy and save it in a cle-2000 variable
+*----
+      IF(IPICK.EQ.1) THEN
+        CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
+        IF(INDIC.NE.-2) CALL XABORT('VAL: OUTPUT REAL EXPECTED.')
+        INDIC=2
+        CALL REDPUT(INDIC,NITMA,VOLERR,TEXT12,DFLOT)
+        CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
+        IF((INDIC.NE.3).OR.(TEXT12.NE.';')) THEN
+          CALL XABORT('VAL: ; CHARACTER EXPECTED.')
+        ENDIF
+      ENDIF
+*----
+*  Print results
 *----
       IF(IMPX.GE.1)THEN
         WRITE(6,*) 'Mesh along X-direction'
@@ -615,7 +646,19 @@
           WRITE(6,*) 'Mesh along Z-direction'
           WRITE(6,310) (MZI(I),I=1,NZI)
         ENDIF
-        IF(IMPX.GE.2)THEN
+        IF((IMPX.GE.2).AND.(IMAPP.GT.0))THEN
+          WRITE(6,*) 'Power distribution:'
+          ALLOCATE(RPOW(NXI,NYI,NZI))
+          CALL LCMGET(IPFVW,'POWER',RPOW)
+          DO K=1,NZI
+            WRITE(6,*) 'Plane',K
+            DO J=1,NYI
+              WRITE(6,310) (RPOW(I,J,K),I=1,NXI)
+            ENDDO
+          ENDDO
+          DEALLOCATE(RPOW)
+        ENDIF
+        IF(IMPX.GE.3)THEN
           WRITE(6,*) 'Flux distribution:'
           DO IG=1,NG
             WRITE(6,*) 'Group',IG
@@ -628,6 +671,7 @@
           ENDDO
         ENDIF
       ENDIF
+      IF(IMPX.GT.0) WRITE(6,330) IMPX,(IFV(I),I=1,5)
 *----
 *  RELEASE GENERAL TRACKING INFORMATION
 *----
@@ -646,4 +690,12 @@
   300 FORMAT(/6H VAL: ,A7,28H FLUX NORMALIZATION FACTOR =,1P,E13.5)
   310 FORMAT(1X,1P,12E12.4)
   320 FORMAT(/43H VAL: CORNER FLUX CORRECTION (0/1: OFF/ON)=,I3)
+  330 FORMAT(/12H VAL OPTIONS/12H -----------/
+     1 7H IPRINT,I6,30H   (0=NO PRINT/1=SHORT/2=MORE)/
+     2 7H NGROUP,I6,28H   (NUMBER OF ENERGY GROUPS)/
+     3 7H NXI   ,I6,34H   (NUMBER OF VOXELS ALONG X AXIS)/
+     4 7H NYI   ,I6,34H   (NUMBER OF VOXELS ALONG Y AXIS)/
+     5 7H NZI   ,I6,34H   (NUMBER OF VOXELS ALONG Z AXIS)/
+     6 7H IMAPP ,I6,43H   (=0/1/2: FLUX MAP/UNCORRECTED POWER MAP/,
+     7 24HGFF-CORRECTED POWER MAP))
       END

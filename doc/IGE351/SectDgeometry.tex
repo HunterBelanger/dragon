@@ -36,7 +36,7 @@ F_{t} = \left\{
  9 & \textrm{Hexagonal 3-D geometry} \\
 10 & \textrm{Tube ($R$-$X$) geometry} \\
 11 & \textrm{Tube ($R$-$Y$) geometry} \\
-12 & \textrm{hexagonal 2--D geometry with triangular mesh} \\
+12 & \textrm{Hexagonal 2--D geometry with triangular mesh} \\
 13 & \textrm{$z$-directed hexagonal 3--D geometry with triangular mesh} \\
 15 & \textrm{Tube ($R$-$\theta$) 2-D geometry} \\
 16 & \textrm{Triangular 2-D geometry} \\
@@ -587,8 +587,13 @@ The dimensioning parameters for this data structure, which are stored in the sta
 \begin{array}{rl}
  0 & \textrm{Undefined} \\
  1 & \textrm{{\tt NONE} symmetry} \\
- 2 & \textrm{{\tt REFL} symmetry} \\
- 3 & \textrm{{\tt ROTA} symmetry} \\
+ 2 & \textrm{{\tt EIGHT}: eight Cartesian assembly with symmetries on all sides} \\
+ 3 & \textrm{{\tt SYME}: quarter Cartesian assembly with symmetries on all sides} \\
+ 4 & \textrm{{\tt DIAG}: half Cartesian assembly with diagonal symmetry} \\
+ 5 & \textrm{{\tt S30}: unfold with symmetries on all sides} \\
+ 6 & \textrm{{\tt SA60}: unfold with symmetries on all sides} \\
+ 7 & \textrm{{\tt RA60}: unfold with rotation} \\
+ 8 & \textrm{{\tt R120}: unfold with rotation} \\
 \end{array} \right.
 \end{displaymath}
 

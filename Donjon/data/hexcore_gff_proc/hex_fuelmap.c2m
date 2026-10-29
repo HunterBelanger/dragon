@@ -1,0 +1,223 @@
+*******************************************************************
+*                                                                 *
+* Procedure :  hex_fuelmap.c2m                                    *
+* Purpose   :  Coarse fuelmap definition for an hexagonal core    *
+*                                                                 *
+* CALL      :  Flmap Matex := hex_fuelmap Matex ;                 *
+*                                                                 *
+*******************************************************************
+PARAMETER Flmap Matex :: 
+      EDIT 0
+           ::: LINKED_LIST Flmap Matex ;
+   ;
+*----
+*  Modules used in this procedure
+*----
+MODULE      RESINI: END: ;
+
+************************************************************************
+* Burnup and power definition                                                       *
+************************************************************************
+
+REAL b := 0.0 ;            ! Burnup equal to 0 for all assemblies
+REAL reactor_pow := 20.0 ; ! Reactor effective power [MW]
+
+*------------
+*  Mix number assignments in Macrolibs created from MultiCompos
+* 0  : Non-fuel
+* 1  : Fuel Assembly
+*-------------
+
+Flmap Matex := RESINI: Matex ::
+    EDIT 1
+    ::: GEO: HEXZ 127 6 EDIT 0
+      Z- VOID Z+ VOID
+      HBC COMPLETE VOID
+      SIDE 12.4 (*[cm] side of each assembly*)
+      SPLITL 1
+      MESHZ 0.0 25.0 37.0 47.0 177.0 187.0 204.0
+      MIX
+
+*----
+* 1st floor (0 to 25 cm, lower cap + plenum)
+*----
+* Ring 0 (center assembly)
+0
+* Ring 1
+0 0 0 0 0 0
+* Ring 2
+0 0 0 0 0 0 0 0 0 0 0 0
+* Ring 3
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0
+* Ring 4
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 
+* Ring 5
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0
+* Ring 6
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+
+*----
+* 2nd floor (25 to 37 cm, lower cap + plenum)
+*----
+* Ring 0 (center assembly)
+0
+* Ring 1
+0 0 0 0 0 0
+* Ring 2
+0 0 0 0 0 0 0 0 0 0 0 0
+* Ring 3
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0
+* Ring 4
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0 
+* Ring 5
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0
+* Ring 6
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+
+*----
+* 3rd floor (37 to 47 cm, lower axial blanket)
+*----
+* Ring 0 (center assembly)
+0
+* Ring 1
+0 1 0 1 0 1
+* Ring 2
+1 1 1 1 1 1 1 1 1 1 1 1
+* Ring 3
+1 1 1 1 1 1 1 1 1 1 1 1 
+1 1 1 1 1 1
+* Ring 4
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1 1 1
+* Ring 5
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1
+* Ring 6
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+
+*----
+* 4th floor (47 to 177 cm, active length)
+*----
+* Ring 0 (center assembly)
+0
+* Ring 1
+0 1 0 1 0 1
+* Ring 2
+1 1 1 1 1 1 1 1 1 1 1 1
+* Ring 3
+1 1 1 1 1 1 1 1 1 1 1 1 
+1 1 1 1 1 1
+* Ring 4
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1 1 1
+* Ring 5
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1
+* Ring 6
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+
+*----
+* 5th floor (177 to 187 cm, upper axial blanket)
+*----
+* Ring 0 (center assembly)
+0
+* Ring 1
+0 1 0 1 0 1
+* Ring 2
+1 1 1 1 1 1 1 1 1 1 1 1
+* Ring 3
+1 1 1 1 1 1 1 1 1 1 1 1 
+1 1 1 1 1 1
+* Ring 4
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1 1 1
+* Ring 5
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1 1 1 1 1 1 1
+1 1 1 1 1 1
+* Ring 6
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+
+*----
+* 6th floor (187 to 204 cm, spring + upper cap)
+*----
+* Ring 0 (center assembly)
+0
+* Ring 1
+0 0 0 0 0 0
+* Ring 2
+0 0 0 0 0 0 0 0 0 0 0 0
+* Ring 3
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0
+* Ring 4
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+* Ring 5
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0
+* Ring 6
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+0 0 0 0 0 0 0 0 0 0 0 0
+
+;
+
+*---
+* Set channel names
+*---
+NHNAME
+* Ring 0
+  -
+* Ring 1
+  -    C01B01   -    C01D01   -    C01F01
+* Ring 2
+C02A01 C02A02 C02B01 C02B02 C02C01 C02C02 C02D01 C02D02 C02E01 C02E02
+C02F01 C02F02
+* Ring 3
+C03A01 C03A02 C03B01 C03B02 C03B03 C03B04 C03C01 C03C02 C03C03 C03D01 
+C03D02 C03D03 C03E01 C03E02 C03E03 C03F01 C03F02 C03F03
+* Ring 4
+C04A01 C04A02 C04A03 C04A04 C04B01 C04B02 C04B03 C04B04 C04C01 C04C02
+C04C03 C04C04 C04D01 C04D02 C04D03 C04D04 C04E01 C04E02 C04E03 C04E04
+C04F01 C04F02 C04F03 C04F04
+* Ring 5
+  -      -      -      -      -      -      -      -      -      -
+  -      -      -      -      -      -      -      -      -      -
+  -      -      -      -      -      -      -      -      -      -
+* Ring 6
+  -      -      -      -      -      -      -      -      -      -
+  -      -      -      -      -      -      -      -      -      -
+  -      -      -      -      -      -      -      -      -      -
+  -      -      -      -      -      -
+
+NCOMB ALL
+
+BTYPE INST-BURN
+INST-BVAL SAME <<b>> 
+REACTOR-POW <<reactor_pow>> 
+;
+
+END: ;
+QUIT "LIST" .
