@@ -54,7 +54,7 @@ subroutine g2s_macrogeom(impx,ipgeo,dimTabCelluleBase,dimTabSegArc,iszSA, &
     ! -------------------------------------
     if(impx>0) write(6,'(/40h g2s_macrogeom: process a macro-geometry)')
     call LCMGET(ipgeo,'STATE-VECTOR',istate)
-    if(istate(1).ne.31) call XABORT('g2s_macrogeom: istate(1)=40 expected')
+    if(istate(1).ne.31) call XABORT('g2s_macrogeom: istate(1)=31 expected')
     call LCMSIX(ipgeo,'MACRO-GEOM',1)
       call LCMGET(ipgeo,'STATE-VECTOR',istate)
       if(impx>0) write(6,200) istate(:5)
