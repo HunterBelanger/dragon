@@ -1,0 +1,12 @@
+#!/bin/sh
+if [ $# = 0 ]
+   then
+   echo "usage: fbr_tinst_refuel.access directory" 1>&2
+   exit 1
+fi
+echo "execute fbr_tinst_refuel.access"
+
+ln -s $1/data/fbr_tinst_refuel_proc/_FA1Compo.txt .
+ln -s $1/data/fbr_tinst_refuel_proc/_SDCompo.txt .
+ls -l
+echo "fbr_tinst_refuel.access script terminated"
