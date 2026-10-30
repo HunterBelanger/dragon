@@ -17,11 +17,11 @@ tar xvfz Version5_evn.tgz
 libraries} should also be created at the same level to hold cross section libraries. Directory {\tt libraries} is
 generally a symbolic link to an existing location. The complete setup is depicted in \Fig{tree2}.
 
-\begin{figure}[h!]  
-\begin{center} 
+\begin{figure}[h!]
+\begin{center}
 \epsfxsize=10cm \centerline{ \epsffile{distributionTree.eps}}
-\parbox{16cm}{\caption{Distribution content.}\label{fig:tree2}}    
-\end{center}  
+\parbox{16cm}{\caption{Distribution content.}\label{fig:tree2}}
+\end{center}
 \end{figure}
 
 Directory {\tt Version5} contains the information required to install and configure
@@ -56,6 +56,16 @@ make openmp=1
 \noindent To build an HDF5-enabled version, simply write
 \begin{verbatim}
 make hdf5=1
+\end{verbatim}
+
+\noindent To build a debug-enabled version, simply write
+\begin{verbatim}
+make debug=1
+\end{verbatim}
+
+\noindent To build a performance-enabled version, simply write
+\begin{verbatim}
+make fast=1
 \end{verbatim}
 
 \noindent To execute the Dragon non-regression tests, do
