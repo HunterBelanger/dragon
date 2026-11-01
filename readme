@@ -79,6 +79,12 @@ make hdf5=1
 # To build an OpenMP-enabled version, simply write
 make openmp=1
 #
+# To build a debug-enabled version, simply write
+make debug=1
+#
+# To build a performance-enabled version, simply write
+make fast=1
+#
 # To execute the non-regression tests with custom compilers:
 make tests
 #

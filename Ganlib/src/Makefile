@@ -20,6 +20,7 @@ DIRNAME = $(shell uname -sm | sed 's/[ ]/_/')
 OS = $(shell uname -s | cut -d"_" -f1)
 opt = -O -g
 .DEFAULT_GOAL := all
+.PHONY: all sub-make clean
 PREPRO = cpp
 ifeq ($(openmp),1)
   COMP = -fopenmp
@@ -27,6 +28,10 @@ ifeq ($(openmp),1)
 else
   COMP =
 endif
+
+#---------------------------------------------------------------------------
+# COMPILER SELECTION
+#---------------------------------------------------------------------------
 
 ifeq ($(intel),1)
   fcompiler = ifort
@@ -54,6 +59,10 @@ else
   FMPI =
 endif
 
+#---------------------------------------------------------------------------
+# PYTHON SELECTION
+#---------------------------------------------------------------------------
+
 ifeq ($(OS),AIX)
   PY := python
 else
@@ -62,6 +71,10 @@ else
     PY := $(shell command -v python 2>/dev/null)
   endif
 endif
+
+#---------------------------------------------------------------------------
+# OPERATING SYSTEM CONFIGURATION
+#---------------------------------------------------------------------------
 
 ifeq ($(OS),Darwin)
   ifeq ($(openmp),1)
@@ -122,6 +135,11 @@ endif
 endif
 endif
 endif
+
+#---------------------------------------------------------------------------
+# GFORTRAN BASE FLAGS
+#---------------------------------------------------------------------------
+
 ifeq ($(fcompiler),gfortran)
   ifneq (,$(filter $(ARCH),i386 i686 x86_64))
     summary =
@@ -134,6 +152,10 @@ ifeq ($(fcompiler),gfortran)
   FFLAGS += -Wall -Wno-maybe-uninitialized $(summary)
   FFLAG77 += -Wall -frecord-marker=4 $(summary)
 endif
+
+#---------------------------------------------------------------------------
+# LIBRARY AND MODULE DIRECTORIES
+#---------------------------------------------------------------------------
 
 ifeq ($(intel),1)
   FFLAGS = -fPIC
@@ -166,11 +188,82 @@ else
   endif
 endif
 
+#-----------------------------------------------------------------------------
+# BUILD MODES
+#
+# hdf5=1        Build with HDF5 support.
+#
+# debug=1       Debug build with runtime checks and diagnostic initialization.
+#               It takes priority over fast build mode.
+#
+# fast=1        Optimized build. Additional architecture-specific and
+#               floating-point optimization flags are enabled only with
+#               the GNU compiler toolchain.
+#-----------------------------------------------------------------------------
+
 ifeq ($(hdf5),1)
   FLAGS += -DHDF5_LIB -I${HDF5_INC}
   FFLAGS += -I${HDF5_INC}
   LFLAGS += -L${HDF5_API} -lhdf5
 endif
+
+ifeq ($(debug),1)
+  opt = -O0
+  BUILD_FLAGS += -fno-omit-frame-pointer
+
+  ifeq ($(fcompiler),gfortran)
+    FORTRAN_DEBUG_FLAGS += \
+      -fcheck=all \
+      -fbacktrace \
+      -finit-real=snan \
+      -finit-integer=-999999 \
+      -ffpe-trap=invalid,zero,overflow
+  endif
+
+  # Print warning if both debug and fast mode are enabled
+  ifeq ($(fast),1)
+    $(warning Debug mode takes priority; fast optimization flags are disabled.)
+  endif
+
+else
+
+  ifeq ($(fast),1)
+    opt = -O3
+    ifeq ($(fcompiler),gfortran)
+      BUILD_FLAGS += \
+        -march=native \
+        -freciprocal-math \
+        -fno-math-errno \
+        -fno-trapping-math \
+        -ffp-contract=fast
+    else
+      $(warning Additional fast flags are available only with the GNU compiler toolchain; using -O3 only.)
+    endif
+  else
+    opt = -O
+  endif
+
+endif
+
+# Preserve the existing AIX optimization level for IBM compilers
+ifeq ($(OS),AIX)
+  ifneq ($(fcompiler),gfortran)
+    opt = -O4
+  endif
+endif
+
+# Retain debug symbols in all configurations so routine names and source
+# locations remain available in backtraces and profiling output
+opt += -g
+
+# Update the compiler flags
+FFLAGS  += $(BUILD_FLAGS) $(FORTRAN_DEBUG_FLAGS)
+FFLAG77 += $(BUILD_FLAGS) $(FORTRAN_DEBUG_FLAGS)
+CFLAGS  += $(BUILD_FLAGS)
+
+#---------------------------------------------------------------------------
+# SOURCE AND OBJECT FILES
+#---------------------------------------------------------------------------
 
 SRCC = $(shell ls *.c 2>/dev/null)
 SRC77 = $(shell ls *.f 2>/dev/null)
@@ -180,6 +273,10 @@ OBJC = $(SRCC:.c=.o)
 OBJ90 = $(patsubst %.f90,%.o,$(patsubst %.F90,%.o,$(SRC90)))
 OBJ77 = $(SRC77:.f=.o)
 OBJF77 = $(SRCF77:.F=.o)
+
+#---------------------------------------------------------------------------
+# FORTRAN MODULE DEPENDENCIES
+#---------------------------------------------------------------------------
 
 ifneq ($(filter Darwin Linux,$(OS)),)
 DEPS_MK := .ganlib_deps.mk
@@ -192,33 +289,49 @@ else
 	$(PY) ../../script/make_depend.py --make-deps $(SRC90) $(SRC77) $(SRCF77) > $(DEPS_MK) || { rm -f $(DEPS_MK); exit 1; }
 endif
 else
-  ifneq ($(findstring -j,$(MAKEFLAGS)),)
-    .NOTPARALLEL:
-    $(info Parallel build is not supported on $(OS). Forcing sequential build.)
-  endif
+ifneq ($(findstring -j,$(MAKEFLAGS)),)
+	.NOTPARALLEL:
+	$(info Parallel build is not supported on $(OS). Forcing sequential build.)
+endif
 endif
 
-all : sub-make Ganlib
+#---------------------------------------------------------------------------
+# TARGETS
+#---------------------------------------------------------------------------
+
+all: sub-make Ganlib
 ifeq ($(mpi),1)
-	@echo 'Ganlib: mpi is defined'
+	@echo "Ganlib: mpi is defined"
 endif
 ifeq ($(openmp),1)
-	@echo 'Ganlib: openmp is defined'
+	@echo "Ganlib: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'Ganlib: intel is defined'
+	@echo "Ganlib: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'Ganlib: nvidia is defined'
+	@echo "Ganlib: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'Ganlib: llvm is defined'
+	@echo "Ganlib: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'Ganlib: hdf5 is defined'
+	@echo "Ganlib: hdf5 is defined"
 endif
-	@echo 'Ganlib: python=' $(PY)
+ifeq ($(debug),1)
+	@echo "Ganlib: debug is defined"
+endif
+ifeq ($(fast),1)
+	@echo "Ganlib: fast is defined"
+endif
+@echo "Ganlib: python=" $(PY)
+
 sub-make:
+
+#---------------------------------------------------------------------------
+# COMPILATION RULES
+#---------------------------------------------------------------------------
+
 %.o : %.c
 	$(C) $(CFLAGS) $(FLAGS) $(opt) $(COMP) -c $< -o $@
 %.o : %.f90
@@ -233,6 +346,11 @@ sub-make:
 	$(PREPRO) -P -W -traditional $(FLAGS) $(FMPI) $< $(@:.o=.pp.f)
 	$(F90) $(FFLAG77) $(opt) $(COMP) -c $(@:.o=.pp.f) -o $@
 	/bin/rm -f $(@:.o=.pp.f)
+
+#---------------------------------------------------------------------------
+# LIBRARY
+#---------------------------------------------------------------------------
+
 $(lib_module)/:
 	mkdir -p $(lib_module)/
 ifneq ($(filter Darwin Linux,$(OS)),)
@@ -246,10 +364,20 @@ libGanlib.a: $(OBJC) $(OBJ90) $(OBJ77) $(OBJF77) $(lib_module)/
 	cp $@ $(lib)/$@
 	if ls *.mod 1> /dev/null 2>&1; then cp *.mod $(lib_module); fi
 endif
+
+#---------------------------------------------------------------------------
+# EXECUTABLE
+#---------------------------------------------------------------------------
+
 $(bin)/:
 	mkdir -p $(bin)/
 Ganlib: libGanlib.a GANMAIN.o $(bin)/
 	$(F90) $(opt) $(COMP) GANMAIN.o $(lib)/libGanlib.a $(LFLAGS) -o Ganlib
 	cp $@ $(bin)/$@
+
+#---------------------------------------------------------------------------
+# CLEANUP
+#---------------------------------------------------------------------------
+
 clean:
 	/bin/rm -f *.o *.mod *.a sub-make temp.* Ganlib* $(DEPS_MK) *.pp.f *.pp.f90 ._*

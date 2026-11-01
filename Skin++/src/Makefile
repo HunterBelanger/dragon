@@ -27,6 +27,10 @@ else
   FOMP =
 endif
 
+#---------------------------------------------------------------------------
+# COMPILER SELECTION
+#---------------------------------------------------------------------------
+
 ifeq ($(intel),1)
   fcompiler = ifort
   ccompiler = icpc
@@ -44,6 +48,10 @@ else
     endif
   endif
 endif
+
+#---------------------------------------------------------------------------
+# OPERATING SYSTEM CONFIGURATION
+#---------------------------------------------------------------------------
 
 clib = -lstdc++
 ifeq ($(OS),Darwin)
@@ -98,6 +106,10 @@ endif
 endif
 INCLUDE = -I../../Ganlib/src/
 
+#---------------------------------------------------------------------------
+# LIBRARY AND MODULE DIRECTORIES
+#---------------------------------------------------------------------------
+
 ifeq ($(intel),1)
   FFLAGS = -fPIC
   FFLAG77 = -fPIC
@@ -139,44 +151,161 @@ else
   endif
 endif
 
+#-----------------------------------------------------------------------------
+# BUILD MODES
+#
+# hdf5=1        Build with HDF5 support.
+#
+# debug=1       Debug build with runtime checks and diagnostic initialization.
+#               It takes priority over fast build mode.
+#
+# fast=1        Optimized build. Additional architecture-specific and
+#               floating-point optimization flags are enabled only with
+#               the GNU compiler toolchain.
+#-----------------------------------------------------------------------------
+
 ifeq ($(hdf5),1)
   CFLAGS += -DHDF5_LIB -I${HDF5_INC}
   LFLAGS += -L${HDF5_API} -lhdf5
 endif
 
+ifeq ($(debug),1)
+  opt = -O0
+  BUILD_FLAGS += -fno-omit-frame-pointer
+
+  ifeq ($(fcompiler),gfortran)
+    FORTRAN_DEBUG_FLAGS += \
+      -fcheck=all \
+      -fbacktrace \
+      -finit-real=snan \
+      -finit-integer=-999999 \
+      -ffpe-trap=invalid,zero,overflow
+  endif
+
+  # Print warning if both debug and fast mode are enabled
+  ifeq ($(fast),1)
+    $(warning Debug mode takes priority; fast optimization flags are disabled.)
+  endif
+
+else
+
+  ifeq ($(fast),1)
+    opt = -O3
+    ifeq ($(fcompiler),gfortran)
+      BUILD_FLAGS += \
+        -march=native \
+        -freciprocal-math \
+        -fno-math-errno \
+        -fno-trapping-math \
+        -ffp-contract=fast
+    else
+      $(warning Additional fast flags are available only with the GNU compiler toolchain; using -O3 only.)
+    endif
+  else
+    opt = -O
+  endif
+
+endif
+
+# Preserve the existing AIX optimization level for IBM compilers
+ifeq ($(OS),AIX)
+  ifneq ($(fcompiler),gfortran)
+    opt = -O4
+  endif
+endif
+
+# Retain debug symbols in all configurations so routine names and source
+# locations remain available in backtraces and profiling output
+opt += -g
+
+# Update the compiler flags
+FFLAGS  += $(BUILD_FLAGS) $(FORTRAN_DEBUG_FLAGS)
+FFLAG77 += $(BUILD_FLAGS) $(FORTRAN_DEBUG_FLAGS)
+CFLAGS  += $(BUILD_FLAGS)
+
+#---------------------------------------------------------------------------
+# SOURCE AND OBJECT FILES
+#---------------------------------------------------------------------------
+
 SRCC = $(shell ls *.cxx)
 OBJC = $(SRCC:.cxx=.o)
+
+#---------------------------------------------------------------------------
+# TARGETS
+#---------------------------------------------------------------------------
+
 all : sub-make Skin++
 ifeq ($(openmp),1)
-	@echo 'Skin++: openmp is defined'
+	@echo "Skin++: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'Skin++: intel is defined'
+	@echo "Skin++: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'Skin++: nvidia is defined'
+	@echo "Skin++: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'Skin++: llvm is defined'
+	@echo "Skin++: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'Skin++: hdf5 is defined'
+	@echo "Skin++: hdf5 is defined"
 endif
+ifeq ($(debug),1)
+	@echo "Skin++: debug is defined"
+endif
+ifeq ($(fast),1)
+	@echo "Skin++: fast is defined"
+endif
+
+# Preserve the original subordinate-library configuration for ordinary
+# builds. Propagate the fully resolved flags only when debug or fast mode
+# is explicitly selected.
+SUBMAKE_BUILD_FLAGS =
+
+ifneq (,$(filter 1,$(debug) $(fast)))
+  SUBMAKE_BUILD_FLAGS += \
+    FFLAGS="$(FFLAGS)" \
+    FFLAG77="$(FFLAG77)" \
+    CFLAGS="$(CFLAGS)" \
+    LFLAGS="$(LFLAGS)" \
+    opt="$(opt)"
+endif
+
 sub-make:
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) -C ../../Donjon/src
+
+#---------------------------------------------------------------------------
+# COMPILATION RULES
+#---------------------------------------------------------------------------
+
 %.o : %.cxx
 	$(C) $(CFLAGS) $(FLAGS) $(opt) $(COMP) $(INCLUDE) -c $< -o $@
+
+#---------------------------------------------------------------------------
+# LIBRARY
+#---------------------------------------------------------------------------
+
 $(lib)/:
 	mkdir -p $(lib)/
 libSkin++.a: $(OBJC) $(lib)/
 	ar r $@ $(OBJC)
 	cp $@ $(lib)/$@
+
+#---------------------------------------------------------------------------
+# EXECUTABLE
+#---------------------------------------------------------------------------
+
 $(bin)/:
 	mkdir -p $(bin)/
 Skin++: libSkin++.a Skin++.o $(bin)/ sub-make
 	$(F90) $(opt) $(FOMP) Skin++.o $(lib)/libSkin++.a $(libDon)/libDonjon.a $(libDra)/libDragon.a $(libTri)/libTrivac.a \
 	$(libDra)/libDragon.a $(libUtl)/libUtilib.a $(libGan)/libGanlib.a $(clib) $(LFLAGS) -o Skin++
 	cp $@ $(bin)/$@
+
+#---------------------------------------------------------------------------
+# CLEANUP
+#---------------------------------------------------------------------------
+
 clean:
 	$(MAKE) -C ../../Donjon/src clean
 	/bin/rm -f *.o *.a sub-make Skin++
