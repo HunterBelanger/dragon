@@ -5,7 +5,6 @@
 #
 #---------------------------------------------------------------------------
 #
-
 ARCH = $(shell uname -m)
 ifneq (,$(filter $(ARCH),aarch64 arm64))
   nbit =
@@ -22,7 +21,6 @@ OS = $(shell uname -s | cut -d"_" -f1)
 opt = -O -g
 PREPRO = cpp
 .DEFAULT_GOAL := all
-.PHONY: all sub-make clean
 
 ifeq ($(openmp),1)
   COMP = -fopenmp
@@ -335,26 +333,39 @@ endif
 all: sub-make Donjon
 
 ifeq ($(openmp),1)
-	@echo 'Donjon: openmp is defined'
+	@echo "Donjon: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'Donjon: intel is defined'
+	@echo "Donjon: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'Donjon: nvidia is defined'
+	@echo "Donjon: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'Donjon: llvm is defined'
+	@echo "Donjon: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'Donjon: hdf5 is defined'
+	@echo "Donjon: hdf5 is defined"
 endif
 ifeq ($(debug),1)
-	@echo 'Donjon: debug is defined'
-else
-  ifeq ($(fast),1)
-	  @echo 'Donjon: fast is defined'
-  endif
+	@echo "Donjon: debug is defined"
+endif
+ifeq ($(fast),1)
+	@echo "Donjon: fast is defined"
+endif
+
+# Preserve the original subordinate-library configuration for ordinary
+# builds. Propagate the fully resolved flags only when debug or fast mode
+# is explicitly selected.
+SUBMAKE_BUILD_FLAGS =
+
+ifneq (,$(filter 1,$(debug) $(fast)))
+  SUBMAKE_BUILD_FLAGS += \
+    FFLAGS="$(FFLAGS)" \
+    FFLAG77="$(FFLAG77)" \
+    CFLAGS="$(CFLAGS)" \
+    LFLAGS="$(LFLAGS)" \
+    opt="$(opt)"
 endif
 
 # Propagate the selected build modes to Dragon, Trivac, Ganlib and Utilib
@@ -366,6 +377,7 @@ sub-make:
 	        hdf5=$(hdf5) \
 	        debug=$(debug) \
 	        fast=$(fast) \
+	        $(SUBMAKE_BUILD_FLAGS) \
 	        -C ../../Dragon/src
 
 #---------------------------------------------------------------------------

@@ -5,7 +5,6 @@
 #
 #---------------------------------------------------------------------------
 #
-
 ARCH = $(shell uname -m)
 ifneq (,$(filter $(ARCH),aarch64 arm64))
   nbit =
@@ -315,26 +314,25 @@ endif
 
 all : sub-make Dragon
 ifeq ($(openmp),1)
-	@echo 'Dragon: openmp is defined'
+	@echo "Dragon: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'Dragon: intel is defined'
+	@echo "Dragon: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'Dragon: nvidia is defined'
+	@echo "Dragon: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'Dragon: llvm is defined'
+	@echo "Dragon: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'Dragon: hdf5 is defined'
+	@echo "Dragon: hdf5 is defined"
 endif
 ifeq ($(debug),1)
-	@echo 'Dragon: debug is defined'
-else
-  ifeq ($(fast),1)
-	  @echo 'Dragon: fast is defined'
-  endif
+	@echo "Dragon: debug is defined"
+endif
+ifeq ($(fast),1)
+	@echo "Dragon: fast is defined"
 endif
 
 # Preserve the original subordinate-library configuration for ordinary

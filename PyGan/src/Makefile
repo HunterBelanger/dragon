@@ -18,6 +18,11 @@ export PYTHONPATH
 
 # Build defaults and phony targets
 .DEFAULT_GOAL := all
+.PHONY: all sub-make clean
+
+#---------------------------------------------------------------------------
+# COMPILER SELECTION
+#---------------------------------------------------------------------------
 
 ifeq ($(intel),1)
   ifeq ($(INTELTOOLS),)
@@ -59,83 +64,108 @@ all: donjon
 checkPython: ; @which python3 > /dev/null
 ganlib: sub-make-ganlib pygan-ganlib
 ifeq ($(openmp),1)
-	@echo 'pygan_ganlib: openmp is defined'
+	@echo "pygan_ganlib: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'pygan_ganlib: intel is defined'
+	@echo "pygan_ganlib: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'pygan_ganlib: nvidia is defined'
+	@echo "pygan_ganlib: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'pygan_ganlib: llvm is defined'
+	@echo "pygan_ganlib: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'pygan_ganlib: hdf5 is defined'
+	@echo "pygan_ganlib: hdf5 is defined"
 endif
 trivac: sub-make-trivac pygan-trivac
 ifeq ($(openmp),1)
-	@echo 'pygan_trivac: openmp is defined'
+	@echo "pygan_trivac: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'pygan_trivac: intel is defined'
+	@echo "pygan_trivac: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'pygan_trivac: nvidia is defined'
+	@echo "pygan_trivac: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'pygan_trivac: llvm is defined'
+	@echo "pygan_trivac: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'pygan_trivac: hdf5 is defined'
+	@echo "pygan_trivac: hdf5 is defined"
 endif
 dragon: sub-make-dragon pygan-dragon
 ifeq ($(openmp),1)
-	@echo 'pygan_dragon: openmp is defined'
+	@echo "pygan_dragon: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'pygan_dragon: intel is defined'
+	@echo "pygan_dragon: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'pygan_dragon: nvidia is defined'
+	@echo "pygan_dragon: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'pygan_dragon: llvm is defined'
+	@echo "pygan_dragon: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'pygan_dragon: hdf5 is defined'
+	@echo "pygan_dragon: hdf5 is defined"
 endif
 donjon: sub-make-donjon pygan-donjon
 ifeq ($(openmp),1)
-	@echo 'pygan_donjon: openmp is defined'
+	@echo "pygan_donjon: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'pygan_donjon: intel is defined'
+	@echo "pygan_donjon: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'pygan_donjon: nvidia is defined'
+	@echo "pygan_donjon: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'pygan_donjon: llvm is defined'
+	@echo "pygan_donjon: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'pygan_donjon: hdf5 is defined'
+	@echo "pygan_donjon: hdf5 is defined"
 endif
+
+# Preserve the original subordinate-library configuration for ordinary
+# builds. Propagate the fully resolved flags only when debug or fast mode
+# is explicitly selected.
+SUBMAKE_BUILD_FLAGS =
+
+ifneq (,$(filter 1,$(debug) $(fast)))
+  SUBMAKE_BUILD_FLAGS += \
+    FFLAGS="$(FFLAGS)" \
+    FFLAG77="$(FFLAG77)" \
+    CFLAGS="$(CFLAGS)" \
+    LFLAGS="$(LFLAGS)" \
+    opt="$(opt)"
+endif
+
 sub-make-ganlib:
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) -C ../../Ganlib/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Ganlib/src
 sub-make-trivac: sub-make-ganlib
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) -C ../../Utilib/src
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) -C ../../Trivac/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) $(SUBMAKE_BUILD_FLAGS) -C ../../Utilib/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Trivac/src
 sub-make-dragon: sub-make-trivac
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) -C ../../Dragon/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Dragon/src
 sub-make-donjon: sub-make-dragon
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) -C ../../Donjon/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Donjon/src
+
+#---------------------------------------------------------------------------
+# LIBRARY
+#---------------------------------------------------------------------------
+
 libGanlib.a: $(lib)/ sub-make-ganlib
 	cp $(libGan)/libGanlib.a .
 	ar -d libGanlib.a xabort_c.o
 	mv libGanlib.a $(lib)
 $(lib)/:
 	mkdir -p $(lib)/
+
+#---------------------------------------------------------------------------
+# EXECUTABLE
+#---------------------------------------------------------------------------
+
 pygan-ganlib: libGanlib.a sub-make-ganlib checkPython
 	mkdir -p $(DIRNAME)
 	cp *.[ch] $(DIRNAME)
@@ -188,9 +218,14 @@ else
 endif
 	cp -R $(DIRNAME)/$(pylib)/* $(lib)/
 	/bin/rm -rf $(DIRNAME)
-	@echo 'makefile PYTHONPATH=' $(PYTHONPATH)
+	@echo "makefile PYTHONPATH=" $(PYTHONPATH)
+
+#---------------------------------------------------------------------------
+# CLEANUP
+#---------------------------------------------------------------------------
+
 clean:
-	@echo 'clean PyGan'
+	@echo "clean PyGan"
 	$(MAKE) -C ../../Dragon/src clean
 	$(MAKE) -C ../../Donjon/src clean
 	/bin/rm -r -f ../lib

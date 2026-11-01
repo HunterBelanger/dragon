@@ -20,11 +20,16 @@ DIRNAME = $(shell uname -sm | sed 's/[ ]/_/')
 OS = $(shell uname -s | cut -d"_" -f1)
 opt = -O -g
 .DEFAULT_GOAL := all
+.PHONY: all sub-make clean
 ifeq ($(openmp),1)
   COMP = -fopenmp
 else
   COMP =
 endif
+
+#---------------------------------------------------------------------------
+# COMPILER SELECTION
+#---------------------------------------------------------------------------
 
 ifeq ($(intel),1)
   fcompiler = ifort
@@ -44,6 +49,10 @@ else
   endif
 endif
 
+#---------------------------------------------------------------------------
+# PYTHON SELECTION
+#---------------------------------------------------------------------------
+
 ifeq ($(OS),AIX)
   PY := python
 else
@@ -52,6 +61,10 @@ else
     PY := $(shell command -v python 2>/dev/null)
   endif
 endif
+
+#---------------------------------------------------------------------------
+# OPERATING SYSTEM CONFIGURATION
+#---------------------------------------------------------------------------
 
 ifeq ($(OS),Darwin)
   ifeq ($(openmp),1)
@@ -98,6 +111,11 @@ endif
 endif
 endif
 endif
+
+#---------------------------------------------------------------------------
+# GFORTRAN BASE FLAGS
+#---------------------------------------------------------------------------
+
 ifeq ($(fcompiler),gfortran)
   ifneq (,$(filter $(ARCH),i386 i686 x86_64))
     summary =
@@ -110,6 +128,10 @@ ifeq ($(fcompiler),gfortran)
   FFLAGS += $(summary)
   FFLAG77 += -frecord-marker=4 $(summary)
 endif
+
+#---------------------------------------------------------------------------
+# LIBRARY AND MODULE DIRECTORIES
+#---------------------------------------------------------------------------
 
 ifeq ($(intel),1)
   FFLAGS = -fPIC
@@ -150,11 +172,82 @@ else
   endif
 endif
 
+#-----------------------------------------------------------------------------
+# BUILD MODES
+#
+# hdf5=1        Build with HDF5 support.
+#
+# debug=1       Debug build with runtime checks and diagnostic initialization.
+#               It takes priority over fast build mode.
+#
+# fast=1        Optimized build. Additional architecture-specific and
+#               floating-point optimization flags are enabled only with
+#               the GNU compiler toolchain.
+#-----------------------------------------------------------------------------
+
 ifeq ($(hdf5),1)
   FLAGS += -DHDF5_LIB -I${HDF5_INC}
   FFLAGS += -I${HDF5_INC}
   LFLAGS += -L${HDF5_API} -lhdf5
 endif
+
+ifeq ($(debug),1)
+  opt = -O0
+  BUILD_FLAGS += -fno-omit-frame-pointer
+
+  ifeq ($(fcompiler),gfortran)
+    FORTRAN_DEBUG_FLAGS += \
+      -fcheck=all \
+      -fbacktrace \
+      -finit-real=snan \
+      -finit-integer=-999999 \
+      -ffpe-trap=invalid,zero,overflow
+  endif
+
+  # Print warning if both debug and fast mode are enabled
+  ifeq ($(fast),1)
+    $(warning Debug mode takes priority; fast optimization flags are disabled.)
+  endif
+
+else
+
+  ifeq ($(fast),1)
+    opt = -O3
+    ifeq ($(fcompiler),gfortran)
+      BUILD_FLAGS += \
+        -march=native \
+        -freciprocal-math \
+        -fno-math-errno \
+        -fno-trapping-math \
+        -ffp-contract=fast
+    else
+      $(warning Additional fast flags are available only with the GNU compiler toolchain; using -O3 only.)
+    endif
+  else
+    opt = -O
+  endif
+
+endif
+
+# Preserve the existing AIX optimization level for IBM compilers
+ifeq ($(OS),AIX)
+  ifneq ($(fcompiler),gfortran)
+    opt = -O4
+  endif
+endif
+
+# Retain debug symbols in all configurations so routine names and source
+# locations remain available in backtraces and profiling output
+opt += -g
+
+# Update the compiler flags
+FFLAGS  += $(BUILD_FLAGS) $(FORTRAN_DEBUG_FLAGS)
+FFLAG77 += $(BUILD_FLAGS) $(FORTRAN_DEBUG_FLAGS)
+CFLAGS  += $(BUILD_FLAGS)
+
+#---------------------------------------------------------------------------
+# SOURCE AND OBJECT FILES
+#---------------------------------------------------------------------------
 
 SRCC = $(shell ls *.c 2>/dev/null)
 SRC77 = $(shell ls *.f 2>/dev/null)
@@ -164,6 +257,10 @@ OBJC = $(SRCC:.c=.o)
 OBJ90 = $(patsubst %.f90,%.o,$(patsubst %.F90,%.o,$(SRC90)))
 OBJ77 = $(SRC77:.f=.o)
 OBJF77 = $(SRCF77:.F=.o)
+
+#---------------------------------------------------------------------------
+# FORTRAN MODULE DEPENDENCIES
+#---------------------------------------------------------------------------
 
 ifneq ($(filter Darwin Linux,$(OS)),)
 SUBMAKE_DEPS := | sub-make
@@ -184,25 +281,55 @@ ifneq ($(findstring -j,$(MAKEFLAGS)),)
 endif
 endif
 
-all : sub-make Trivac
+#---------------------------------------------------------------------------
+# TARGETS
+#---------------------------------------------------------------------------
+
+all: sub-make Trivac
 ifeq ($(openmp),1)
-	@echo 'Trivac: openmp is defined'
+	@echo "Trivac: openmp is defined"
 endif
 ifeq ($(intel),1)
-	@echo 'Trivac: intel is defined'
+	@echo "Trivac: intel is defined"
 endif
 ifeq ($(nvidia),1)
-	@echo 'Trivac: nvidia is defined'
+	@echo "Trivac: nvidia is defined"
 endif
 ifeq ($(llvm),1)
-	@echo 'Trivac: llvm is defined'
+	@echo "Trivac: llvm is defined"
 endif
 ifeq ($(hdf5),1)
-	@echo 'Trivac: hdf5 is defined'
+	@echo "Trivac: hdf5 is defined"
 endif
+ifeq ($(debug),1)
+	@echo "Trivac: debug is defined"
+endif
+ifeq ($(fast),1)
+	@echo "Trivac: fast is defined"
+endif
+
+# Preserve the original subordinate-library configuration for ordinary
+# builds. Propagate the fully resolved flags only when debug or fast mode
+# is explicitly selected.
+SUBMAKE_BUILD_FLAGS =
+
+ifneq (,$(filter 1,$(debug) $(fast)))
+  SUBMAKE_BUILD_FLAGS += \
+    FFLAGS="$(FFLAGS)" \
+    FFLAG77="$(FFLAG77)" \
+    CFLAGS="$(CFLAGS)" \
+    LFLAGS="$(LFLAGS)" \
+    opt="$(opt)"
+endif
+
 sub-make:
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) -C ../../Utilib/src
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) -C ../../Ganlib/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) $(SUBMAKE_BUILD_FLAGS) -C ../../Utilib/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Ganlib/src
+
+#---------------------------------------------------------------------------
+# COMPILATION RULES
+#---------------------------------------------------------------------------
+
 %.o : %.c $(SUBMAKE_DEPS)
 	$(C) $(CFLAGS) $(FLAGS) $(opt) $(COMP) -c $< -o $@
 %.o : %.f90 $(SUBMAKE_DEPS)
@@ -217,6 +344,11 @@ sub-make:
 	$(PREPRO) -P -W -traditional $(FLAGS) $(FMPI) $< $(@:.o=.pp.f)
 	$(F90) $(FFLAG77) $(opt) $(COMP) $(INCLUDE) -c $(@:.o=.pp.f) -o $@
 	/bin/rm -f $(@:.o=.pp.f)
+
+#---------------------------------------------------------------------------
+# LIBRARY
+#---------------------------------------------------------------------------
+
 $(lib)/:
 	mkdir -p $(lib)/
 ifneq ($(filter Darwin Linux,$(OS)),)
@@ -228,12 +360,22 @@ libTrivac.a: $(OBJC) $(OBJ90) $(OBJ77) $(OBJF77) $(lib)/
 	ar r $@ $(OBJC) $(OBJ90) $(OBJ77) $(OBJF77)
 	cp $@ $(lib)/$@
 endif
+
+#---------------------------------------------------------------------------
+# EXECUTABLE
+#---------------------------------------------------------------------------
+
 $(bin)/:
 	mkdir -p $(bin)/
 Trivac: libTrivac.a TRIVAC.o $(bin)/ sub-make
 	$(F90) $(opt) $(COMP) TRIVAC.o $(lib)/libTrivac.a $(libUtl)/libUtilib.a \
 	$(libGan)/libGanlib.a $(LFLAGS) -o Trivac
 	cp $@ $(bin)/$@
+
+#---------------------------------------------------------------------------
+# CLEANUP
+#---------------------------------------------------------------------------
+
 clean:
 	$(MAKE) -C ../../Utilib/src clean
 	$(MAKE) -C ../../Ganlib/src clean
