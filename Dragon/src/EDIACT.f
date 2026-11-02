@@ -65,13 +65,25 @@
       CHARACTER   CACTI*12,CM*2,HMAKE(100)*8,HNEW*12,TEXT12*12,HSMG*131
       LOGICAL     LMEVF,LLCM
       DOUBLE PRECISION DVOL,DFLI,DTMP,QEN,ERR
+*----
+*  ALLOCATABLE ARRAYS
+*----
       INTEGER, ALLOCATABLE, DIMENSION(:) :: ISOMIX
-      INTEGER, ALLOCATABLE, DIMENSION(:,:) :: KCJJ,HNISO
-      INTEGER, ALLOCATABLE, DIMENSION(:,:,:) :: KFJJ
-      REAL, ALLOCATABLE, DIMENSION(:) :: CXSV,CSCAT
-      REAL, ALLOCATABLE, DIMENSION(:,:) :: RXSV,RSCAT
+      INTEGER, ALLOCATABLE, DIMENSION(:,:) :: HNISO
+      REAL, ALLOCATABLE, DIMENSION(:) :: CXSV
+      REAL, ALLOCATABLE, DIMENSION(:,:) :: RXSV
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:) :: DFLX,DXSV
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:,:) :: DSCAT
+      !-- Pointers arrays used for SCAT information access (pinning)
+      TYPE(C_PTR) IJJ_PTR,NJJ_PTR,IPOS_PTR,SCAT_PTR
+      TYPE VECTOR_ARRAY
+        INTEGER, POINTER, DIMENSION(:) :: IJJ,NJJ,IPOS
+        REAL, POINTER, DIMENSION(:) :: SCATR
+      END TYPE VECTOR_ARRAY
+      TYPE(VECTOR_ARRAY), ALLOCATABLE, DIMENSION(:) :: SCAT_V
+      TYPE(C_PTR) IJJC_PTR,NJJC_PTR,SCATC_PTR
+      INTEGER, POINTER, DIMENSION(:) :: IJJC,NJJC
+      REAL, POINTER, DIMENSION(:) :: SCATC
 *----
 *  SCRATCH STORAGE ALLOCATION
 *   RXSV    real microscopic cross section/flux (vector- full group
@@ -82,8 +94,7 @@
 *           RXSV(ig,3+NL->2+NL+NED) = additional xs;
 *           RXSV(ig,3+NL+NED)= tranc;
 *           RXSV(ig,4+NL+NED)= chi.
-*   KFJJ    scattering vector index (vector- full group structure).
-*   RSCAT   real microscopic scattering x-s (vector- full group
+*   SCATR   real microscopic scattering x-s (vector- full group
 *           structure):
 *   DFLX    double flux.
 *   DXSV    double microscopic reaction rates (vector- condensed group
@@ -92,18 +103,16 @@
 *           structure).
 *   CXSV    real microscopic cross section/flux (vector- condensed
 *           group structure).
-*   KCJJ    scattering vector index (vector- condensed group structure).
-*   CSCAT   real microscopic scattering rate (vector- condensed group
+*   SCATC   real microscopic scattering rate (vector- condensed group
 *           structure).
 *   HNISO   isotope name vector.
 *   ISOMIX  mixture number associated with new isotope.
 *----
-      ALLOCATE(ISOMIX(NACTI*NMERGE*NBISO),KFJJ(NGROUP,3,NL),
-     > KCJJ(NGCOND,2),HNISO(3,NACTI*NMERGE*NBISO))
-      ALLOCATE(RXSV(NGROUP,NL+NED+4),RSCAT(NGROUP*NGROUP,NL),
-     > CXSV(NGCOND),CSCAT(NGCOND*NGCOND))
+      ALLOCATE(ISOMIX(NACTI*NMERGE*NBISO),HNISO(3,NACTI*NMERGE*NBISO))
+      ALLOCATE(RXSV(NGROUP,NL+NED+4),CXSV(NGCOND))
       ALLOCATE(DFLX(NGCOND,NMERGE),DXSV(NGCOND,NL+NED+4),
      > DSCAT(NGCOND,NGCOND,NL))
+      ALLOCATE(SCAT_V(NL))
 *----
 *  EVALUATE INTEGRATED FLUX
 *----
@@ -146,15 +155,13 @@
 *  READ MICROSCOPIC CROSS SECTIONS 'SIGS'//CM, 'SCAT'//CM, 'NTOT0',
 * 'NUSIGF', 'CHI', HVECT.
 *----
-            DO 114 INAM=1,MAXH+NL
-              HMAKE(INAM)=' '
- 114        CONTINUE
-        KPLIB=IPISO(ISO) ! set ISO-th isotope
-        IF(.NOT.C_ASSOCIATED(KPLIB)) THEN
-          WRITE(HSMG,'(17HEDIACT: ISOTOPE '',3A4,16H'' IS NOT AVAILAB,
-     >    19HLE IN THE MICROLIB.)') (ISONAM(I0,ISO),I0=1,3)
-          CALL XABORT(HSMG)
-        ENDIF
+            HMAKE(:MAXH+NL)=' '
+            KPLIB=IPISO(ISO) ! set ISO-th isotope
+            IF(.NOT.C_ASSOCIATED(KPLIB)) THEN
+              WRITE(HSMG,'(17HEDIACT: ISOTOPE '',3A4,12H'' IS NOT AVA,
+     >        23HILABLE IN THE MICROLIB.)') (ISONAM(I0,ISO),I0=1,3)
+              CALL XABORT(HSMG)
+            ENDIF
             CALL LCMGET(KPLIB,'AWR',AWR)
             IF(EMEVF2(ISO).GT.0.0) EVF=EMEVF2(ISO)
             CALL LCMLEN(KPLIB,'MEVF',LENGTH,ITYLCM)
@@ -171,15 +178,21 @@
               ENDIF
               CALL LCMLEN(KPLIB,'NJJS'//CM,LENGTH,ITYLCM)
               IF(LENGTH.EQ.NGROUP) THEN
-                CALL LCMGET(KPLIB,'NJJS'//CM,KFJJ(1,1,IL))
-                CALL LCMGET(KPLIB,'IJJS'//CM,KFJJ(1,2,IL))
-                CALL LCMGET(KPLIB,'SCAT'//CM,RSCAT(1,IL))
+                CALL LCMLEN(KPLIB,'SCAT'//CM,NXSCMP,ITYLCM)
+                CALL LCMGPD(KPLIB,'NJJS'//CM,NJJ_PTR)
+                CALL LCMGPD(KPLIB,'IJJS'//CM,IJJ_PTR)
+                CALL LCMGPD(KPLIB,'SCAT'//CM,SCAT_PTR)
+                CALL C_F_POINTER(NJJ_PTR,SCAT_V(IL)%NJJ,(/ NGROUP /))
+                CALL C_F_POINTER(IJJ_PTR,SCAT_V(IL)%IJJ,(/ NGROUP /))
+                CALL C_F_POINTER(SCAT_PTR,SCAT_V(IL)%SCATR,(/ NXSCMP /))
+                IPOS_PTR=LCMARA(NGROUP)
+                CALL C_F_POINTER(IPOS_PTR,SCAT_V(IL)%IPOS,(/ NGROUP /))
                 HMAKE(MAXH+IL)=CM
                 IPO=0
                 DO 112 IGR=1,NGROUP
-                  KFJJ(IGR,3,IL)=IPO+1
-                  IPO=IPO+KFJJ(IGR,1,IL)
- 112            CONTINUE
+                  SCAT_V(IL)%IPOS(IGR)=IPO+1
+                  IPO=IPO+SCAT_V(IL)%NJJ(IGR)
+  112           CONTINUE
               ELSE
                 HMAKE(MAXH+IL)=' '
               ENDIF
@@ -253,8 +266,8 @@
 *----
 *  IGRCND IS THE SECONDARY GROUP.
 *----
-                          NGSCAT=KFJJ(IGR,1,IL)
-                          IGSCAT=KFJJ(IGR,2,IL)
+                          NGSCAT=SCAT_V(IL)%NJJ(IGR)
+                          IGSCAT=SCAT_V(IL)%IJJ(IGR)
                           JGRFIN=0
                           DO 170 JGRCND=1,NGCOND
 *----
@@ -265,9 +278,9 @@
                             J2=MIN(JGRFIN,IGSCAT)
                             J1=MAX(JGRDEB,IGSCAT-NGSCAT+1)
                             DTMP=0.0D0
-                            IPO=KFJJ(IGR,3,IL)+IGSCAT-J2
+                            IPO=SCAT_V(IL)%IPOS(IGR)+IGSCAT-J2
                             DO 171 JGR=J2,J1,-1
-                              DTMP=DTMP+DBLE(RSCAT(IPO,IL)*
+                              DTMP=DTMP+DBLE(SCAT_V(IL)%SCATR(IPO)*
      >                          FLUXES(IREGIO,JGR)*VOL)
                               IPO=IPO+1
  171                        CONTINUE
@@ -355,29 +368,39 @@
                     CALL LCMPUT(IPEDIT,HMAKE(J),NGCOND,2,CXSV)
                   ENDIF
  220            CONTINUE
+                KGAR=0
                 DO 230 IL=1,NL
                   IF(HMAKE(MAXH+IL).NE.' ') THEN
-                    KGAR=0
-                    DO 231 IG2=1,NGCOND
+                    NJJC_PTR=LCMARA(NGCOND)
+                    IJJC_PTR=LCMARA(NGCOND)
+                    CALL C_F_POINTER(NJJC_PTR,NJJC,(/ NGCOND /))
+                    CALL C_F_POINTER(IJJC_PTR,IJJC,(/ NGCOND /))
+                    DO 232 IG2=1,NGCOND
                       IGMIN=IG2
                       IGMAX=IG2
-                      DO 232 IG1=NGCOND,1,-1
+                      DO 231 IG1=NGCOND,1,-1
                         IF(DSCAT(IG1,IG2,IL).NE.0.0D0) THEN
                           IGMIN=MIN(IGMIN,IG1)
                           IGMAX=MAX(IGMAX,IG1)
                         ENDIF
- 232                  CONTINUE
-                      KCJJ(IG2,1)=IGMAX-IGMIN+1
-                      KCJJ(IG2,2)=IGMAX
-                      DO 233 IG1=IGMAX,IGMIN,-1
+ 231                  CONTINUE
+                      NJJC(IG2)=IGMAX-IGMIN+1
+                      IJJC(IG2)=IGMAX
+                      KGAR=KGAR+NJJC(IG2)
+ 232                CONTINUE
+                    SCATC_PTR=LCMARA(KGAR)
+                    CALL C_F_POINTER(SCATC_PTR,SCATC,(/ KGAR /))
+                    KGAR=0
+                    DO 234 IG2=1,NGCOND
+                      DO 233 IG1=IJJC(IG2),IJJC(IG2)-NJJC(IG2)+1,-1
                         KGAR=KGAR+1
-                        CSCAT(KGAR)=REAL(DSCAT(IG1,IG2,IL))
+                        SCATC(KGAR)=REAL(DSCAT(IG1,IG2,IL))
  233                  CONTINUE
- 231                CONTINUE
+ 234                CONTINUE
                     CM=HMAKE(MAXH+IL)(:2)
-                    CALL LCMPUT(IPEDIT,'NJJS'//CM,NGCOND,1,KCJJ(1,1))
-                    CALL LCMPUT(IPEDIT,'IJJS'//CM,NGCOND,1,KCJJ(1,2))
-                    CALL LCMPUT(IPEDIT,'SCAT'//CM,KGAR,2,CSCAT)
+                    CALL LCMPPD(IPEDIT,'NJJS'//CM,NGCOND,1,NJJC_PTR)
+                    CALL LCMPPD(IPEDIT,'IJJS'//CM,NGCOND,1,IJJC_PTR)
+                    CALL LCMPPD(IPEDIT,'SCAT'//CM,KGAR,2,SCATC_PTR)
                   ENDIF
  230            CONTINUE
                 CALL LCMSIX(IPEDIT,' ',2)
@@ -432,9 +455,10 @@
 *----
 *  SCRATCH STORAGE DEALLOCATION
 *----
+      DEALLOCATE(SCAT_V)
       DEALLOCATE(DSCAT,DXSV,DFLX)
-      DEALLOCATE(CSCAT,CXSV,RSCAT,RXSV)
-      DEALLOCATE(HNISO,KCJJ,KFJJ,ISOMIX)
+      DEALLOCATE(CXSV,RXSV)
+      DEALLOCATE(HNISO,ISOMIX)
       RETURN
 *
  300  FORMAT(//' MICROSCOPIC ACTIVITY XS FOR MATERIAL NUMBER : ',I5/

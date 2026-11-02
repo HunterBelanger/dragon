@@ -1,12 +1,10 @@
 *DECK EPCRMS
-      SUBROUTINE EPCRMS(IPMIC,IPRINT,NGR,NXS,NMIXT,NIFISS,
-     >                  NAMDXS,XSMAC)
+      SUBROUTINE EPCRMS(IPMIC,IPRINT,NGR,NXS,NMIXT,NIFISS,NAMDXS,XSMAC)
 *
 *-----------------------------------------------------------------------
 *
 *Purpose:
-*  Add perturbation to base cross section and save
-*  on MACROLIB.
+*  Add perturbation to base cross section and save on MACROLIB.
 *
 *Copyright:
 * Copyright (C) 2009 Ecole Polytechnique de Montreal
@@ -53,19 +51,21 @@
 *----
 *  Allocatable arrays
 *----
-      INTEGER, ALLOCATABLE, DIMENSION(:) :: IJJ,IPO
-      REAL, ALLOCATABLE, DIMENSION(:) :: XSREC,XSSCMP
+      REAL, ALLOCATABLE, DIMENSION(:) :: XSREC
       REAL, ALLOCATABLE, DIMENSION(:,:) :: XSFIS
+      !-- Pointers arrays used for SCAT information access (pinning)
+      TYPE(C_PTR) IJJ_PTR,IPOS_PTR,XSSCMP_PTR
+      INTEGER, POINTER, DIMENSION(:) :: IJJ,IPOS
+      REAL, POINTER, DIMENSION(:) :: XSSCMP
 *----
 *  Scratch storage allocation
 *   XSREC   Macroscopic vector XS
 *   XSFIS   Macroscopic vector fission XS
 *   XSSCMP  Compressed macroscopic scattering matrix
 *   IJJ     IJJ scattering index
-*   IPO     IPO scattering index
+*   IPOS    IPOS scattering index
 *----
-      ALLOCATE(IJJ(NMIXT),IPO(NMIXT))
-      ALLOCATE(XSREC(NMIXT),XSFIS(NMIXT,NIFISS),XSSCMP(NGR*NMIXT))
+      ALLOCATE(XSREC(NMIXT),XSFIS(NMIXT,NIFISS))
 *----
 *  Write header
 *----
@@ -84,8 +84,7 @@
               write(6,*) NAMDXS(IXS),IGR
               WRITE(IOUT,'(1P,3E12.4)')
      >        (XSREC(IMIX),XSMAC(IGR,IXS,IMIX,1),
-     >         XSREC(IMIX)+XSMAC(IGR,IXS,IMIX,1),
-     >         IMIX=1,NMIXT)
+     >         XSREC(IMIX)+XSMAC(IGR,IXS,IMIX,1),IMIX=1,NMIXT)
             ENDIF
             DO IMIX=1,NMIXT
               IF(ABS(XSREC(IMIX)) .LT. ABS(XSMAC(IGR,IXS,IMIX,1))) THEN
@@ -104,14 +103,17 @@
             CALL LCMPUT(KPMIC,'SIGW00',NMIXT,2,XSREC)
 * Scattering matrix
             CALL LCMLEN(KPMIC,'SCAT00',ILCMLN,ILCMTY)
-            CALL LCMGET(KPMIC,'SCAT00',XSSCMP)
-            CALL LCMGET(KPMIC,'IJJS00',IJJ)
-            CALL LCMGET(KPMIC,'IPOS00',IPO)
+            CALL LCMGPD(KPMIC,'IJJS00',IJJ_PTR)
+            CALL LCMGPD(KPMIC,'IPOS00',IPOS_PTR)
+            CALL LCMGPD(KPMIC,'SCAT00',XSSCMP_PTR)
+            CALL C_F_POINTER(IJJ_PTR,IJJ,(/ NMIXT /))
+            CALL C_F_POINTER(IPOS_PTR,IPOS,(/ NMIXT /))
+            CALL C_F_POINTER(XSSCMP_PTR,XSSCMP,(/ NGR*NMIXT /))
             DO IMIX=1,NMIXT
-              ILOC=IPO(IMIX)+IJJ(IMIX)-IGR
+              ILOC=IPOS(IMIX)+IJJ(IMIX)-IGR
               XSSCMP(ILOC)=XSSCMP(ILOC)+XSMAC(IGR,IXS,IMIX,1)
             ENDDO
-            CALL LCMPUT(KPMIC,'SCAT00',ILCMLN,ILCMTY,XSSCMP)
+            CALL LCMPPD(KPMIC,'SCAT00',ILCMLN,ILCMTY,XSSCMP_PTR)
           ELSE IF(NAMDXS(IXS) .EQ. 'NUSIGF') THEN
 *  Fission
             CALL LCMGET(KPMIC,NAMDXS(IXS),XSFIS)
@@ -138,8 +140,7 @@
               WRITE(6,*) NAMDXS(IXS),IGR
               WRITE(IOUT,'(1P,3E12.4)')
      >        (XSREC(IMIX),XSMAC(IGR,IXS,IMIX,1),
-     >         XSREC(IMIX)+XSMAC(IGR,IXS,IMIX,1),
-     >         IMIX=1,NMIXT)
+     >         XSREC(IMIX)+XSMAC(IGR,IXS,IMIX,1),IMIX=1,NMIXT)
             ENDIF
             DO IMIX=1,NMIXT
               IF(ABS(XSREC(IMIX)) .LT. ABS(XSMAC(IGR,IXS,IMIX,1))) THEN
@@ -160,8 +161,7 @@
 *----
 *  Scratch storage deallocation
 *----
-      DEALLOCATE(XSSCMP,XSFIS,XSREC)
-      DEALLOCATE(IPO,IJJ)
+      DEALLOCATE(XSFIS,XSREC)
       RETURN
 *----
 *  Formats
