@@ -67,14 +67,18 @@
      >                 IXSR,IXSTN,IG,JG,NXSCMP,IGTO,IGMIN,IGMAX,IGFROM
       CHARACTER*12     NAMXS
       CHARACTER        NAMLEG*2,NORD*4,HCM(0:10)*2
-      INTEGER, ALLOCATABLE, DIMENSION(:) :: NJJ,IJJ
-      REAL, ALLOCATABLE, DIMENSION(:) :: XSSCMP
+*----
+*  ALLOCATABLE ARRAYS
+*----
+      !-- Pointers arrays used for SCAT information access (pinning)
+      TYPE(C_PTR) IJJ_PTR,NJJ_PTR,XSSCMP_PTR
+      INTEGER, POINTER, DIMENSION(:) :: IJJ,NJJ
+      REAL, POINTER, DIMENSION(:) :: XSSCMP
+*----
+*  DATA STATEMENT
+*----
       DATA HCM         /'00','01','02','03','04','05','06','07','08',
      >                  '09','10'/
-*----
-*  SCRATCH STORAGE ALLOCATION
-*----
-      ALLOCATE(NJJ(NGROUP),IJJ(NGROUP),XSSCMP(NGROUP*NGROUP))
 *
       IODIV=0
       IF(IORD.EQ.1) THEN
@@ -104,9 +108,9 @@
       IGAR(:LONG2)=0
       IF(LONG.NE.0) THEN
         CALL LCMGET(IPLIB,'SCAT-SAVED',IGAR)
-        DO 20 ILEG=MINLEG+1,MIN(LONG,MAXLEG+1)
+        DO 10 ILEG=MINLEG+1,MIN(LONG,MAXLEG+1)
           ITYPRO(ILEG-MINLEG)=IGAR(ILEG)
-  20    CONTINUE
+  10    CONTINUE
       ELSE IF(IGS.LT.0) THEN
         CALL XABORT('XDRLGS: NO SCAT-SAVED RECORD AVAILABLE')
       ENDIF
@@ -116,7 +120,7 @@
 *  SAVE LOCAL SCATTERING MATRIX
 *----
         IXSR=0
-        DO 120 ILEG=MINLEG+1,MAXLEG+1
+        DO 90 ILEG=MINLEG+1,MAXLEG+1
           IXSR=IXSR+1
           IXSTN=MOD(ITYPRO(IXSR)/IODIV,2)
 *----
@@ -129,20 +133,20 @@
               IXSTN=1
             ENDIF
           ELSE
-            DO 130 IG=1,NGROUP
-              DO 131 JG=1,NGROUP
+            DO 30 IG=1,NGROUP
+              DO 20 JG=1,NGROUP
                 IF(SCAT(IG,JG,IXSR).NE.0.0) THEN
                   IF(IXSTN.EQ.0) THEN
                     ITYPRO(IXSR)=ITYPRO(IXSR)+IODIV
                     IGAR(ILEG)=IGAR(ILEG)+IODIV
                     IXSTN=1
                   ENDIF
-                  GO TO 135
+                  GO TO 40
                 ENDIF
- 131          CONTINUE
- 130        CONTINUE
+  20          CONTINUE
+  30        CONTINUE
           ENDIF
- 135      IF(IXSTN.NE.0) THEN
+  40      IF(IXSTN.NE.0) THEN
             IF(ILEG.LE.11) THEN
                NAMLEG=HCM(ILEG-1)
             ELSE
@@ -174,35 +178,45 @@
 *      XSSCMP(IX)=SCAT(IGTO,IGFROM)
 *  ENDIF
 *----
+            NJJ_PTR=LCMARA(NGROUP)
+            IJJ_PTR=LCMARA(NGROUP)
+            CALL C_F_POINTER(NJJ_PTR,NJJ,(/ NGROUP /))
+            CALL C_F_POINTER(IJJ_PTR,IJJ,(/ NGROUP /))
             NXSCMP=0
-            DO 140 IGTO=1,NGROUP
+            DO 60 IGTO=1,NGROUP
               IGMIN=IGTO
               IGMAX=IGTO
-              DO 150 IGFROM=1,NGROUP
+              DO 50 IGFROM=1,NGROUP
                 IF(SCAT(IGTO,IGFROM,IXSR).NE.0.0) THEN
                   IGMIN=MIN(IGMIN,IGFROM)
                   IGMAX=MAX(IGMAX,IGFROM)
                 ENDIF
- 150          CONTINUE
+  50          CONTINUE
               IJJ(IGTO)=IGMAX
               NJJ(IGTO)=IGMAX-IGMIN+1
-              DO 160 IGFROM=IGMAX,IGMIN,-1
+              NXSCMP=NXSCMP+NJJ(IGTO)
+  60        CONTINUE
+            XSSCMP_PTR=LCMARA(NXSCMP)
+            CALL C_F_POINTER(XSSCMP_PTR,XSSCMP,(/ NXSCMP /))
+            NXSCMP=0
+            DO 80 IGTO=1,NGROUP
+              DO 70 IGFROM=IJJ(IGTO),IJJ(IGTO)-NJJ(IGTO)+1,-1
                 NXSCMP=NXSCMP+1
                 XSSCMP(NXSCMP)=SCAT(IGTO,IGFROM,IXSR)
- 160          CONTINUE
- 140        CONTINUE
-            CALL LCMPUT(IPLIB,'NJJS'//NAMLEG//NORD,NGROUP,1,NJJ)
-            CALL LCMPUT(IPLIB,'IJJS'//NAMLEG//NORD,NGROUP,1,IJJ)
-            CALL LCMPUT(IPLIB,'SCAT'//NAMLEG//NORD,NXSCMP,2,XSSCMP)
+  70          CONTINUE
+  80        CONTINUE
+            CALL LCMPPD(IPLIB,'NJJS'//NAMLEG//NORD,NGROUP,1,NJJ_PTR)
+            CALL LCMPPD(IPLIB,'IJJS'//NAMLEG//NORD,NGROUP,1,IJJ_PTR)
+            CALL LCMPPD(IPLIB,'SCAT'//NAMLEG//NORD,NXSCMP,2,XSSCMP_PTR)
           ENDIF
- 120    CONTINUE
+  90    CONTINUE
         CALL LCMPUT(IPLIB,'SCAT-SAVED',LONG2,1,IGAR)
       ELSE
 *----
 *  GET LOCAL SCATTERING MATRIX
 *----
         IXSR=0
-        DO 220 ILEG=MINLEG+1,MAXLEG+1
+        DO 120 ILEG=MINLEG+1,MAXLEG+1
           IXSR=IXSR+1
 *----
 *  READ IF IXSTN = 1
@@ -218,9 +232,13 @@
                WRITE(NAMLEG,'(I2.2)') ILEG-1
             ENDIF
             CALL LCMGET(IPLIB,'SIGS'//NAMLEG//NORD,XSREC(1,IXSR))
-            CALL LCMGET(IPLIB,'NJJS'//NAMLEG//NORD,NJJ)
-            CALL LCMGET(IPLIB,'IJJS'//NAMLEG//NORD,IJJ)
-            CALL LCMGET(IPLIB,'SCAT'//NAMLEG//NORD,XSSCMP)
+            CALL LCMLEN(IPLIB,'SCAT'//NAMLEG//NORD,NXSCMP,ITYP)
+            CALL LCMGPD(IPLIB,'NJJS'//NAMLEG//NORD,NJJ_PTR)
+            CALL LCMGPD(IPLIB,'IJJS'//NAMLEG//NORD,IJJ_PTR)
+            CALL LCMGPD(IPLIB,'SCAT'//NAMLEG//NORD,XSSCMP_PTR)
+            CALL C_F_POINTER(NJJ_PTR,NJJ,(/ NGROUP /))
+            CALL C_F_POINTER(IJJ_PTR,IJJ,(/ NGROUP /))
+            CALL C_F_POINTER(XSSCMP_PTR,XSSCMP,(/ NXSCMP /))
 *----
 *  DECOMPRESS SCATTERING MATRIX
 *  SCAT(IGTO,IGFROM) REPRESENT SCATTERING CROSS SECTION
@@ -245,16 +263,16 @@
 *    ENDIF
 *----
             NXSCMP=0
-            DO 240 IGTO=1,NGROUP
+            DO 110 IGTO=1,NGROUP
               IGMAX=IJJ(IGTO)
               IGMIN=IGMAX-NJJ(IGTO)+1
-              DO 250 IGFROM=IGMAX,IGMIN,-1
+              DO 100 IGFROM=IGMAX,IGMIN,-1
                 NXSCMP=NXSCMP+1
                 SCAT(IGTO,IGFROM,IXSR)=XSSCMP(NXSCMP)
- 250          CONTINUE
- 240        CONTINUE
+ 100          CONTINUE
+ 110        CONTINUE
           ENDIF
- 220    CONTINUE
+ 120    CONTINUE
       ENDIF
       IF(IPRINT .GE. 100) THEN
 *----
@@ -281,10 +299,6 @@
           ENDIF
         ENDDO
       ENDIF
-*----
-*  SCRATCH STORAGE DEALLOCATION
-*----
-      DEALLOCATE(XSSCMP,IJJ,NJJ)
       RETURN
 *----
 *  ABORT FORMAT
