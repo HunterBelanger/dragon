@@ -20,7 +20,7 @@ DIRNAME = $(shell uname -sm | sed 's/[ ]/_/')
 OS = $(shell uname -s | cut -d"_" -f1)
 opt = -O -g
 .DEFAULT_GOAL := all
-.PHONY: all sub-make clean
+.PHONY: all clean
 ifeq ($(openmp),1)
   COMP = -fopenmp
 else

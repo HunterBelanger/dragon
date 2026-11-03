@@ -272,7 +272,8 @@ ifneq (,$(filter 1,$(debug) $(fast)))
 endif
 
 sub-make:
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) -C ../../Donjon/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
+	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Donjon/src
 
 #---------------------------------------------------------------------------
 # COMPILATION RULES

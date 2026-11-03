@@ -20,7 +20,7 @@ DIRNAME = $(shell uname -sm | sed 's/[ ]/_/')
 OS = $(shell uname -s | cut -d"_" -f1)
 opt = -O -g
 .DEFAULT_GOAL := all
-.PHONY: all sub-make clean
+.PHONY: all clean
 PREPRO = cpp
 ifeq ($(openmp),1)
   COMP = -fopenmp
@@ -299,7 +299,7 @@ endif
 # TARGETS
 #---------------------------------------------------------------------------
 
-all: sub-make Ganlib
+all: Ganlib
 ifeq ($(mpi),1)
 	@echo "Ganlib: mpi is defined"
 endif
@@ -325,8 +325,6 @@ ifeq ($(fast),1)
 	@echo "Ganlib: fast is defined"
 endif
 @echo "Ganlib: python=" $(PY)
-
-sub-make:
 
 #---------------------------------------------------------------------------
 # COMPILATION RULES

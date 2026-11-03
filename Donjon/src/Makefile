@@ -370,15 +370,8 @@ endif
 
 # Propagate the selected build modes to Dragon, Trivac, Ganlib and Utilib
 sub-make:
-	$(MAKE) openmp=$(openmp) \
-	        intel=$(intel) \
-	        nvidia=$(nvidia) \
-	        llvm=$(llvm) \
-	        hdf5=$(hdf5) \
-	        debug=$(debug) \
-	        fast=$(fast) \
-	        $(SUBMAKE_BUILD_FLAGS) \
-	        -C ../../Dragon/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
+	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Dragon/src
 
 #---------------------------------------------------------------------------
 # COMPILATION RULES
