@@ -60,6 +60,10 @@ endif
 export COMPILER
 #	export FORTRANPATH
 
+#---------------------------------------------------------------------------
+# TARGETS
+#---------------------------------------------------------------------------
+
 all: donjon
 checkPython: ; @which python3 > /dev/null
 ganlib: sub-make-ganlib pygan-ganlib
@@ -142,14 +146,19 @@ ifneq (,$(filter 1,$(debug) $(fast)))
 endif
 
 sub-make-ganlib:
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Ganlib/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
+	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Ganlib/src
 sub-make-trivac: sub-make-ganlib
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) $(SUBMAKE_BUILD_FLAGS) -C ../../Utilib/src
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Trivac/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) \
+	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Utilib/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
+	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Trivac/src
 sub-make-dragon: sub-make-trivac
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Dragon/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
+	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Dragon/src
 sub-make-donjon: sub-make-dragon
-	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) $(SUBMAKE_BUILD_FLAGS) -C ../../Donjon/src
+	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
+	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Donjon/src
 
 #---------------------------------------------------------------------------
 # LIBRARY
