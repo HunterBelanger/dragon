@@ -15,6 +15,10 @@ ifeq ($(PYTHONPATH),)
   $(error PYTHONPATH is not set)
 endif
 
+# Build defaults and phony targets
+.DEFAULT_GOAL := all
+.PHONY: all sub-make-ganlib sub-make-trivac sub-make-dragon sub-make-donjon clean
+
 #---------------------------------------------------------------------------
 # COMPILER SELECTION
 #---------------------------------------------------------------------------
@@ -162,7 +166,7 @@ pygan-ganlib: libGanlib.a sub-make-ganlib checkPython
 	cp *.py $(DIRNAME)
 	cd $(DIRNAME); ln -s setup_lcm.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
 	cd $(DIRNAME); ln -s setup_lifo.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
-ifdef openmp
+ifeq ($(openmp),1)
 	export CODE_EMBEDDED=GANLIB_OMP; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
 else
 	export CODE_EMBEDDED=GANLIB; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
@@ -174,7 +178,7 @@ pygan-trivac: libGanlib.a sub-make-trivac checkPython
 	cp *.py $(DIRNAME)
 	cd $(DIRNAME); ln -s setup_lcm.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
 	cd $(DIRNAME); ln -s setup_lifo.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
-ifdef openmp
+ifeq ($(openmp),1)
 	export CODE_EMBEDDED=TRIVAC_OMP; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
 else
 	export CODE_EMBEDDED=TRIVAC; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
@@ -186,7 +190,7 @@ pygan-dragon: libGanlib.a sub-make-dragon checkPython
 	cp *.py $(DIRNAME)
 	cd $(DIRNAME); ln -s setup_lcm.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
 	cd $(DIRNAME); ln -s setup_lifo.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
-ifdef openmp
+ifeq ($(openmp),1)
 	export CODE_EMBEDDED=DRAGON_OMP; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
 else
 	export CODE_EMBEDDED=DRAGON; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
@@ -198,7 +202,7 @@ pygan-donjon: libGanlib.a sub-make-donjon checkPython
 	cp *.py $(DIRNAME)
 	cd $(DIRNAME); ln -s setup_lcm.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
 	cd $(DIRNAME); ln -s setup_lifo.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages; rm setup.py
-ifdef openmp
+ifeq ($(openmp),1)
 	export CODE_EMBEDDED=DONJON_OMP; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
 else
 	export CODE_EMBEDDED=DONJON; cd $(DIRNAME); ln -s setup_cle2000.py setup.py; python3 -m pip install . --no-build-isolation --break-system-packages
@@ -211,7 +215,6 @@ endif
 
 clean:
 	@echo "clean PyGan"
-	$(MAKE) -C ../../Dragon/src clean
 	$(MAKE) -C ../../Donjon/src clean
 	/bin/rm -r -f ../lib
 	/bin/rm -f sub-make*

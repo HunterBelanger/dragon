@@ -18,7 +18,7 @@ export PYTHONPATH
 
 # Build defaults and phony targets
 .DEFAULT_GOAL := all
-.PHONY: all sub-make clean
+.PHONY: all sub-make-ganlib sub-make-trivac sub-make-dragon sub-make-donjon clean
 
 #---------------------------------------------------------------------------
 # COMPILER SELECTION
@@ -221,7 +221,6 @@ endif
 
 clean:
 	@echo "clean PyGan"
-	$(MAKE) -C ../../Dragon/src clean
 	$(MAKE) -C ../../Donjon/src clean
 	/bin/rm -r -f ../lib
 	/bin/rm -f sub-make*
