@@ -143,9 +143,12 @@ ifeq ($(fcompiler),gfortran)
   endif
   ifeq ($(OS),Darwin)
     summary = -ffpe-summary=none
+    FFLAGS += -w $(summary)
+    FFLAG77 += -w -frecord-marker=4 $(summary)
+  else
+    FFLAGS += -Wall $(summary)
+    FFLAG77 += -Wall -frecord-marker=4 $(summary)
   endif
-  FFLAGS += -Wall $(summary)
-  FFLAG77 += -Wall -frecord-marker=4 $(summary)
 endif
 
 #---------------------------------------------------------------------------
@@ -335,23 +338,9 @@ ifeq ($(fast),1)
 	@echo "Dragon: fast is defined"
 endif
 
-# Preserve the original subordinate-library configuration for ordinary
-# builds. Propagate the fully resolved flags only when debug or fast mode
-# is explicitly selected.
-SUBMAKE_BUILD_FLAGS =
-
-ifneq (,$(filter 1,$(debug) $(fast)))
-  SUBMAKE_BUILD_FLAGS += \
-    FFLAGS="$(FFLAGS)" \
-    FFLAG77="$(FFLAG77)" \
-    CFLAGS="$(CFLAGS)" \
-    LFLAGS="$(LFLAGS)" \
-    opt="$(opt)"
-endif
-
 sub-make:
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
-	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Trivac/src
+	        debug=$(debug) fast=$(fast) -C ../../Trivac/src
 
 #---------------------------------------------------------------------------
 # COMPILATION RULES

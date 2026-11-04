@@ -257,23 +257,9 @@ ifeq ($(fast),1)
 	@echo "Skin++: fast is defined"
 endif
 
-# Preserve the original subordinate-library configuration for ordinary
-# builds. Propagate the fully resolved flags only when debug or fast mode
-# is explicitly selected.
-SUBMAKE_BUILD_FLAGS =
-
-ifneq (,$(filter 1,$(debug) $(fast)))
-  SUBMAKE_BUILD_FLAGS += \
-    FFLAGS="$(FFLAGS)" \
-    FFLAG77="$(FFLAG77)" \
-    CFLAGS="$(CFLAGS)" \
-    LFLAGS="$(LFLAGS)" \
-    opt="$(opt)"
-endif
-
 sub-make:
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
-	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Donjon/src
+	        debug=$(debug) fast=$(fast) -C ../../Donjon/src
 
 #---------------------------------------------------------------------------
 # COMPILATION RULES

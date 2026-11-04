@@ -127,9 +127,12 @@ ifeq ($(fcompiler),gfortran)
   endif
   ifeq ($(OS),Darwin)
     summary = -ffpe-summary=none
+    FFLAGS += -w $(summary)
+    FFLAG77 += -w -frecord-marker=4 $(summary)
+  else
+    FFLAGS += -Wall $(summary)
+    FFLAG77 += -Wall -frecord-marker=4 $(summary)
   endif
-  FFLAGS += -Wall $(summary)
-  FFLAG77 += -Wall -frecord-marker=4 $(summary)
 endif
 
 #---------------------------------------------------------------------------
