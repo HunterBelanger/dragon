@@ -131,34 +131,20 @@ ifeq ($(hdf5),1)
 	@echo "pygan_donjon: hdf5 is defined"
 endif
 
-# Preserve the original subordinate-library configuration for ordinary
-# builds. Propagate the fully resolved flags only when debug or fast mode
-# is explicitly selected.
-SUBMAKE_BUILD_FLAGS =
-
-ifneq (,$(filter 1,$(debug) $(fast)))
-  SUBMAKE_BUILD_FLAGS += \
-    FFLAGS="$(FFLAGS)" \
-    FFLAG77="$(FFLAG77)" \
-    CFLAGS="$(CFLAGS)" \
-    LFLAGS="$(LFLAGS)" \
-    opt="$(opt)"
-endif
-
 sub-make-ganlib:
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
-	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Ganlib/src
+	        debug=$(debug) fast=$(fast) -C ../../Ganlib/src
 sub-make-trivac: sub-make-ganlib
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) \
-	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Utilib/src
+	        debug=$(debug) fast=$(fast) -C ../../Utilib/src
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
-	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Trivac/src
+	        debug=$(debug) fast=$(fast) -C ../../Trivac/src
 sub-make-dragon: sub-make-trivac
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
-	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Dragon/src
+	        debug=$(debug) fast=$(fast) -C ../../Dragon/src
 sub-make-donjon: sub-make-dragon
 	$(MAKE) openmp=$(openmp) intel=$(intel) nvidia=$(nvidia) llvm=$(llvm) hdf5=$(hdf5) \
-	        debug=$(debug) fast=$(fast) $(SUBMAKE_BUILD_FLAGS) -C ../../Donjon/src
+	        debug=$(debug) fast=$(fast) -C ../../Donjon/src
 
 #---------------------------------------------------------------------------
 # LIBRARY
