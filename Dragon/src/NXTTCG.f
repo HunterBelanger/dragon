@@ -139,6 +139,8 @@
       DENLIN=DBLE(RSTATT(4))
       SPACLN=DBLE(RSTATT(5))
       WEIGHT=DBLE(RSTATT(6))
+      RADIUS=0.0D0
+      CENTER(:3)=0.0D0
 *----
 *  Get main tracking records
 *----
@@ -579,7 +581,7 @@
  6000 FORMAT('(* Output from --',A6,'-- follows ')
  6001 FORMAT('   Output from --',A6,'-- completed *)')
  6010 FORMAT(' Maximum length of a line =',I10)
- 6011 FORMAT(/' Tracking of geometry begins:'//
+ 6011 FORMAT(/' NXTTCG: Tracking of geometry begins:'//
      >       ' Number of regions before merge =',I10/
      >       ' Number of regions after merge  =',I10/
      >       ' Number of surfaces before merge=',I10/

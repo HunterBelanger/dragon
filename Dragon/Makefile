@@ -57,6 +57,7 @@ tests :
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q testVVER7.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q fbr_colorset.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q fbr_tone.x2m
+	./rdragon -c $(fcompilerSuite) -p $(nomp) -q MSRE_test.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q TEST_GEO_hex_sect_tspc.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q TEST_GEO_latt_tspc_S30.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q testDuo.x2m
