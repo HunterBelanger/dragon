@@ -399,7 +399,7 @@
 *----
  6000 FORMAT('(* Output from --',A6,'-- follows ')
  6001 FORMAT('   Output from --',A6,'-- completed *)')
- 6010 FORMAT(/' Analysis of geometry begins'/)
+ 6010 FORMAT(/' NXTACG: Analysis of geometry begins'/)
  6011 FORMAT(' Number of regions before merge =',I10/
      >       ' Number of regions after merge  =',I10/
      >       ' Number of surfaces before merge=',I10/

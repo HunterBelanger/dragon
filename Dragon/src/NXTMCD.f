@@ -80,7 +80,6 @@
 *  Subroutine arguments
 *----
       TYPE(C_PTR)      IPGEO,IPTRK
-*      INTEGER          IPGEO,IPTRK
       INTEGER          IPRINT,NDIM,
      >                 ILCELL,NBOCEL,
      >                 MAXMSH,MAXREG,MAXPIN,NBTCLS,
@@ -318,8 +317,7 @@
               ITST=1
               CALL NXTRIS(IPRINT,ITYPC ,MAXMSH,NREGC ,ITRN  ,ITST  ,
      >                    ITSYMC(1)    ,NMC   ,MIX   ,ISPLT ,DAMESH,
-     >                    NMCS  ,MIXC  ,ISPLTR,
-     >                    DAMESR)
+     >                    NMCS  )
             ELSE
 *----
 *  Rotate pin cells
@@ -327,7 +325,7 @@
               ITST=0
               CALL NXTRIS(IPRINT,ITYPC ,MAXMSH,NREGC ,ITRN  ,ITST  ,
      >                    ITSYMC(1)    ,NMC   ,MIX   ,ISPLT ,DAMESH,
-     >                    NMCS  ,MIXC  ,ISPLTR,DAMESR)
+     >                    NMCS  )
             ENDIF
 *----
 *  Final mesh after unfolding
@@ -530,7 +528,7 @@
             ITST=1
             CALL NXTRTS(IPRINT,ITYPG ,MAXMSH,NREG  ,ITRN  ,ITST,
      >                  ITSYM(1,ICEL),NM    ,MIX   ,ISPLT ,DAMESH,
-     >                  NMS   ,MIXC  ,ISPLTR,DAMESR)
+     >                  NMS   )
           ELSE
 *----
 *  Rotate global geometry
@@ -538,7 +536,7 @@
             ITST=0
             CALL NXTRTS(IPRINT,ITYPG ,MAXMSH,NREG  ,ITRN  ,ITST,
      >                  ITSYM(1,ICEL),NM    ,MIX   ,ISPLT ,DAMESH,
-     >                  NMS   ,MIXC  ,ISPLTR,DAMESR)
+     >                  NMS   )
           ENDIF
         ELSE
           IF(IGSYM .GT. 0) THEN
@@ -548,7 +546,7 @@
             ITST=1
             CALL NXTRIS(IPRINT,ITYPG ,MAXMSH,NREG  ,ITRN  ,ITST,
      >                  ITSYM(1,ICEL),NM    ,MIX   ,ISPLT ,DAMESH,
-     >                  NMS   ,MIXC  ,ISPLTR,DAMESR)
+     >                  NMS   )
           ELSE
 *----
 *  Rotate global geometry
@@ -556,7 +554,7 @@
             ITST=0
             CALL NXTRIS(IPRINT,ITYPG ,MAXMSH,NREG  ,ITRN  ,ITST,
      >                  ITSYM(1,ICEL),NM    ,MIX   ,ISPLT ,DAMESH,
-     >                  NMS   ,MIXC  ,ISPLTR,DAMESR)
+     >                  NMS   )
           ENDIF
         ENDIF
 *----

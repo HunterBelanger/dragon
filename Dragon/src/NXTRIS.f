@@ -1,7 +1,6 @@
 *DECK NXTRIS
       SUBROUTINE NXTRIS(IPRINT,ITYPG ,MAXMSH,NREG  ,ITRN  ,ITST  ,
-     >                  ITSYM ,NM    ,MIX   ,ISPLT ,DAMESH,
-     >                  NMS   ,MIXR  ,ISPLTR,DAMESR)
+     >                  ITSYM ,NM    ,MIX   ,ISPLT ,DAMESH,NMS   )
 *
 *-----------------------------------------------------------------------
 *
@@ -35,11 +34,6 @@
 * DAMESH  final mesh description for geometry.
 * NMS     mesh size after splitting.
 *
-*Parameters: temporary storage
-* MIXR    mixture description for rotated geometry (including HMIX).
-* ISPLTR  split desctiption for rotated geometry.
-* DAMESR  mesh description for rotated geometry.
-*
 *Reference:
 *  G. Marleau,
 *  New Geometries Processing in DRAGON: The NXT: Module,
@@ -56,9 +50,7 @@
      >                 NM(4),ITSYM(4)
       INTEGER          ISPLT(0:MAXMSH-1,4),MIX(0:NREG-1,2)
       DOUBLE PRECISION DAMESH(-1:MAXMSH,4)
-      INTEGER          NMS(4),ISPLTR(0:MAXMSH-1,4,2),
-     >                 MIXR(0:NREG-1,2,2)
-      DOUBLE PRECISION DAMESR(-1:MAXMSH,4,2)
+      INTEGER          NMS(4)
 *----
 *  Local parameters
 *----
@@ -79,11 +71,24 @@
      >                 NMT(4),NMTS(4),NMTMP
       DOUBLE PRECISION DDD
 *----
+*  Allocatable arrays
+*----
+      INTEGER, ALLOCATABLE, DIMENSION(:,:,:) :: MIXR,ISPLTR
+      DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:,:) :: DAMESR
+*----
 *  Data
 *----
       CHARACTER        CDIR(1:4)*1
       SAVE             CDIR
       DATA             CDIR /'X','Y','Z','R'/
+*----
+*  Scratch storage allocation
+*  MIXR    mixture description for rotated geometry (including HMIX).
+*  ISPLTR  split desctiption for rotated geometry.
+*  DAMESR  mesh description for rotated geometry.
+*----
+      ALLOCATE(MIXR(0:NREG-1,2,2),ISPLTR(0:MAXMSH,4,2),
+     >         DAMESR(-1:MAXMSH,4,2))
 *----
 *  Processing starts:
 *  print routine openning output header if required
@@ -694,6 +699,7 @@
 *----
       DO IDIR=1,3
         NMTMP=NMT(IDIR)
+        IF(NMTMP.GT.MAXMSH) CALL XABORT(NAMSBR//': ISPLTR overflow')
         DAMESH(-1:NM(IDIR),IDIR)=DZERO
         NM(IDIR)=NMTMP
         DDD=DZERO
@@ -706,7 +712,7 @@
         DO IX=1,NMTMP
           DAMESH(IX,IDIR)=DAMESH(IX-1,IDIR)+DAMESR(IX-1,IDIR,1)
         ENDDO
-        DO IX=0,NMTMP
+        DO IX=0,NMTMP-1
           ISPLT(IX,IDIR)=ISPLTR(IX,IDIR,1)
         ENDDO
       ENDDO
@@ -718,6 +724,10 @@
         ENDDO
       ENDDO
 *----
+*  Scratch storage deallocation
+*----
+      DEALLOCATE(DAMESR,ISPLTR,MIXR)
+*----
 *  Processing finished:
 *  print routine closing output header if required
 *  and return
@@ -725,9 +735,7 @@
       IF(IPRINT .GE. 100) THEN
         WRITE(IOUT,6001) NAMSBR
       ENDIF
-*----
-*  FORMATS
-*----
+      RETURN
 *----
 *  Output formats
 *----

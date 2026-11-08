@@ -1,7 +1,7 @@
 *DECK FLUBAL
-      SUBROUTINE FLUBAL(IPMACR,NGRP,ILEAK,NBCDA,NMAT,NREG,ICREB,NUNKNO,
-     1 NANIS,MATCOD,VOL,KEYFLX,XSTRC,XSDIA,XCSOU,IGDEB,B2,NMERG,IMERG,
-     2 DIFHET,KEYCUR,MATALB,ALBEDO,SURFAC,FUNKNO)
+      SUBROUTINE FLUBAL(IPMACR,IPTRK,NGRP,ILEAK,NBCDA,NMAT,NREG,ICREB,
+     1 NUNKNO,NANIS,MATCOD,VOL,KEYFLX,XSTRC,XSDIA,XCSOU,IGDEB,B2,NMERG,
+     2 IMERG,DIFHET,FUNKNO)
 *
 *-----------------------------------------------------------------------
 *
@@ -19,6 +19,7 @@
 *
 *Parameters: input
 * IPMACR  pointer to the macrolib LCM object.
+* IPTRK   pointer to the tracking LCM object.
 * NGRP    number of energy groups.
 * ILEAK   method used to include DB2 effect:
 *         <5 uniform DB2 model;
@@ -45,10 +46,6 @@
 * NMERG   number of leakage zones.
 * IMERG   leakage zone index in each material mixture zone.
 * DIFHET  heterogeneous leakage coefficients.
-* KEYCUR  index for currents position in FUNKNO. Used if ICREB.GT.0.
-* MATALB  albedo indices. Used if ICREB.GT.0.
-* ALBEDO  albedo array. Used if ICREB.GT.0.
-* SURFAC  numerical surfaces. Used if ICREB.GT.0.
 *
 *Parameters: input/output
 * FUNKNO  neutron flux.
@@ -59,13 +56,11 @@
 *----
 *  SUBROUTINE ARGUMENTS
 *----
-      TYPE(C_PTR) IPMACR
+      TYPE(C_PTR) IPMACR,IPTRK
       INTEGER    NGRP,ILEAK,NBCDA,NMAT,NREG,ICREB,NUNKNO,NANIS,
-     >           MATCOD(NREG),KEYFLX(NREG),IGDEB,NMERG,IMERG(NMAT),
-     >           KEYCUR(ICREB),MATALB(ICREB)
+     >           MATCOD(NREG),KEYFLX(NREG),IGDEB,NMERG,IMERG(NMAT)
       REAL       VOL(NREG),FUNKNO(NUNKNO,NGRP),XSTRC(0:NMAT,NGRP),
-     >           XSDIA(0:NMAT,0:NANIS,NGRP),B2(4),DIFHET(NMERG,NGRP),
-     >           ALBEDO(NBCDA),SURFAC(ICREB)
+     >           XSDIA(0:NMAT,0:NANIS,NGRP),B2(4),DIFHET(NMERG,NGRP)
       DOUBLE PRECISION XCSOU(NGRP)
 *----
 *  LOCAL VARIABLES
@@ -74,6 +69,8 @@
 *----
 *  ALLOCATABLE ARRAYS
 *----
+      INTEGER, ALLOCATABLE, DIMENSION(:) :: KEYCUR,MATALB
+      REAL, ALLOCATABLE, DIMENSION(:) :: SURFAC,ALBEDO
       REAL, ALLOCATABLE, DIMENSION(:,:) :: REBAL
       !-- Pointers arrays used for SCAT information access (pinning)
       TYPE(C_PTR) IJJ_PTR,NJJ_PTR,IPOS_PTR,XSCAT_PTR
@@ -118,13 +115,24 @@
 *----
 * SUM OVER SURFACES
 *----
-        DO 35 ISUR=1,ICREB
-           IS=-MATALB(ISUR)
-           IF(IS.GT.NBCDA) CALL XABORT('FLUBAL: NBCDA OVERFLOW.')
-           IND=KEYCUR(ISUR)
-           REBAL(IOFF,IOFF)=REBAL(IOFF,IOFF)+
-     >     (1.0-ALBEDO(IS))*FUNKNO(IND,IGR)*SURFAC(ISUR)
- 35     CONTINUE
+        IF(ICREB.GT.0) THEN
+          CALL LCMLEN(IPTRK,'V$MCCG',ILONG,ITYLCM)
+          NNN=ILONG-ICREB
+          ALLOCATE(KEYCUR(ICREB),SURFAC(ILONG),MATALB(ILONG),
+     >    ALBEDO(NBCDA))
+          CALL LCMGET(IPTRK,'KEYCUR$MCCG',KEYCUR)
+          CALL LCMGET(IPTRK,'V$MCCG',SURFAC)
+          CALL LCMGET(IPTRK,'ALBEDO',ALBEDO)
+          CALL LCMGET(IPTRK,'NZON$MCCG',MATALB)
+          DO 35 ISUR=1,ICREB
+            IS=-MATALB(NNN+ISUR)
+            IF(IS.GT.NBCDA) CALL XABORT('FLUBAL: NBCDA OVERFLOW.')
+            IND=KEYCUR(ISUR)
+            REBAL(IOFF,IOFF)=REBAL(IOFF,IOFF)+(1.0-ALBEDO(IS))*
+     >      FUNKNO(IND,IGR)*SURFAC(NNN+ISUR)
+ 35       CONTINUE
+          DEALLOCATE(ALBEDO,MATALB,SURFAC,KEYCUR)
+       ENDIF
 *----
 *  SUM OVER REGIONS
 *----

@@ -19,10 +19,10 @@
 *Author(s): R. Le Tellier
 *
 *Parameters: input
-* LPS     dimension of PSJ.
 * M       number of material mixtures.
 * NSEG    number of elements for this track.
 * NSUB    number of subtracks for this track.
+* LPS     dimension of PSJ.
 * IS      arrays for surfaces neighbors.
 * JS      JS(IS(ISOUT)+1:IS(ISOUT+1)) give the neighboring regions to 
 *         surface ISOUT.
@@ -59,7 +59,7 @@
       INTEGER M,NSEG,NSUB,NFI,NREG,LPS,IS(NFI-NREG+1),JS(LPS),NZON(NFI),
      1 KANGL(NSUB),NOM(NSEG),IMU,NMU,NFUNL,NANGL,NPJJM,PJJIND(NPJJM,2)
       REAL TR(0:M),PSJ(LPS),TRHAR(NMU,NFUNL,NANGL)
-      DOUBLE PRECISION W,H(NSUB),PJJ(NREG,NPJJM)
+      DOUBLE PRECISION W,H(NSEG),PJJ(NREG,NPJJM)
       LOGICAL LPJJAN
 *---
 * LOCAL VARIABLES

@@ -50,9 +50,13 @@
       DO WHILE (I.LE.NSEG)
          NOMI=NOM(I)
          NZI=NZON(NOMI)
-         IF ((NZI.GE.0).OR.(NZI.EQ.IBCV)) THEN
+         IF((NZI.GE.0).OR.(NZI.EQ.IBCV)) THEN
 *        this cell is a volume or a voided boundary
-            IF ((IP.GE.1).AND.(NOM(IP).EQ.NOMI)) THEN
+            IF(IP.EQ.0) THEN
+               IP=IP+1
+               NOM(IP)=NOM(I)
+               H(IP)=H(I)
+            ELSE IF(NOM(IP).EQ.NOMI) THEN
                H(IP)=H(IP)+H(I)
             ELSE
                IP=IP+1
@@ -62,7 +66,7 @@
          ENDIF
          I=I+1
       ENDDO
-      IF ((NOM(IP).EQ.NOM(1)).AND.(IP.GT.1)) THEN
+      IF((NOM(IP).EQ.NOM(1)).AND.(IP.GT.1)) THEN
          H(1)=H(1)+H(IP)
          IP=IP-1
       ENDIF
