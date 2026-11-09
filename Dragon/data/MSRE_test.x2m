@@ -5,7 +5,7 @@
 
 *--------| 0. Variable definitions |--------------
 
-LINKED_LIST LIBPIN LIBcor LIBcorI TRKNAM1 LIBPIN1 MOC1 Flux1 EDITION1 GEOPIN1 MacPIN1 LIBtest ;
+LINKED_LIST LIBPIN LIBcor LIBcorI TRKNAM1 LIBPIN1 MOC1 Flux1 EDITION1 GEOPIN1 MicPIN1 LIBtest ;
 
 MODULE  LIB: SALT: MCCGT: SHI: ASM: FLU: EDI: DELETE: END: GEO: NXT: MAC: EXCELT: ;
 SEQ_BINARY TRKFIL1 ;
@@ -146,13 +146,13 @@ EDITION1 := EDI: LIBPIN1 TRKNAM1 Flux1 ::
   MICR ALL 
   SAVE ON PINHOM1 ;
 
-MacPIN1 := EDITION1 :: STEP UP 'PINHOM1' ;
+MicPIN1 := EDITION1 :: STEP UP 'PINHOM1' ;
 
 * --------------------------------------------------------
 * 1.3 Definition of the library where the new mix is added
 * --------------------------------------------------------
 
-LIBcorI := LIB: LIBPIN ::
+LIBcorI := LIB: ::
   EDIT 0 
   NMIX 39
   DEPL LIB: DRAGON FIL: DLIB_370
@@ -226,13 +226,13 @@ LIBcorI := LIB: LIBPIN ::
   ;
 
 * --------------------------
-* 2.4 Add MacPIN1 in LIBcorI
+* 2.4 Add MicPIN1 in LIBcorI
 * --------------------------
-ECHO "before LIBcorI := LIB: LIBcorI MacPIN1" ;
-LIBcorI := LIB: LIBcorI MacPIN1 ::
+ECHO "before LIBcorI := LIB: LIBcorI MicPIN1" ;
+LIBcorI := LIB: LIBcorI MicPIN1 ::
   EDIT 2 NMIX 39
-  CATL 
-  MIX 19 1 EVOL 
+  CATL
+  MIX 19 1 EVOL
   ;
 
 assertS Flux1 :: K-INFINITY 1 1.679617 ;
