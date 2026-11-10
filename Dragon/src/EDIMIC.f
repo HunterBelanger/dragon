@@ -652,15 +652,15 @@
          IF(ILUPS.EQ.1) THEN
             DO 282 JGR=2,NGCOND
             DO 281 IGR=1,JGR-1 ! IGR < JGR
-            GAS(3+2*NW,IGR)=GAS(3+2*NW,IGR)-WSCAT(IGR,JGR,1)
-            GAS(3+2*NW,JGR)=GAS(3+2*NW,JGR)-WSCAT(IGR,JGR,1)
+            GAS(IGR,3+2*NW)=GAS(IGR,3+2*NW)-WSCAT(IGR,JGR,1)
+            GAS(JGR,3+2*NW)=GAS(JGR,3+2*NW)-WSCAT(IGR,JGR,1)
             IF((NW.GE.1).AND.(NL.GE.1)) THEN
-              GAS(4+2*NW,IGR)=GAS(4+2*NW,IGR)-WSCAT(IGR,JGR,2)
-              GAS(4+2*NW,JGR)=GAS(4+2*NW,JGR)-WSCAT(IGR,JGR,2)
+              GAS(IGR,4+2*NW)=GAS(IGR,4+2*NW)-WSCAT(IGR,JGR,2)
+              GAS(JGR,4+2*NW)=GAS(JGR,4+2*NW)-WSCAT(IGR,JGR,2)
             ENDIF
             DO 280 IL=0,NL-1
-            GAS(4+3*NW+IL,IGR)=GAS(4+3*NW+IL,IGR)-WSCAT(IGR,JGR,1+IL)
-            GAS(4+3*NW+IL,JGR)=GAS(4+3*NW+IL,JGR)-WSCAT(IGR,JGR,1+IL)
+            GAS(IGR,4+3*NW+IL)=GAS(IGR,4+3*NW+IL)-WSCAT(IGR,JGR,1+IL)
+            GAS(JGR,4+3*NW+IL)=GAS(JGR,4+3*NW+IL)-WSCAT(IGR,JGR,1+IL)
             WSCAT(JGR,IGR,1+IL)=WSCAT(JGR,IGR,1+IL)-WSCAT(IGR,JGR,1+IL)
             WSCAT(IGR,JGR,1+IL)=0.0D0
   280       CONTINUE
