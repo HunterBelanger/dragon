@@ -144,7 +144,7 @@
       INTEGER, ALLOCATABLE, DIMENSION(:,:) :: NUMERO
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:) :: WEIGHT
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:) :: LENGTH
-*-- Pointers arrays used for the macro-geometry cache (pinning)
+*-- Pointer arrays used for the macro-geometry cache (pinning)
       TYPE(C_PTR) NBSEG_PTR,NCOIL1_PTR
       TYPE(C_PTR) WEIGHT_PTR
       TYPE(C_PTR) NUMERO_PTR
