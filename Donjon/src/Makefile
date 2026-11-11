@@ -70,7 +70,7 @@ endif
 
 ifeq ($(OS),Darwin)
   ifeq ($(openmp),1)
-    ccompiler = gcc-14
+    ccompiler = gcc-16
   endif
   F90 = $(fcompiler)
   C = $(ccompiler)
