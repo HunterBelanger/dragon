@@ -100,25 +100,54 @@
          ! MULTICELL SURFACIC APPROXIMATION
          IF(ISTATE(10).NE.0) CALL XABORT('DOORAV: TISO EXPECTED.')
 *        recover the number of tracks dispached in eack OpenMP core
+         INSB=ISTATE(22)
          NBATCH=ISTATE(27)
          IF(NBATCH.EQ.0) NBATCH=1
-         ALLOCATE(SGAR(NBMIX+1),SGAS((NBMIX+1)*NANI))
-         DO 90 IGR=1,NGRP
-            IOFSET=NPSYS(IGR)
-            IF(IOFSET.NE.0) THEN
+         NB1=NBMIX+1
+         IF(INSB.EQ.0) THEN
+           ! non-vectorial algorithm.
+           ALLOCATE(SGAR(NB1),SGAS(NB1*NANI),ALBP(NALBP))
+           DO 80 IGR=1,NGRP
+             IOFSET=NPSYS(IGR)
+             IF(IOFSET.NE.0) THEN
                KPSYS=LCMGIL(JPSYS,IOFSET)
                IF(LBIHET) CALL LCMSIX(KPSYS,'BIHET',1)
                CALL LCMLEN(KPSYS,'DRAGON-TXSC',ILONG,ITYLCM)
-               IF(ILONG.NE.NBMIX+1) CALL XABORT('DOORAV: INVALID TXSC '
-     1         //'LENGTH(1).')
-               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR)
-               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS)
+               IF(ILONG.NE.NB1) CALL XABORT('DOORAV: INVALID TXSC LENG'
+     1         //'TH(1).')
+               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR(1))
+               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS(1))
+               IF(NALBP.GT.0) CALL LCMGET(KPSYS,'ALBEDO',ALBP(1))
+               IF(IMPX.GE.8) WRITE(6,"(' DOORAV: GROUP=',I5,':')") IGR
                CALL MUSA(KPSYS,IPTRK,IPTCH,IFTRAK,IMPX,NREG,NBMIX,SGAR,
      1         SGAS,NBATCH,TITR,NALBP,ALBP)
                IF(LBIHET) CALL LCMSIX(KPSYS,' ',2)
-            ENDIF
-  90     CONTINUE
-         DEALLOCATE(SGAS,SGAR)
+             ENDIF
+  80       CONTINUE
+           DEALLOCATE(ALBP,SGAS,SGAR)
+         ELSE
+           ! vectorial algorithm.
+           ALLOCATE(SGAR(NB1*NGRP),SGAS(NB1*NANI*NGRP),ALBP(NALBP*NGRP))
+           DO 90 IGR=1,NGRP
+             IOFSET=NPSYS(IGR)
+             IF(IOFSET.NE.0) THEN
+              KPSYS=LCMGIL(JPSYS,IOFSET)
+              IF(LBIHET) CALL LCMSIX(KPSYS,'BIHET',1)
+              CALL LCMLEN(KPSYS,'DRAGON-TXSC',ILONG,ITYLCM)
+              IF(ILONG.NE.NB1) CALL XABORT('DOORAV: INVALID TXSC LENG'
+     1        //'TH(2).')
+              CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR((IGR-1)*NB1+1))
+              CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS((IGR-1)*NB1*NANI+1))
+              IF(NALBP.GT.0) THEN
+                CALL LCMGET(KPSYS,'ALBEDO',ALBP((IGR-1)*NALBP+1))
+              ENDIF
+              IF(LBIHET) CALL LCMSIX(KPSYS,' ',2)
+             ENDIF
+  90       CONTINUE
+           CALL MUSAV(JPSYS,IPTRK,IPTCH,IFTRAK,IMPX,NREG,NBMIX,SGAR,
+     1     SGAS,NGRP,NPSYS,NBATCH,TITR,NALBP,ALBP)
+           DEALLOCATE(ALBP,SGAS,SGAR)
+         ENDIF
       ELSE IF (CDOOR.EQ.'SYBIL') THEN
          ALLOCATE(SGAR(NBMIX+1),SGAS((NBMIX+1)*NANI))
          DO 100 IGR=1,NGRP
@@ -128,9 +157,9 @@
                IF(LBIHET) CALL LCMSIX(KPSYS,'BIHET',1)
                CALL LCMLEN(KPSYS,'DRAGON-TXSC',ILONG,ITYLCM)
                IF(ILONG.NE.NBMIX+1) CALL XABORT('DOORAV: INVALID TXSC '
-     1         //'LENGTH(1).')
-               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR)
-               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS)
+     1         //'LENGTH(3).')
+               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR(1))
+               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS(1))
                CALL SYBILA(KPSYS,IPTRK,IMPX,NREG,NBMIX,MAT,SGAR,SGAS)
                IF(LBIHET) CALL LCMSIX(KPSYS,' ',2)
             ENDIF
@@ -157,7 +186,7 @@
                   CALL LCMLEN(KPSYS,'DRAGON-TXSC',ILONG,ITYLCM)
                   IF(ILONG.NE.NBMIX+1) CALL XABORT('DOORAV: INVALID TX'
      1            //'SC LENGTH(2).')
-                  CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR)
+                  CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR(1))
                   DO 110 IW=2,MIN(NW+1,10)
                   IOF=(NBMIX+1)*(IW-1)+1
                   WRITE(TEXT12,'(8HDRAGON-T,I1,3HXSC)') IW-1
@@ -168,7 +197,7 @@
                      CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR(IOF))
                   ENDIF
   110             CONTINUE
-                  CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS)
+                  CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS(1))
                   IF((ITYPE.EQ.7).OR.(ITYPE.EQ.9)) THEN
                      CALL TRIVA(KPSYS,IPTRK,IMPX,NREG,NBMIX,NANI,NW,MAT,
      1                          VOL,SGAR,SGAS,SGAD)
@@ -219,8 +248,8 @@
                IF(LBIHET) CALL LCMSIX(KPSYS,'BIHET',1)
                CALL LCMLEN(KPSYS,'DRAGON-TXSC',ILONG,ITYLCM)
                IF(ILONG.NE.NBMIX+1) CALL XABORT('DOORAV: INVALID TXSC '
-     1         //'LENGTH(3).')
-               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR)
+     1         //'LENGTH(4).')
+               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR(1))
                IF(NLF.EQ.0) THEN
                   CALL LCMGET(KPSYS,'DRAGON-DIFF',SGAD)
                ELSE IF(ISCAT.LT.0) THEN
@@ -241,7 +270,7 @@
                   ENDIF
  185              CONTINUE
                ENDIF
-               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS)
+               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS(1))
                CALL BIVAA(KPSYS,IPTRK,IMPX,NREG,NBMIX,NANI,NW,MAT,VOL,
      1                    SGAR,SGAS,SGAD)
                IF(LBIHET) CALL LCMSIX(KPSYS,' ',2)
@@ -280,8 +309,8 @@
                IF(LBIHET) CALL LCMSIX(KPSYS,'BIHET',1)
                CALL LCMLEN(KPSYS,'DRAGON-TXSC',ILONG,ITYLCM)
                IF(ILONG.NE.NBMIX+1) CALL XABORT('DOORAV: INVALID TXSC '
-     1         //'LENGTH(4).')
-               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR)
+     1         //'LENGTH(5).')
+               CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR(1))
                IF(NLF.EQ.0) THEN
                   CALL LCMGET(KPSYS,'DRAGON-DIFF',SGAD)
                ELSE IF(ISCAT.LT.0) THEN
@@ -302,7 +331,7 @@
                   ENDIF
  205              CONTINUE
                ENDIF
-               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS)
+               CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS(1))
                CALL TRIVA(KPSYS,IPTRK,IMPX,NREG,NBMIX,NANI,NW,MAT,VOL,
      1                    SGAR,SGAS,SGAD)
                IF(LBIHET) CALL LCMSIX(KPSYS,' ',2)
