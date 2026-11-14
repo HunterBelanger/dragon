@@ -33,8 +33,8 @@
 *         harmonic terms and fundamental currents.
 * NGSS    number of polar angles.
 * NSOUT   number of surfaces.
-* MXSUB   maximun number of subtracks in a track.
-* MXSEG   maximun number of segments in a track.
+* MXSUB   maximum number of subtracks in a track.
+* MXSEG   maximum number of segments in a track.
 * NBTR    number of tracks.
 * NPHI    number of angles in the plane.
 * NFUNL   number of moments of the flux (in 2D: NFUNL=NLF*(NLF+1)/2).
@@ -95,9 +95,8 @@
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:) :: DSIG,WEIGHT,EXPT,
      1 EXP2,FLUX
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:) :: SEGLEN,COEFI,
-     1 OMEGAX,OMEGAY,OMG2,FLM,FLP,CYM,CYP,DFLM,DFLP,CYM2,CYP2,FLUV,
-     2 DFLUV
-      DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:,:) :: PHIV,DPHIV
+     1 OMEGAX,OMEGAY,FLM,FLP,CYM,CYP,DFLM,DFLP,CYM2,CYP2,FLUV,DFLUV
+      DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:,:) :: OMG2,PHIV,DPHIV
 *----
 *  SCRATCH STORAGE ALLOCATION
 *----
@@ -105,7 +104,7 @@
      1 KANGL(MXSUB,NBATCH),NRSEG(MXSEG,NBATCH),SEGLEN(MXSEG,NBATCH))
       ALLOCATE(FLM(NGSS,MXSEG),FLP(NGSS,MXSEG),CYM(NGSS,MXSEG),
      1 CYP(NGSS,MXSEG),EXPT(NGSS*MXSEG))
-      ALLOCATE(OMEGAX(NPHI,NGSS),OMEGAY(NPHI,NGSS),OMG2(NGSS,3))
+      ALLOCATE(OMEGAX(NPHI,NGSS),OMEGAY(NPHI,NGSS),OMG2(NGSS,MXSEG,3))
 *---
 * Compute flux and currents for this tracking line
 *---
@@ -137,7 +136,7 @@
             FLUX(:KPN)=0.0D0
             DO ILINE=(IBATCH-1)*NBATCH+1,MIN(IBATCH*NBATCH,NBTR)
               IL1=ILINE-(IBATCH-1)*NBATCH
-              OMG2(:NGSS,:3)=0.0D0
+              OMG2(:NGSS,:MXSEG,:3)=0.0D0
               DO IE=1,NGSS
                 DWEIG(IE)=WEIGHT(IL1)*WGSS(IE)
               ENDDO
@@ -163,20 +162,20 @@
                    ENDDO
                   ELSEIF(IDIR.EQ.1) THEN
                    DO IE=1,NGSS
-                     OMG2(IE,1)=3.0D0*OMEGAX(KANGL(ISUB,IL1),IE)**2
-                     FLM(IE,I0)=DWEIG(IE)*SOUR(IND,II)*OMG2(IE,1)
+                     OMG2(IE,I0,1)=3.0D0*OMEGAX(KANGL(ISUB,IL1),IE)**2
+                     FLM(IE,I0)=DWEIG(IE)*SOUR(IND,II)*OMG2(IE,I0,1)
                      FLP(IE,I0)=FLM(IE,I0)
                    ENDDO
                   ELSEIF(IDIR.EQ.2) THEN
                    DO IE=1,NGSS
-                     OMG2(IE,2)=3.0D0*OMEGAY(KANGL(ISUB,IL1),IE)**2
-                     FLM(IE,I0)=DWEIG(IE)*SOUR(IND,II)*OMG2(IE,2)
+                     OMG2(IE,I0,2)=3.0D0*OMEGAY(KANGL(ISUB,IL1),IE)**2
+                     FLM(IE,I0)=DWEIG(IE)*SOUR(IND,II)*OMG2(IE,I0,2)
                      FLP(IE,I0)=FLM(IE,I0)
                    ENDDO
                   ELSEIF(IDIR.EQ.3) THEN
                    DO IE=1,NGSS
-                     OMG2(IE,3)=3.0D0*(1.0-1.0/YGSS(IE)**2)
-                     FLM(IE,I0)=DWEIG(IE)*SOUR(IND,II)*OMG2(IE,3)
+                     OMG2(IE,I0,3)=3.0D0*(1.0-1.0/YGSS(IE)**2)
+                     FLM(IE,I0)=DWEIG(IE)*SOUR(IND,II)*OMG2(IE,I0,3)
                      FLP(IE,I0)=FLM(IE,I0)
                    ENDDO
                   ENDIF
