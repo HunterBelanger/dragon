@@ -63,7 +63,7 @@
       REAL SIGANG(-NBCDA:MT),YG(NE)
       DOUBLE PRECISION SEGLEN(LINE),FLUX(NUN),EXPT(NE,LINE),
      1 EXP2(NE,LINE),FLM(NE,LINE),FLP(NE,LINE),CYM(NE,LINE),
-     2 CYP(NE,LINE),OMG2(NE,3)
+     2 CYP(NE,LINE),OMG2(NE,LINE,3)
       EXTERNAL SUBSCH
 *----
 *  LOCAL VARIABLES
@@ -141,7 +141,7 @@
                  FLUX(INDC)= FLUX(INDC)
      >              + ((FL0(IE)*CYM(IE,IL)+FLM(IE,IL))
      >              +(FL1(IE)*CYP(IE,IL)+FLP(IE,IL)))
-     >              *OMG2(IE,IDIR)
+     >              *OMG2(IE,IL,IDIR)
                ENDIF
  4241       CONTINUE
          ENDIF
