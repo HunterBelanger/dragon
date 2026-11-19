@@ -37,12 +37,12 @@ program conv
   20 close(7)
   print *,'it=',it
   write(8,200,advance='no') (burnup(i),i=1,it-1)
-  write(8,'(2h ])')
+  write(8,"(' ]')")
   write(8,300,advance='no') (keff(i),i=1,it-1)
-  write(8,'(2h ])')
+  write(8,"(' ]')")
   close(8)
-  200 format(9h burnup=[,1p,10e12.4,4h .../(7x,10e12.4,4h ...))
-  300 format(7h keff=[,1p,10e12.4,4h .../(8x,10e12.4,4h ...))
+  200 format(' burnup=[',1p,10e12.4,' ...'/(7x,10e12.4,' ...'))
+  300 format(' keff=[',1p,10e12.4,' ...'/(8x,10e12.4,' ...'))
 end program conv
 eof2
 gfortran conv.f90
