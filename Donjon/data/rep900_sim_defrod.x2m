@@ -87,7 +87,7 @@ Fmap := ROD: Fmap ::
     G1   0. 0.
     G2   0. 0.
   ENDRGRP
-  RMAP 157
+  RMAP
                            |   |   |
                    |  N2   |  R    |  N2   |
                |   |   |  SB   |  SB   |  SD   |

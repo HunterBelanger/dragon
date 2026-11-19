@@ -1,6 +1,12 @@
 \subsection{The {\tt ROD:} module}\label{sect:RODData}
 
-The \moc{ROD:} module used for rod insertion gestion in PWR. This module creates a 3-D field for rod parameter in a fuel map. This local field contains, for each mesh, one coefficient describing the rod insertion for the considered mesh. These coefficients are chosen according to rod coefficients saved in the {\sc saphyb} or {\sc multicompo} object.\\
+The \moc{ROD:} module used for rod insertion gestion in a core, other than a CANDU. This module creates a 3-D field for rod parameter in a fuel map. This local field contains, for each mesh, one coefficient describing the rod insertion for the considered mesh. These coefficients are chosen according to rod coefficients saved in the {\sc saphyb} or {\sc multicompo} object.
+
+\vskip 0.02cm
+
+Actually, Cartesian core such as PWR designs and hexagonal cores such as SFR, LFR and VVER designs are supported. In these designs, rod insertion proceed from the top (i.e., with {\sl decreasing} axial mesh).
+
+\vskip 0.02cm
 
 The \moc{ROD:} module specifications are:
 
@@ -20,7 +26,7 @@ The \moc{ROD:} module specifications are:
 \subsubsection{Main input data to the \moc{ROD:} module}\label{sect:rodmain}
 
 A {\sl rod identification number} (RIN) is a local parameter (type real) assigned to each type of rod in the {\sc saphyb} or
-{\sc multicompo} object. Black bars of 900 MW PWRs in France are made of AICN material (Silver-Indium-Cadmium). Black bars of 1300 MW, N4 and EPR  PWRs in France are made of a section of B4C followed by a section of AICN (in yellow), as depicted in Fig.~\ref{fig:rod_pwr}. 
+{\sc multicompo} object. Black bars of 900 MW PWRs in France are made of AICN material (Silver-Indium-Cadmium). Black bars of 1300 MW, N4 and EPR  PWRs in France are made of a section of B4C ({\sl rod} $=3$) followed by a section of AICN ({\sl rod} $=2$) in yellow, as depicted in Fig.~\ref{fig:rod_pwr}. Typical bars of SFRs or LFRs contains an empty follower ({\sl rod} $=3$) followed by an absorbing section ({\sl rod} $=2$).
 
 \begin{figure}[h!]
   \begin{center}
@@ -29,9 +35,13 @@ A {\sl rod identification number} (RIN) is a local parameter (type real) assigne
   \end{center}
 \end{figure}
 
-Recommended values are:
+\vskip 0.2cm
+\goodbreak
+
+Recommended values for PWRs are:
 
 \vskip 0.2cm
+
 \begin{tabular}{|c|l|}
 \hline
 RIN & type of bar \\
@@ -42,9 +52,10 @@ RIN & type of bar \\
 3 & B4C (black bar, generally out or partly inserted) \\
 \hline
 \end{tabular}
-\vskip 0.2cm
 
-The rod identification number is interpolated over each axial mesh of the fuel map. A local parameter name \dusa{par1} is defined and their distributed values are computed by the {\tt ROD:} module as depicted in Fig.~\ref{fig:rod_pwr}. Local parameters \dusa{par1} are identified as {\sl ROD} in the figure. A local value of {\sl ROD} $=2.5$ corresponds to a mesh of the fuel map containing 50\% of AICN material and 50\% of B4C material.
+\vskip 0.3cm
+
+The rod identification number is interpolated over each axial mesh of the fuel map. A local parameter name \dusa{par1} is defined and their distributed values are computed by the {\tt ROD:} module as depicted in Fig.~\ref{fig:rod_pwr}. Local parameters are identified as \dusa{par1}$=${\sl rod} in the figure. A local value of {\sl rod} $=2.5$ corresponds to a mesh of the fuel map containing 50\% of AICN material and 50\% of B4C material.
 
 \noindent
 
@@ -60,8 +71,8 @@ $[$ \moc{RGRP} \\
 ~~~$|$ \dusa{nrmv} \\
 ~~~~~ ((\dusa{hgrp}(i) \dusa{isrt(i)}), i=1, \dusa{nrmv}) $\}$ \\
 \moc{ENDRGRP} $]$\\
-$[$ \moc{RMAP} \dusa{nass} \\
-~~~ ((\dusa{hrod}(i,j)), i=1, \dusa{lx}, j=1,ly ) \\
+$[$ \moc{RMAP} \\
+~~~ ((\dusa{hrod}(i)), i=1, \dusa{nass}) \\
 \moc{ENDRMAP} $]$ \\
 \moc{;}
 \end{DataStructure}
@@ -97,7 +108,7 @@ for all rods.
 \item[\moc{NRFB}] keyword used to indicate the number of bottom-reflective meshes
 in the core.
 
-\item[\dusa{nrfb}] integer value of bottom-reflective meshes in the core.
+\item[\dusa{nrfb}] integer value of bottom-reflective meshes in the core. The default value is \dusa{nrfb} $=0$.
 
 \item[\moc{RGRP}] keyword used to define all rod groups present in the core.
 
@@ -124,12 +135,14 @@ the values of the lower rod sections with $1\le j < \dusa{lmix}$ should be defin
 
 \item[\moc{RMAP}] keyword used to define the position of each rod group inside the core.
 
-\item[\dusa{nass}] integer value of number of assemblies inside the core.
+\item[\dusa{nass}] integer value of number of assemblies inside the core. Here, an assembly is defined as a radial location in
+the core where some local parameters are assigned.
 
-\item[\dusa{hrod}] \texttt{character*3} identification value for the (i,j) position. Accepted
+\item[\dusa{hrod}] \texttt{character*3} identification value for the assembly positions. Accepted
 values are:
 \begin{itemize}
-\item \moc{|}, \moc{-} or \moc{-|-} for an unrodded assembly,
+\item \moc{|} or \moc{-|-} for an unrodded assembly where other local parameters are defined,
+\item \moc{-} for a location where no local parameters are defined,
 \item or a \texttt{character*3} identification value referring to the identification value of the rod group.
 \end{itemize}
 

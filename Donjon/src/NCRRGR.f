@@ -198,14 +198,12 @@
       LISO(:NMIX)=.TRUE.
       LDELTA(:NMIX)=.FALSE.
       IDLTA1=0
-      DO I=1,2*MAXPAR
-         LSET(I)=.FALSE.
-         LDELT(I)=.FALSE.
-         LADD(I)=.FALSE.
-         LDMAP(I,:2)=.FALSE.
-         LAMAP(I,:2,:MAXADD)=.FALSE.
-         NDLTA(I)=0
-      ENDDO
+      LSET(:2*MAXPAR)=.FALSE.
+      LDELT(:2*MAXPAR)=.FALSE.
+      LADD(:2*MAXPAR)=.FALSE.
+      LDMAP(:2*MAXPAR,:2)=.FALSE.
+      LAMAP(:2*MAXPAR,:2,:MAXADD)=.FALSE.
+      NDLTA(:2*MAXPAR)=0
 *----
 *  READ THE PARKEY NAME OF THE BURNUP FOR THIS MULTICOMPO.
 *----
@@ -237,24 +235,16 @@
         MUPLET(:NPAR+NLOC)=0
         MUTYPE(:NPAR+NLOC)=0
         VALI(:NPAR)=0
-        VALR(:NPAR+NLOC,1)=0.0
-        VALR(:NPAR+NLOC,2)=0.0
-        DO 35 I=1,MAXADD
-          MAPLET(:NPAR+NLOC,I)=0
-          MATYPE(:NPAR+NLOC,I)=0
-          VALRA(:NPAR+NLOC,1,I)=0.0
-          VALRA(:NPAR+NLOC,2,I)=0.0
-   35   CONTINUE
-        DO I=1,2*MAXPAR
-          LSET(I)=.FALSE.
-          LDELT(I)=.FALSE.
-          LADD(I)=.FALSE.
-          LDMAP(I,:2)=.FALSE.
-          LAMAP(I,:2,:MAXADD)=.FALSE.
-        ENDDO
-        DO 40 I=1,NPAR
-        VALH(I)=' '
-   40   CONTINUE
+        VALR(:NPAR+NLOC,:2)=0.0
+        MAPLET(:NPAR+NLOC,:MAXADD)=0
+        MATYPE(:NPAR+NLOC,:MAXADD)=0
+        VALRA(:NPAR+NLOC,:2,:MAXADD)=0.0
+        LSET(:2*MAXPAR)=.FALSE.
+        LDELT(:2*MAXPAR)=.FALSE.
+        LADD(:2*MAXPAR)=.FALSE.
+        LDMAP(:2*MAXPAR,:2)=.FALSE.
+        LAMAP(:2*MAXPAR,:2,:MAXADD)=.FALSE.
+        VALH(:NPAR)=' '
         LCUB2(:NPAR+NLOC)=LCUBIC
         CALL REDGET(INDIC,IBM,FLOTT,TEXT12,DFLOTT)
         IF(INDIC.NE.1)CALL XABORT('NCRRGR: INTEGER DATA EXPECTED.')

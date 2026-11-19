@@ -1,10 +1,10 @@
 *DECK RODMOV
-      SUBROUTINE RODMOV(IPMAP,NGRP,RNAME,INS)
+      SUBROUTINE RODMOV(IPMAP,NGRP)
 *
 *-----------------------------------------------------------------------
 *
 *Purpose:
-* Modify rod insertion (second call)
+* Modify rod insertion (second call).
 *
 *Copyright:
 * Copyright (C) 2017 Ecole Polytechnique de Montreal.
@@ -15,8 +15,6 @@
 *Parameters: input
 * IPMAP   pointer to the fuel map
 * NGRP    number of rod groups
-* RNAME   name of rod group
-* INS     rod insertion for each rod group
 *
 *-----------------------------------------------------------------------
 *
@@ -26,18 +24,23 @@
 *----
       TYPE(C_PTR) IPMAP
       INTEGER NGRP
-      REAL INS(NGRP)
-      CHARACTER(LEN=3) RNAME(NGRP)
 *----
 *  LOCAL VARIABLES
 *----
       INTEGER I,J,NRMV
       REAL FLOT
-      REAL INS2(NGRP)
-      CHARACTER(LEN=3) RNAME2(NGRP)
       TYPE(C_PTR) MPMAP
       CHARACTER TEXT*3
       DOUBLE PRECISION DFLOT
+*----
+*  ALLOCATABLE ARRAYS
+*----
+      REAL, ALLOCATABLE, DIMENSION(:) :: INS,INS2
+      CHARACTER(LEN=3), ALLOCATABLE, DIMENSION(:) :: RNAME,RNAME2
+*---
+*  Scratch storage allocation
+*---
+      ALLOCATE(INS(NGRP),INS2(NGRP),RNAME(NGRP),RNAME2(NGRP))
 *
       MPMAP=LCMGID(IPMAP,'ROD-INFO')
       CALL LCMGTC(MPMAP,'ROD-NAME',3,NGRP,RNAME)
@@ -63,10 +66,14 @@
           ELSE
             I=I+1
           ENDIF
-        END DO
+        ENDDO
         INS2(J)=INS(J)
    10   J=J+1
-      END DO
+      ENDDO
       CALL LCMPUT(MPMAP,'ROD-INSERT',NGRP,2,INS2)
+*---
+*  Scratch storage deallocation
+*---
+      DEALLOCATE(RNAME2,RNAME,INS2,INS)
       RETURN
       END

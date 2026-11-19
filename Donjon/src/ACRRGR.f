@@ -160,14 +160,12 @@
       ITODO(:NMIX,:MD2)=0
       IDLTA1=0
       LFROM=.FALSE.
-      DO I=1,2*MAXPAR
-         LSET(I)=.FALSE.
-         LDELT(I)=.FALSE.
-         LADD(I)=.FALSE.
-         LDMAP(I,:2)=.FALSE.
-         LAMAP(I,:2,:MAXADD)=.FALSE.
-         NDLTA(I)=0
-      ENDDO
+      LSET(:2*MAXPAR)=.FALSE.
+      LDELT(:2*MAXPAR)=.FALSE.
+      LADD(:2*MAXPAR)=.FALSE.
+      LDMAP(:2*MAXPAR,:2)=.FALSE.
+      LAMAP(:2*MAXPAR,:2,:MAXADD)=.FALSE.
+      NDLTA(:2*MAXPAR)=0
 *----
 *  READ THE PARKEY NAME OF THE BURNUP FOR THIS APEX.
 *----
@@ -199,24 +197,16 @@
         MUPLET(:NPAR)=0
         MUTYPE(:NPAR)=0
         VALI(:NPAR)=0
-        VALR(:NPAR,1)=0.0
-        VALR(:NPAR,2)=0.0
-        DO 35 I=1,MAXADD
-          MAPLET(:NPAR,I)=0
-          MATYPE(:NPAR,I)=0
-          VALRA(:NPAR,1,I)=0.0
-          VALRA(:NPAR,2,I)=0.0
-   35   CONTINUE
-        DO I=1,2*MAXPAR
-          LSET(I)=.FALSE.
-          LDELT(I)=.FALSE.
-          LADD(I)=.FALSE.
-          LDMAP(I,:2)=.FALSE.
-          LAMAP(I,:2,:MAXADD)=.FALSE.
-        ENDDO
-        DO 40 I=1,NPAR
-        VALH(I)=' '
-   40   CONTINUE
+        VALR(:NPAR,:2)=0.0
+        MAPLET(:NPAR,:MAXADD)=0
+        MATYPE(:NPAR,:MAXADD)=0
+        VALRA(:NPAR,:2,:MAXADD)=0.0
+        LSET(:2*MAXPAR)=.FALSE.
+        LDELT(:2*MAXPAR)=.FALSE.
+        LADD(:2*MAXPAR)=.FALSE.
+        LDMAP(:2*MAXPAR,:2)=.FALSE.
+        LAMAP(:2*MAXPAR,:2,:MAXADD)=.FALSE.
+        VALH(:NPAR)=' '
         LCUB2(:NPAR)=LCUBIC
         CALL REDGET(INDIC,IBM,FLOTT,TEXT24,DFLOTT)
         IF(INDIC.NE.1)CALL XABORT('ACRRGR: INTEGER DATA EXPECTED.')

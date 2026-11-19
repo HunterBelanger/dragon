@@ -8,7 +8,7 @@ PROCEDURE    fbr_geom fbr_fuelmap ;
 MODULE       DELETE: END: LIB: SCR: MACINI: USPLIT: TRIVAT: TRIVAA:
              FLUD: FLPOW: RESINI: GREP: ;
 LINKED_LIST  GEOM MATEX MACRO1 MACRO2 CPO1 TRACK SYSTEM FLUX POWER 
-             FLMAP MACFL SAP1 SAP2 SAP3 ;
+             FLMAP MACFL SAP1 SAP2 SAP3 SAP4 SAP5 ;
              
 REAL         Keff mbp mcp ;
 
@@ -20,10 +20,14 @@ PROCEDURE   assertS ;
 *--
 SEQ_ASCII Sap1_txt :: FILE 'Saphyb_fissile' ;
 SEQ_ASCII Sap2_txt :: FILE 'Saphyb_fertile' ;
-SEQ_ASCII Sap3_txt :: FILE 'Saphyb_solide' ;
+SEQ_ASCII Sap3_txt :: FILE 'Saphyb_cos' ;
+SEQ_ASCII Sap4_txt :: FILE 'Saphyb_arr' ;
+SEQ_ASCII Sap5_txt :: FILE 'Saphyb_solide' ;
 SAP1 := Sap1_txt ;
 SAP2 := Sap2_txt ;
 SAP3 := Sap3_txt ;
+SAP4 := Sap4_txt ;
+SAP5 := Sap5_txt ;
 
 *----------------------------------------------------------
 *
@@ -55,15 +59,15 @@ FLMAP MATEX := fbr_fuelmap MATEX ;
 
 *------------
 *  Mix number assignments in Saphybs
-* 1  : internal fissile fuel assembly
-* 2  : external fertile fuel assembly
-* 3  : internal fertile fuel assembly
-* 4  : COSU control rod
-* 5  : COSV control rod follower
-* 6  : ARRE shutdown rod  
-* 7  : ARSV shutdown rod follower
-* 8  : REFS reflector  
-* 9  : PLNA sodium plenum
+*  1 : internal fissile fuel assembly
+*  2 : external fertile fuel assembly
+*  3 : internal fertile fuel assembly
+*  4 : control rod
+*  5 : control rod follower
+*  6 : shutdown rod  
+*  7 : shutdown rod follower
+*  8 : REFS reflector  
+*  9 : PLNA sodium plenum
 * 10 : VSXP expansion bellow
 *-------------
 
@@ -89,20 +93,24 @@ MACFL := SCR: SAP1 SAP2 FLMAP :: EDIT 1
       SET DCA <<N_Na>>
     ENDMIX
 ;
+
 *---
 *Reflector macrolib
 *---
-MACRO1 := SCR: SAP3 :: EDIT 1
-    NMIX 16 SAPHYB SAP3
-    MIX  4 FROM 1 SET 'LEGO' COSU SET DCA <<N_Na>> ENDMIX
-    MIX  5 FROM 1 SET 'LEGO' COSV SET DCA <<N_Na>> ENDMIX
-    MIX  6 FROM 1 SET 'LEGO' ARRE SET DCA <<N_Na>> ENDMIX
-    MIX  7 FROM 1 SET 'LEGO' ARSV SET DCA <<N_Na>> ENDMIX
+MACRO1 := SCR: SAP3 SAP4 SAP5 :: EDIT 1
+    NMIX 10
+    SAPHYB SAP3
+    MIX  4 FROM 1 SET BARR 2.0 SET DCA <<N_Na>> ENDMIX
+    MIX  5 FROM 1 SET BARR 1.0 SET DCA <<N_Na>> ENDMIX
+    SAPHYB SAP4
+    MIX  6 FROM 1 SET BARR 2.0 SET DCA <<N_Na>> ENDMIX
+    MIX  7 FROM 1 SET BARR 1.0 SET DCA <<N_Na>> ENDMIX
+    SAPHYB SAP5
     MIX  8 FROM 1 SET 'LEGO' REFS SET DCA <<N_Na>> ENDMIX
     MIX  9 FROM 1 SET 'LEGO' PLNA SET DCA <<N_Na>> ENDMIX
     MIX 10 FROM 1 SET 'LEGO' VSXP SET DCA <<N_Na>> ENDMIX
-; 
-SAP1 SAP2 SAP3 := DELETE: SAP1 SAP2 SAP3 ;
+;
+SAP1 SAP2 SAP3 SAP4 SAP5 := DELETE: SAP1 SAP2 SAP3 SAP4 SAP5 ;
 
 *---
 * Extended macrolib (=complete because no device)
@@ -114,7 +122,6 @@ MACFL MACRO1 := DELETE: MACFL MACRO1 ;
 *---
 *Tracking, Raviart-Thomas-Schneider method
 *---
-
 TRACK := TRIVAT: GEOM :: EDIT 0
           MAXR 40000 DUAL 1 3
           SPN 3 SCAT 4 ;
@@ -122,7 +129,6 @@ TRACK := TRIVAT: GEOM :: EDIT 0
 *---
 * Numerical solution
 *---
-
 SYSTEM := TRIVAA: MACRO2 TRACK :: EDIT 0 ;
 
 MACRO2 := DELETE: MACRO2 ;
