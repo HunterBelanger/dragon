@@ -189,14 +189,12 @@
       LDELTA(:NMIX)=.FALSE.
       ITODO(:NMIX,:NBISO)=0
       IDLTA1=0
-      DO I=1,2*MAXPAR
-         LSET(I)=.FALSE.
-         LDELT(I)=.FALSE.
-         LADD(I)=.FALSE.
-         LDMAP(I,:2)=.FALSE.
-         LAMAP(I,:2,:MAXADD)=.FALSE.
-         NDLTA(I)=0
-      ENDDO
+      LSET(:2*MAXPAR)=.FALSE.
+      LDELT(:2*MAXPAR)=.FALSE.
+      LADD(:2*MAXPAR)=.FALSE.
+      LDMAP(:2*MAXPAR,:2)=.FALSE.
+      LAMAP(:2*MAXPAR,:2,:MAXADD)=.FALSE.
+      NDLTA(:2*MAXPAR)=0
 *----
 *  READ THE PARKEY NAME OF THE BURNUP FOR THIS MPO FILE.
 *----

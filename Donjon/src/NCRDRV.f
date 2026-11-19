@@ -160,11 +160,8 @@
          MUPLET(:NPAR+NLOC)=0
          MUTYPE(:NPAR+NLOC)=0
          VALI(:NPAR)=0
-         VALR(:NPAR+NLOC,1)=0.0
-         VALR(:NPAR+NLOC,2)=0.0
-         DO 30 I=1,NPAR
-         VALH(I)=' '
-   30    CONTINUE
+         VALR(:NPAR+NLOC,:2)=0.0
+         VALH(:NPAR)=' '
          LCUB2(:NPAR+NLOC)=LCUBIC
          CALL REDGET(INDIC,IBM,FLOTT,TEXT12,DFLOTT)
          IF(INDIC.NE.1) CALL XABORT('NCRDRV: INTEGER DATA EXPECTED.')

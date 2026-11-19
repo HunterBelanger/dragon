@@ -77,21 +77,20 @@ the fuel map in upcoming fuel cycles. By default, \dusa{nmixt} is set to the max
 \item[\dusa{nmixt}] the maximum fuel mixture index in the complete life of the reactor. This number must be greater
 than the maximum mixture index in RHS geometry \dusa{GEOM} or \dusa{GEOMOLD}.
 
-\item[\moc{NREFL}] keyword used to specify \dusa{nrefl}.
+\item[\moc{NREFL}] keyword used to specify the reflector mixtures \dusa{nrefl}. A reflector is defined as a material in
+the core where no local parameters are assigned.
 
-\item[\dusa{nrefl}] integer total number of reflector types.
-A reactor should have at least one reflector material.
+\item[\dusa{nrefl}] integer total number of reflector types. A reactor should have at least one reflector material.
 
 \item[\moc{RMIX}] keyword used to specify \dusa{mixr}.
 
 \item[\dusa{mixr}] integer array of the reflector-type mixture indices.
-Each reflector type is assigned a distinct mixture number as
-previously defined in the \dds{geometry} object.
+Each reflector type is assigned a distinct mixture number as previously defined in the \dds{geometry} object.
 
-\item[\moc{NFUEL}] keyword used to specify \dusa{nfuel}.
+\item[\moc{NFUEL}] keyword used to specify the fuel mixtures \dusa{nfuel}. A fuel is defined as a material in
+the core where some local parameters are assigned.
 
-\item[\dusa{nfuel}] integer total number of fuel types.
-A reactor should have at least one fuel type.
+\item[\dusa{nfuel}] integer total number of fuel types. A reactor should have at least one fuel type.
 
 \item[\moc{FMIX}] keyword used to specify \dusa{mixf}.
 

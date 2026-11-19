@@ -250,14 +250,12 @@
       NISO(:NMIX)=0
       LDELTA(:NMIX)=.FALSE.
       IDLTA1=0
-      DO I=1,MAXPAR
-         LSET(I)=.FALSE.
-         LDELT(I)=.FALSE.
-         LADD(I)=.FALSE.
-         LDMAP(I,:2)=.FALSE.
-         LAMAP(I,:2,:MAXADD)=.FALSE.
-         NDLTA(I)=0
-      ENDDO
+      LSET(:MAXPAR)=.FALSE.
+      LDELT(:MAXPAR)=.FALSE.
+      LADD(:MAXPAR)=.FALSE.
+      LDMAP(:MAXPAR,:2)=.FALSE.
+      LAMAP(:MAXPAR,:2,:MAXADD)=.FALSE.
+      NDLTA(:MAXPAR)=0
       TERP(:NCAL,:NMIX)=0.0
       LMIXC(:NMIX)=.FALSE.
 *----
