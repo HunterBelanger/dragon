@@ -176,7 +176,6 @@
       DO 50 J=IJJ0(I),IJJ0(I)-NJJ0(I)+1,-1
       IGAR=IGAR+1
       ASTOC(I,J)=ASTOC(I,J)-(1.0D0-B2*BETA)*SCAT0(IGAR)
-      BSTOC(I,J)=SCAT0(IGAR)
    50 CONTINUE
    55 CONTINUE
       IF((OPTION.EQ.'P1').OR.(OPTION.EQ.'B1')) THEN
@@ -246,11 +245,11 @@
          DO 95 I=1,NGRO
             BETA=BETAV(I)
             IGAR=IP1ROW(I)
-         DO 90 J=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
+            DO 90 J=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
                ASTOC(I,NGRO+1)=ASTOC(I,NGRO+1)-
      1         3.0D0*BETA*SCAT1(IGAR)*XHI(J)
                ASTOC(I,J)=ASTOC(I,J)-3.0D0*BETA*SCAT1(IGAR)*ST(J)
-         IGAR=IGAR+1
+               IGAR=IGAR+1
    90       CONTINUE
    95    CONTINUE
       ENDIF
