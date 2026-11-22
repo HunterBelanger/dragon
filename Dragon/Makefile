@@ -37,6 +37,7 @@ tests :
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q salmacro.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q s2m.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q tmacro.x2m
+	./rdragon -c $(fcompilerSuite) -p $(nomp) -q tgn.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q VanDerGucht.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q VanDerGucht-295.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q uo2_295_kec1_openMP.x2m 

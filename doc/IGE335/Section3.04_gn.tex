@@ -1,0 +1,169 @@
+\subsubsection{The {\tt GNT:} tracking module}\label{sect:GNData}
+
+The {\tt GNT:} module provides an implementation of the angular discontinuous Galerkin (or $G_N$) method. The unit sphere
+is divided into patches and the angular flux is expanded, over each patch, on a local polynomial basis. The {\tt GNT:}
+module can process one-, two- and three-dimensional Cartesian geometries of type \moc{CAR1D}, \moc{CAR2D} and \moc{CAR3D}, and
+two- and three-dimensional hexagonal geometries of type \moc{HEX} and \moc{HEXZ}.
+The tracking object produced by {\tt GNT:} has the same layout of unknowns as an object produced by {\tt SNT:}. It can therefore
+be used with the \moc{ASM:} (option \moc{ARM}), \moc{FLU:} and \moc{EDI:} modules in the same way as a {\tt SNT:} tracking.
+
+\vskip 0.2cm
+
+The calling specification for this module is:
+
+\begin{DataStructure}{Structure \dstr{GNT:}}
+\dusa{TRKNAM}
+\moc{:=} \moc{GNT:} $[$ \dusa{TRKNAM} $]$
+\dusa{GEONAM} \moc{::}  \dstr{desctrack} \dstr{descgn}
+\end{DataStructure}
+
+\noindent  where
+\begin{ListeDeDescription}{mmmmmmm}
+
+\item[\dusa{TRKNAM}] {\tt character*12} name of the \dds{tracking} data
+structure that will contain region volume vectors in
+addition to region identification pointers and other tracking information.
+If \dusa{TRKNAM} also appears on the RHS, the previous tracking
+parameters will be applied by default on the current geometry.
+
+\item[\dusa{GEONAM}] {\tt character*12} name of the \dds{geometry} data
+structure.
+
+\item[\dstr{desctrack}] structure describing the general tracking data (see
+\Sect{TRKData}). Only the keywords \moc{EDIT}, \moc{TITL} and \moc{MAXR} are accepted by \moc{GNT:}.
+
+\item[\dstr{descgn}] structure describing the transport tracking data
+specific to \moc{GNT:}.
+
+\end{ListeDeDescription}
+
+\vskip 0.2cm
+
+The \moc{GNT:} specific tracking data in \dstr{descgn} is defined as
+
+\begin{DataStructure}{Structure \dstr{descgn}}
+$[~\{$ \moc{ONEG} $|$ \moc{ALLG} $\}~]$ \\
+$[$ \moc{SCHM} \dusa{ischm} $]~[$ \moc{DIAM} \dusa{mm} $]$ \\
+\moc{GN} \dusa{l} $[$ \dusa{lq} $]~[$ \moc{SCAT} \dusa{iscat} $]~$ \\
+$[$ \moc{NV} \dusa{nv} $]~[$ \moc{TILE} $\{$ \moc{POLA} $|$ \moc{SYMM} $\}~]$ \\
+$[~\{$ \moc{LIVO} \dusa{icl1} \dusa{icl2} $|$ \moc{NLIVO} $|$ \moc{GMRES} \dusa{nstart} $|$ \moc{ANDE} \dusa{mande} $\}~]$ \\
+$[~\{$ \moc{DSA} \dusa{ndsa} \dusa{mdsa} \dusa{sdsa} $|$ \moc{NDSA} $\}~]$ \\
+$[$ \moc{MAXI} \dusa{maxi} $]~[$ \moc{EPSI} \dusa{epsi} $]$ \\
+$[$ \moc{NFIX} $]~[$ \moc{FOUR} \dusa{nfou} $]~[$ \moc{MPIM} \dusa{nmpi} $]$ \\
+$[~\{$ \moc{LUCA} \dusa{mcache} $|$ \moc{NLUC} $\}~]~[$ \moc{KBA} \dusa{mcell} $]$ \\
+$[~[$ \moc{QUAB} \dusa{iquab} $]~[~\{$ \moc{SAPO} $|$ \moc{HEBE} $|$ \moc{SLSI} $[$ \dusa{frtm} $]~|$ \moc{SLSS} $[$ \dusa{frtm} $]~\}~]~]$ \\
+{\tt ;}
+\end{DataStructure}
+
+\noindent where
+
+\begin{ListeDeDescription}{mmmmmmm}
+
+\item[\moc{ONEG}] keyword to specify that the multigroup flux is computed as a sequence of one-group solutions using Gauss-Seidel iterations. This is the default option.
+
+\item[\moc{ALLG}] keyword to specify that the multigroup flux is computed in parallel for a set of energy groups, using the Jacobi method.
+
+\item[\moc{SCHM}] keyword to specify the spatial discretisation scheme.
+
+\item[\dusa{ischm}] index to specify the spatial discretisation scheme. \dusa{ischm} $=1$ is used for High-Order Diamond Differencing (HODD) (default value).
+\dusa{ischm} $=2$ is used for the Discontinuous Galerkin finite element method (DG).
+
+\item[\moc{DIAM}] keyword to fix the spatial approximation order.
+
+\item[\dusa{mm}] order of the Legendre polynomial expansion used in the spatial discretisation method. For HODD, \dusa{mm} $=0$ is the default, while for DG, it is \dusa{mm} $=1$.
+Any order \dusa{mm} $\geq0$ is available. The keyword \moc{DIAM} must be given after the keyword \moc{SCHM}.
+\begin{displaymath}
+\dusa{mm} = \left\{
+\begin{array}{rl}
+ 0 & \textrm{Constant (classical diamond scheme (HODD) or step scheme (DG))} \\
+ 1 & \textrm{Linear} \\
+ 2 & \textrm{Parabolic} \\
+ \geq 3  & \textrm{Higher-orders}
+\end{array} \right.
+\end{displaymath}
+
+\item[\moc{GN}] keyword to fix the global and local angular approximation orders of the flux. This keyword is mandatory.
+
+\item[\dusa{l}] order $L\ge 0$ of the global spherical harmonics (or Legendre, in 1D) expansion used to represent the flux moments and the sources.
+
+\item[\dusa{lq}] order $L_q\ge 0$ of the local polynomial basis on each patch, with $0\le Lq \le L$. The default value is \dusa{lq} $=0$ (constant
+angular flux on each patch).
+
+\item[\moc{SCAT}] keyword to limit the anisotropy of scattering sources.
+
+\item[\dusa{iscat}] number of terms in the scattering sources, with $1\le$ \dusa{iscat} $\le L+1$. \dusa{iscat} $=1$ is used for isotropic scattering in the laboratory system. \dusa{iscat} $=2$ is used for
+linearly anisotropic scattering in the laboratory system. The default value is set to $L+1$.
+
+\item[\moc{NV}] keyword to fix the number of subdivisions of the unit sphere.
+
+\item[\dusa{nv}] level of subdivisions. The default value is \dusa{nv} $=1$ (one patch per half-sphere in 1D, one patch per quadrant in 2D, one patch per octant in 3D).
+
+\item[\moc{TILE}] keyword to select the tiling of the unit sphere.
+
+\item[\moc{POLA}] keyword to select the polar-anchored tiling (default option in 1D geometry, where it is the only tiling available).
+
+\item[\moc{SYMM}] keyword to select the symmetric tiling made of spherical triangles, available in 2D and 3D geometries (default option in 2D and 3D geometries).
+
+\item[\moc{LIVO}] keyword to enable Livolant acceleration of the scattering iterations (default value).
+\item[\dusa{icl1},~\dusa{icl2}] Numbers of respectively free and accelerated iterations in the Livolant method. The default values are \dusa{icl1} $=3$ and \dusa{icl2} $=3$.
+\item[\moc{NLIVO}] keyword to disable acceleration method and to perform free scattering iterations.
+
+\item[\moc{GMRES}] keyword to set the GMRES(m) acceleration of the scattering iterations. The default value,
+equivalent to \dusa{nstart}=0, corresponds to a one-parameter Livolant acceleration.\cite{gmres}
+
+\item[\dusa{nstart}] restarts the GMRES method every \dusa{nstart} iterations.
+
+\item[\moc{ANDE}] keyword to set the Anderson acceleration of the scattering iterations.
+
+\item[\dusa{mande}] depth $m\ge 1$ of the Anderson acceleration, i.e., number of previous iterates kept in the history.
+
+\item[\moc{DSA}] keyword to enable the diffusion synthetic acceleration (DSA) of the scattering iterations, using a $P_1$ simplified $P_N$ correction computed with BIVAC or TRIVAC (see the methodology below). The DSA is compatible with the Livolant and GMRES(m) methods.
+
+\item[\dusa{ndsa}] number of inner iterations performed without synthetic acceleration between two corrections: the correction is applied at every inner iteration whose index is a multiple of \dusa{ndsa}$+1$. With \dusa{ndsa} $=0$, the correction is applied at every inner iteration.
+
+\item[\dusa{mdsa}] order of the Raviart-Thomas spatial approximation used in the DSA resolution ($0$: constant; $1$: linear; $2$: parabolic).
+
+\item[\dusa{sdsa}] solver used for the synthetic acceleration: $1$ for BIVAC (1D and 2D only) and $2$ for TRIVAC.
+
+\item[\moc{NDSA}] keyword to disable the diffusion synthetic acceleration (default).
+
+\item[\moc{MAXI}] keyword to set the maximum number of inner iterations (or GMRES iterations if actived).
+\item[\dusa{maxi}] maximum number of inner iterations. Default value: $100$.
+
+\item[\moc{EPSI}] set the convergence criterion on inner iterations (or GMRES iterations if actived).
+\item[\dusa{epsi}] convergence criterion on inner iterations. The default value is $1\times 10^{-5}$.
+
+\item[\moc{NFIX}] keyword to enable the negative flux fixup. The fixup is applied with the constant spatial
+approximation only (\dusa{mm} $=0$): all the local angular components of a patch are set to zero in a cell or on a cell face when the mean component of the patch is negative. The fixup is disabled by default.
+
+\item[\moc{FOUR}] keyword to pass the number of frequencies to be investigated in Fourier analysis (only works in 1D Cartesian geometry).
+\item[\dusa{nfou}] number of frequencies to be investigated in 1D Fourier analysis along the range $[0, \frac{2\pi}{L})$ where $L$ is the length of the slab.
+
+\item[\moc{MPIM}] keyword to set the number of MPI processes used by the external WYVERN code. This information is only stored in the \dds{tracking} data structure.
+\item[\dusa{nmpi}] number of MPI processes.
+
+\item[\moc{LUCA}] keyword to set the maximum size of the cache of the inverses of the cell matrices (see the methodology below).
+\item[\dusa{mcache}] maximum total size of the cache, in megabytes, over all the energy groups. The default value is
+\dusa{mcache} $=512$. The groups are processed in increasing order and a group is not cached if its inverses do not fit in the remaining size. No cache is computed with \dusa{mcache} $=0$.
+\item[\moc{NLUC}] keyword to disable the cache of the inverses of the cell matrices. The cell systems are solved by Gaussian elimination during each sweep. This option is equivalent to \moc{LUCA} $0$ and is forced with the double heterogeneity models.
+
+\item[\moc{KBA}] keyword to set the Koch-Baker-Alcouffe (KBA) wavefront sweep in Cartesian geometry.
+\item[\dusa{mcell}] number of cells along each axis in a macro-cell. The macro-cells located on the same wavefront are swept in parallel when Dragon is compiled with OpenMP. The default value, \dusa{mcell} $=0$, corresponds to a sweep of each patch over the whole domain (no KBA).
+
+\item[\moc{QUAB}] keyword to specify the number of basis point for the numerical integration of each micro-structure in cases involving double heterogeneity (Bihet).
+
+\item[\dusa{iquab}] the number of basis point for the numerical integration of the collision probabilities in the micro-volumes using the  Gauss-Jacobi formula. The values permitted are: 1 to 20, 24, 28, 32 or  64. The default value is \dusa{iquab}=5. If \dusa{iquab} is negative, its absolute value will be used in the She-Liu-Shi approach to determine the split level in the tracking used to compute the probability collisions.
+
+\item[\moc{SAPO}] use the Sanchez-Pomraning double-heterogeneity model.\cite{sapo}
+
+\item[\moc{HEBE}] use the Hebert double-heterogeneity model (default option).\cite{BIHET}
+
+\item[\moc{SLSI}] use the She-Liu-Shi double-heterogeneity model without shadow effect.\cite{She2017}
+
+\item[\moc{SLSS}] use the She-Liu-Shi double-heterogeneity model with shadow effect.
+
+\item[\dusa{frtm}] the minimum microstructure volume fraction used to compute the size of the equivalent cylinder in She-Liu-Shi approach. The default value is \dusa{frtm} $=0.05$.
+
+\end{ListeDeDescription}
+
+\eject

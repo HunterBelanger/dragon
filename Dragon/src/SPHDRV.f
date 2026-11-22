@@ -112,7 +112,7 @@
 *
          IF((CNDOOR.EQ.'EXCELL').OR.(CNDOOR.EQ.'MCCG')) THEN
             ISCAT=ISTATE(6)
-         ELSE IF(CNDOOR.EQ.'SN') THEN
+         ELSE IF((CNDOOR.EQ.'SN').OR.(CNDOOR.EQ.'GN')) THEN
             ISCAT=ISTATE(16)
          ELSE IF(CNDOOR.EQ.'BIVAC') THEN
             IF(ISTATE(14).EQ.0) THEN

@@ -1,0 +1,351 @@
+\subsection{The \moc{gnt} dependent records on a \dir{tracking} directory}\label{sect:gntrackingdir}
+
+When the \moc{GNT:} operator is used ($\mathsf{CDOOR}$={\tt 'GN'}), the following elements in the vector
+$\mathcal{S}^{t}_{i}$ will also be defined. The elements that are shared with the \moc{SNT:} operator have the same
+meaning as in \Sect{sntrackingdir}, so that the generic modules can process both types of tracking.
+
+\begin{itemize}
+\item $\mathcal{S}^{t}_{6}$: ({\tt ITYPE}) Type of GN geometry:
+\begin{displaymath}
+\mathcal{S}^{t}_{6} = \left\{
+\begin{array}{rl}
+ 2 & \textrm{Cartesian 1-D geometry} \\
+ 5 & \textrm{Cartesian 2-D geometry} \\
+ 7 & \textrm{Cartesian 3-D geometry} \\
+ 8 & \textrm{Hexagonal 2-D geometry} \\
+ 9 & \textrm{Hexagonal 3-D geometry}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{7}$: ({\tt NSCT}) Number of spherical harmonics components used to expand the flux and the sources:
+$\mathcal{S}^{t}_{16}$ in 1-D, $\mathcal{S}^{t}_{16}(\mathcal{S}^{t}_{16}+1)/2$ in 2-D and $(\mathcal{S}^{t}_{16})^2$ in 3-D.
+
+\item $\mathcal{S}^{t}_{8}$: ({\tt IELEM}) Measure of order of the spatial approximation. The Legendre polynomials used are of order
+$\mathcal{S}^{t}_{8}-1$.
+
+\item $\mathcal{S}^{t}_{9}$: ({\tt NDIM}) Number of geometric dimensions (1, 2 or 3).
+
+\item $\mathcal{S}^{t}_{10}$: ({\tt ISCHM}) Method of spatial discretisation:
+\begin{displaymath}
+\mathcal{S}^{t}_{10} = \left\{
+\begin{array}{rl}
+ 1 & \textrm{High-Order Diamond Differencing method (HODD) -- default option if unspecified} \\
+ 2 & \textrm{Discontinuous Galerkin finite element method (DG)}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{11}$: ({\tt LL4}) Number of mesh-centered flux components in one energy group,
+equal to $\mathcal{S}^{t}_{1}\times\mathcal{S}^{t}_{7}\times(\mathcal{S}^{t}_{8})^{\mathcal{S}^{t}_{9}}$. The boundary flux components
+are appended to the unknown vector, so that $\mathcal{S}^{t}_{11}<\mathcal{S}^{t}_{2}$.
+
+\item $\mathcal{S}^{t}_{12}$: ({\tt LX}) Number of elements along the $X$ axis. In hexagonal geometry, number of sub-lozenges in a
+plane, equal to $3\,(\mathcal{S}^{t}_{26})^2 N_{\rm hex}$ where $N_{\rm hex}$ is the number of hexagons in a plane.
+
+\item $\mathcal{S}^{t}_{13}$: ({\tt LY}) Number of elements along the $Y$ axis (set to 1 in hexagonal geometry).
+
+\item $\mathcal{S}^{t}_{14}$: ({\tt LZ}) Number of elements along the $Z$ axis.
+
+\item $\mathcal{S}^{t}_{15}$: ({\tt LGN}) Order $L\ge 0$ of the global angular expansion (spherical harmonics or Legendre polynomials).
+
+\item $\mathcal{S}^{t}_{16}$: ({\tt ISCAT}) Number of terms in the scattering sources ($1\le\mathcal{S}^{t}_{16}\le\mathcal{S}^{t}_{15}+1$):
+\begin{displaymath}
+\mathcal{S}^{t}_{16} = \left\{
+\begin{array}{rl}
+ 1 & \textrm{Isotropic scattering in the laboratory system} \\
+ 2 & \textrm{Linearly anisotropic scattering in the laboratory system} \\
+ n & \textrm{order $n-1$ anisotropic scattering in the laboratory system}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{17}$: ({\tt ITILE}) Type of tiling of the unit sphere:
+\begin{displaymath}
+\mathcal{S}^{t}_{17} = \left\{
+\begin{array}{rl}
+ 1 & \textrm{Polar-anchored tiling with polar axis $X$ (Cartesian geometries)} \\
+ 2 & \textrm{Symmetric tiling made of spherical triangles (2-D and 3-D Cartesian geometries)} \\
+ 3 & \textrm{Hexagonal tiling with polar axis $Z$ (hexagonal geometries)} \\
+ 4 & \textrm{Symmetric tiling made of spherical triangles in each sextant (hexagonal geometries)}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{18}$: ({\tt IFIX}) Flag for negative flux fixup:
+\begin{displaymath}
+\mathcal{S}^{t}_{18} = \left\{
+\begin{array}{rl}
+ 0 & \textrm{Non enabled} \\
+ 1 & \textrm{Enabled}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{19}$: ({\tt IDSA}) Flag for diffusion synthetic acceleration:
+\begin{displaymath}
+\mathcal{S}^{t}_{19} = \left\{
+\begin{array}{rl}
+ 0 & \textrm{Non enabled} \\
+ 1 & \textrm{Enabled; the \dir{DSA} sub-directory is present}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{20}$: ({\tt NSTART}) Type of acceleration for the scattering iterations:
+\begin{displaymath}
+\mathcal{S}^{t}_{20} = \left\{
+\begin{array}{rl}
+ 0 & \textrm{GMRES non enabled; use a one-parameter Livolant acceleration} \\
+ >0 & \textrm{Restarts the GMRES method every {\tt NSTART} iterations}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{21}$: ({\tt NSDSA}) Number of inner iterations performed without synthetic acceleration between two
+corrections: if $\mathcal{S}^{t}_{19}=1$, the correction is applied at every inner iteration whose index is a multiple of
+$\mathcal{S}^{t}_{21}+1$. Set to 1000 by default.
+
+\item $\mathcal{S}^{t}_{22}$: ({\tt MAXI}) Maximum number of inner iterations (resp. maximum number of GMRES(m) iterations if $\mathcal{S}^{t}_{20}>0$).
+
+\item $\mathcal{S}^{t}_{23}$: ({\tt ILIVOL}) Type of acceleration of the scattering iterations.
+\begin{displaymath}
+\mathcal{S}^{t}_{23} = \left\{
+\begin{array}{rl}
+ 0 & \textrm{No acceleration} \\
+ 1 & \textrm{Livolant acceleration} \\
+ 2 & \textrm{Anderson acceleration}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{24}$: ({\tt icl1}) number of free iterations in the Livolant method if $\mathcal{S}^{t}_{23}=1$, or
+depth of the Anderson acceleration ({\tt MANDE}) if $\mathcal{S}^{t}_{23}=2$.
+
+\item $\mathcal{S}^{t}_{25}$: ({\tt icl2}) number of accelerated iterations in the Livolant method.
+
+\item $\mathcal{S}^{t}_{26}$: ({\tt ISPLH}) Splitting index of the lozenges in hexagonal geometry: each hexagon is divided into
+$3\,(\mathcal{S}^{t}_{26})^2$ sub-lozenges. Set to zero in Cartesian geometry.
+
+\item $\mathcal{S}^{t}_{27}$: (INSB) Flux vectorization option where
+\begin{displaymath}
+\mathcal{S}^{t}_{27} = \left\{
+\begin{array}{rl}
+ 0 & \textrm{Scalar algorithm. The multigroup flux is computed as a sequence of one-group}\\
+ & \textrm{solutions using Gauss-Seidel iterations.} \\
+ 1 & \textrm{Vectorial algorithm. The multigroup flux is computed in parallel for a set of energy}\\
+ & \textrm{groups.}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{28}$: ({\tt MCELL}) Number of cells along each axis in a macro-cell of the KBA wavefront sweep. Set to
+zero if the KBA sweep is not used (each patch is swept over the whole domain).
+
+\item $\mathcal{S}^{t}_{29}$: ({\tt MCACHE}) Maximum total size, in megabytes, of the cache of the inverses of the cell matrices
+computed by \moc{ASM:} and stored in the \dds{system} data structure (see \Sect{gnsystem}). Set to zero if the cache is disabled
+(\moc{NLUC} keyword or double heterogeneity model).
+
+\item $\mathcal{S}^{t}_{32}$: ({\tt NMPI}) Number of MPI processes (information for the external WYVERN code).
+
+\item $\mathcal{S}^{t}_{33}$: ({\tt ISOLVSA}) Type of solver used for the synthetic acceleration:
+\begin{displaymath}
+\mathcal{S}^{t}_{33} = \left\{
+\begin{array}{rl}
+ 1 & \textrm{BIVAC (1D and 2D geometries)}\\
+ 2 & \textrm{TRIVAC}
+\end{array} \right.
+\end{displaymath}
+
+\item $\mathcal{S}^{t}_{34}$: ({\tt NFOU}) Number of frequencies to be investigated in 1D Fourier analysis along the range $[0, \frac{2\pi}{L})$ where $L$ is the length of the slab.
+
+\item $\mathcal{S}^{t}_{35}$: ({\tt EELEM}) Set to 1. Only the Boltzmann transport equation is solved.
+
+\item $\mathcal{S}^{t}_{37}$: ({\tt LQ}) Order $L_q$ of the local angular basis on each patch ($0\le\mathcal{S}^{t}_{37}\le\mathcal{S}^{t}_{15}$).
+This element is used by the \moc{SNT:} operator to store the angular interpolation method ({\tt IGLK}); no generic module reads
+elements 37 to 39.
+
+\item $\mathcal{S}^{t}_{38}$: ({\tt NV}) Number of subdivisions $N_v$ of the unit sphere.
+
+\item $\mathcal{S}^{t}_{39}$: ({\tt NPATCH}) Number of patches $N_p$: $2N_v$ in 1-D, $2N_v(N_v+1)$ in 2-D and $4N_v(N_v+1)$ in 3-D
+with the polar-anchored tiling; $4N_v^2$ in 2-D and $8N_v^2$ in 3-D with the symmetric tiling; $3N_v(N_v+1)$ in 2-D and
+$6N_v(N_v+1)$ in 3-D with the hexagonal tiling; $6N_v^2$ in 2-D and $12N_v^2$ in 3-D with the hexagonal symmetric
+tiling.
+
+\item $\mathcal{S}^{t}_{40}$: ({\tt IBIHET}) Double heterogeneity flag:
+\begin{displaymath}
+\mathcal{S}^{t}_{40} = \left\{
+\begin{array}{rl}
+ 0 & \textrm{No double heterogeneity} \\
+ 1 & \textrm{Double heterogeneity; the \dir{BIHET} sub-directory is present (see \Sect{bihettrackingdir}) and} \\
+   & \textrm{the micro-region unknowns are appended after the boundary flux components}
+\end{array} \right.
+\end{displaymath}
+
+\end{itemize}
+
+The other elements of $\mathcal{S}^{t}_{i}$, for $6\le i\le 40$, are set to zero.
+
+\vskip 0.2cm
+
+In the following, $N_q$ is the number of local angular functions per patch, equal to $\mathcal{S}^{t}_{37}+1$ in 1-D and to
+$(\mathcal{S}^{t}_{37}+1)^2$ in 2-D and 3-D. The number of unknowns per energy group is
+$$
+\mathcal{S}^{t}_{2}=\mathcal{S}^{t}_{11}+N_q\,\mathcal{S}^{t}_{39}\,(\mathcal{S}^{t}_{8})^{\mathcal{S}^{t}_{9}-1}\,(L_y L_z+L_x L_z\,\delta_{\mathcal{S}^{t}_{9}\ge 2}
++L_x L_y\,\delta_{\mathcal{S}^{t}_{9}=3})
+$$
+where $L_x=\mathcal{S}^{t}_{12}$, $L_y=\mathcal{S}^{t}_{13}$, $L_z=\mathcal{S}^{t}_{14}$ and $\delta_{c}$ is equal to 1 if condition $c$ is
+true and to 0 otherwise. In hexagonal geometry with a \moc{VOID} radial boundary condition, only the boundary flux components on the
+faces normal to the $Z$ axis are stored, so that $\mathcal{S}^{t}_{2}=\mathcal{S}^{t}_{11}$ in 2-D and
+$\mathcal{S}^{t}_{2}=\mathcal{S}^{t}_{11}+N_q\,\mathcal{S}^{t}_{39}\,(\mathcal{S}^{t}_{8})^2\,L_x$ in 3-D. With a \moc{REFL} or
+\moc{ALBE} radial boundary condition, the outgoing radial boundary flux components of each patch are appended at the end of the unknowns:
+$3\,N_q\,(\mathcal{S}^{t}_{8})^{\mathcal{S}^{t}_{9}-1}\,\mathcal{S}^{t}_{26}\,N_c\,L_z\,\mathcal{S}^{t}_{39}$ additional components,
+where $N_c=2N_r-1$ is the number of lines of faces in each family and $N_r$ is the number of hexagonal crowns. They are ordered as (local
+angular function, face spatial moment, sub-line, line, plane, face family $I$, $J$ or $D$, patch). The mesh-centered flux components are
+ordered as in the \moc{SNT:} case: spatial moment first, then
+spherical harmonics component and region. They are followed by the boundary flux components on the faces normal to the $X$,
+$Y$ and $Z$ axes. Each boundary flux array is ordered as (local angular function, face spatial moment, face position, patch).
+
+\clearpage
+
+The following records will also be present on the main level of a \dir{tracking}
+directory.
+\begin{DescriptionEnregistrement}{The \moc{gnt} records in
+\dir{tracking}}{8.0cm}
+\IntEnr
+  {NCODE\blank{7}}{$6$}
+  {Record containing the types of boundary conditions on each surface. =0 side
+   not used; =1 VOID; =2 REFL; =4 TRAN; =6 ALBE.}
+\IntEnr
+  {ICODE\blank{7}}{$6$}
+  {Record containing the albedo index on each surface.}
+\RealEnr
+  {ZCODE\blank{7}}{$6$}{$1$}
+  {Record containing the albedo value (real number) on each surface. Its value is
+   set to 1 for the REFL and TRAN conditions.}
+\IntEnr
+  {KEYFLX\$ANIS\blank{1}}{$\mathcal{S}^t_1,(\mathcal{S}^{t}_{8})^{\mathcal{S}^{t}_{9}},\mathcal{S}^{t}_{7}$}
+  {Location in unknown vector of averaged regional flux moments.}
+\RealEnr
+  {EPSI\blank{8}}{$1$}{$1$}
+  {Record containing the convergence criterion on inner iterations.}
+\IntEnr
+  {IL\blank{10}}{$\mathcal{S}^{t}_{7}$}
+  {Record containing the Legendre degree associated with each spherical harmonics component.}
+\IntEnr
+  {IM\blank{10}}{$\mathcal{S}^{t}_{7}$}
+  {Record containing the azimuthal index associated with each spherical harmonics component.}
+\IntEnr
+  {ILQ\blank{9}}{$N_q$}
+  {Record containing the Legendre degree $\ell_q$ associated with each local angular function.}
+\IntEnr
+  {IMQ\blank{9}}{$N_q$}
+  {Record containing the azimuthal index $m_q$ associated with each local angular function.}
+\RealEnr
+  {WX\blank{10}}{$\mathcal{S}^{t}_{8}+1$}{$1$}
+  {Weights of the incoming and moments fluxes in the spatial closure relations for the streaming term.}
+\RealEnr
+  {CST\blank{9}}{$\mathcal{S}^{t}_{8}$}{$1$}
+  {Normalized Legendre polynomials (defined over -1/2 to 1/2) value at boundaries.}
+\IntEnr
+  {ISGN\blank{8}}{$3,\mathcal{S}^{t}_{39}$}
+  {Signs of the direction cosines $(\Omega_x,\Omega_y,\Omega_z)$ in each patch.}
+\DbleEnr
+  {PMU\blank{9}}{$2,\mathcal{S}^{t}_{39}$}{$1$}
+  {Bounds of each patch along the polar cosine $\mu$ of the tiling: $\mu=\Omega_x$ if $\mathcal{S}^{t}_{17}=1$ and
+  $\mu=\Omega_z$ if $\mathcal{S}^{t}_{17}=3$. With the symmetric tilings, bounds of $\Omega_x$ ($\mathcal{S}^{t}_{17}=2$) or of
+  $\Omega_z$ ($\mathcal{S}^{t}_{17}=4$) over the vertices of each triangle (information only).}
+\DbleEnr
+  {PPHI\blank{8}}{$2,\mathcal{S}^{t}_{39}$}{rad}
+  {Bounds of each patch along the azimuthal angle (not used in 1-D), measured from the $Y$ axis toward the $Z$ axis if
+  $\mathcal{S}^{t}_{17}=1$ or 2 (information only if $\mathcal{S}^{t}_{17}=2$) and from the $X$ axis toward the $Y$ axis if
+  $\mathcal{S}^{t}_{17}=3$ or 4 (bounds of the sextant containing the triangle if $\mathcal{S}^{t}_{17}=4$).}
+\DbleEnr
+  {MLL\blank{9}}{$\mathcal{S}^{t}_{7},N_q,\mathcal{S}^{t}_{39}$}{$1$}
+  {Patch-to-moment matrices $M_{Pq}^k$.}
+\DbleEnr
+  {MLLF\blank{8}}{$\mathcal{S}^{t}_{7},N_q,\mathcal{S}^{t}_{39}$}{$1$}
+  {Moment-to-patch matrices $\tilde M_{Pq}^k$.}
+\DbleEnr
+  {RNRM\blank{8}}{$N_q,\mathcal{S}^{t}_{39}$}{$1$}
+  {Normalization factors $C_q^k$ of the local angular functions (equal to 1 with the symmetric tilings).}
+\OptDbleEnr
+  {PVTX\blank{8}}{$3,3,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{17}=2,4$}{$1$}
+  {Unit vectors of the three vertices of each spherical triangle.}
+\OptDbleEnr
+  {GSYM\blank{8}}{$N_q,N_q,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{17}=2,4$}{$1$}
+  {L\"owdin orthonormalization matrices $\mathbf{G}^k$: the local angular functions of triangle $k$ are
+  $\psi_p^k=\sum_q G_{pq}^k\,Y_q^k$, where the raw functions $Y_q^k$ span the restriction to the unit sphere of the
+  polynomials of degree $L_q$ in $\mathbf{\Omega}$. With $\mathbf{c}$ the unit centroid of the triangle, $(\mathbf{e}_1,\mathbf{e}_2,\mathbf{c})$
+  an orthonormal frame, $h$ the sine of the largest angle between $\mathbf{c}$ and a vertex, $u=\mathbf{\Omega}\cdot\mathbf{e}_1/h$,
+  $v=\mathbf{\Omega}\cdot\mathbf{e}_2/h$ and $t=(1-\mathbf{\Omega}\cdot\mathbf{c})/h^2$, they are $u^{n-a}v^a$ ($0\le a\le n\le L_q$) followed
+  by $t^{L_q-n}u^{n-a}v^a$ ($0\le a\le n\le L_q-1$). This basis remains well conditioned for small triangles.}
+\OptRealEnr
+  {XXX\blank{9}}{$\mathcal{S}^{t}_{12}+1$}{$\mathcal{S}^{t}_{34}>0$}{cm}
+  {Mesh boundaries along the $X$ axis (Fourier analysis).}
+\OptRealEnr
+  {XLEN\blank{8}}{$1$}{$\mathcal{S}^{t}_{34}>0$}{cm}
+  {Length of the slab (Fourier analysis).}
+\OptRealEnr
+  {DELX\blank{8}}{$\mathcal{S}^{t}_{12}$}{$\mathcal{S}^{t}_{6}\le 7$}{cm}
+  {Widths of the elements along the $X$ axis.}
+\DbleEnr
+  {NX\blank{10}}{$N_q,N_q,\mathcal{S}^{t}_{39}$}{$1$}
+  {Streaming matrices $\mathbf{N}_x^k$ along the $X$ axis.}
+\IntEnr
+  {MRMX\blank{8}}{$\mathcal{S}^{t}_{39}$}
+  {Index of the mirror patch of each patch with respect to the plane normal to the $X$ axis (zero with the hexagonal tiling).}
+\DbleEnr
+  {RFLX\blank{8}}{$N_q,N_q,\mathcal{S}^{t}_{39}$}{$1$}
+  {Reflection matrices $\mathbf{R}_x^k$ on the faces normal to the $X$ axis.}
+\OptRealEnr
+  {DELY\blank{8}}{$\mathcal{S}^{t}_{13}$}{$\mathcal{S}^{t}_{6}=5,7$}{cm}
+  {Widths of the elements along the $Y$ axis.}
+\OptDbleEnr
+  {NY\blank{10}}{$N_q,N_q,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{9}\ge 2$}{$1$}
+  {Streaming matrices $\mathbf{N}_y^k$ along the $Y$ axis.}
+\OptIntEnr
+  {MRMY\blank{8}}{$\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{9}\ge 2$}
+  {Index of the mirror patch of each patch with respect to the plane normal to the $Y$ axis (zero with the hexagonal tiling).}
+\OptDbleEnr
+  {RFLY\blank{8}}{$N_q,N_q,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{9}\ge 2$}{$1$}
+  {Reflection matrices $\mathbf{R}_y^k$ on the faces normal to the $Y$ axis.}
+\OptRealEnr
+  {DELZ\blank{8}}{$\mathcal{S}^{t}_{14}$}{$\mathcal{S}^{t}_{9}=3$}{cm}
+  {Widths of the elements along the $Z$ axis.}
+\OptDbleEnr
+  {NZ\blank{10}}{$N_q,N_q,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{9}=3$}{$1$}
+  {Streaming matrices $\mathbf{N}_z^k$ along the $Z$ axis.}
+\OptIntEnr
+  {MRMZ\blank{8}}{$\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{9}=3$}
+  {Index of the mirror patch of each patch with respect to the plane normal to the $Z$ axis.}
+\OptDbleEnr
+  {RFLZ\blank{8}}{$N_q,N_q,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{9}=3$}{$1$}
+  {Reflection matrices $\mathbf{R}_z^k$ on the faces normal to the $Z$ axis.}
+\OptRealEnr
+  {SIDE\blank{8}}{$1$}{$\mathcal{S}^{t}_{6}=8,9$}{cm}
+  {Side of the sub-lozenges.}
+\OptIntEnr
+  {LOZSWP\blank{6}}{$3,6$}{$\mathcal{S}^{t}_{6}=8,9$}
+  {Sweep order of the three lozenges of a hexagon in each sextant (same as for the \moc{SNT:} operator).}
+\OptIntEnr
+  {COORDMAP\blank{4}}{$3,N_{\rm hex}$}{$\mathcal{S}^{t}_{6}=8,9$}
+  {Axial coordinates of each hexagon (same as for the \moc{SNT:} operator).}
+\OptDbleEnr
+  {NXH\blank{9}}{$N_q,N_q,3,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{6}=8,9$}{cm}
+  {Streaming matrices $\mathbf{N}_{i,l}^k$ along the first axis of each lozenge $l$.}
+\OptDbleEnr
+  {NYH\blank{9}}{$N_q,N_q,3,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{6}=8,9$}{cm}
+  {Streaming matrices $\mathbf{N}_{j,l}^k$ along the second axis of each lozenge $l$.}
+\OptIntEnr
+  {ISGH\blank{8}}{$2,3,\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{6}=8,9$}
+  {Signs of the effective direction cosines along the two axes of each lozenge, in each patch.}
+\OptIntEnr
+  {IHSEC\blank{7}}{$\mathcal{S}^{t}_{39}$}{$\mathcal{S}^{t}_{6}=8,9$}
+  {Sweep sector of each patch: sextant of the $XY$ plane (1 to 6), plus 6 if $\Omega_z<0$ in 3-D.}
+\OptIntEnr
+  {MRMH\blank{8}}{$\mathcal{S}^{t}_{39},3$}{$\mathcal{S}^{t}_{6}=8,9$}
+  {Index of the mirror patch of each patch with respect to the sides of the hexagons of the face families $I$, $J$ and $D$ (lines at
+  60, 0 and 120 degrees of the $XY$ plane). Present with a \moc{REFL} or \moc{ALBE} radial boundary condition only.}
+\OptDbleEnr
+  {RFLH\blank{8}}{$N_q,N_q,\mathcal{S}^{t}_{39},3$}{$\mathcal{S}^{t}_{6}=8,9$}{$1$}
+  {Reflection matrices $\mathbf{R}_f^k$ on the sides of the hexagons of each face family (diagonal if $\mathcal{S}^{t}_{17}=3$,
+  orthogonal if $\mathcal{S}^{t}_{17}=4$). Present with a \moc{REFL} or \moc{ALBE} radial boundary condition only.}
+\OptDirEnr
+  {DSA\blank{9}}{$\mathcal{S}^{t}_{19}= 1$}
+  {Sub-directory containing the BIVAC or TRIVAC tracking used by the diffusion synthetic acceleration.
+  The specification of this directory is given in \Sect{bivactrackingdir} or in \Sect{trivatrackingdir}.}
+\end{DescriptionEnregistrement}
+
+\clearpage

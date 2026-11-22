@@ -23,7 +23,8 @@ are used.
 \item[\dusa{FLUDSA}] {\tt character*12} name of the \dds{fluxunk} data structure
 containing an initial approximation of the solution ({\tt L\_FLUX} signature). This solution
 corresponds to a DSA-type simplified
-calculation compatible with \dusa{FLUNAM}. This option is only available with a \moc{SNT:} tracking.
+calculation compatible with \dusa{FLUNAM}, such as a $P_1$ simplified $P_N$ flux computed by module \moc{FLUD:} with a
+\moc{TRIVAT:} tracking. This option is only available with a \moc{SNT:} or \moc{GNT:} tracking.
 
 \item[\dusa{PIJNAM}] {\tt character*12} name of the \dds{asmpij} data
 structure containing the group-dependent system
@@ -93,7 +94,7 @@ is to be recovered from \dusa{FLUNAM} if present in the RHS arguments.
 
 \item[\moc{DSA}] keyword to specify that the initial neutron flux distribution
 is to be recovered from the DSA compatible data structure \dusa{FLUDSA} if present in the RHS arguments.
-This option is only available with a \moc{SNT:} tracking.
+This option is only available with a \moc{SNT:} or \moc{GNT:} tracking.
 
 \item[\moc{TYPE}] keyword to specify the type of solution used in the flux
 operator.

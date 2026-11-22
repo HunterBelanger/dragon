@@ -20,7 +20,8 @@ three dimensions.\cite{ige260}  The \moc{MCCGT:} module is an implementation of 
 characteristics method of I.~R.~Suslov.\cite{mccg,suslov2}. These are the transport
 tracking modules which can be used everywhere in the code where tracking
 information needs to be generated. The \moc{SNT:} module is an implementation of
-the discrete ordinates (or $S_N$) method in 1-D/2-D/3-D geometries.
+the discrete ordinates (or $S_N$) method in 1-D/2-D/3-D geometries. The \moc{GNT:} module is 
+an implementation of the angular discontinuous Galerkin (or $G_N$) method in 1-D/2-D/3-D geometries.
 The module \moc{BIVACT:} is used to perform a finite-element (diffusion or SP$_n$) 1-D/2-D
 tracking which may be required for diffusion synthetic acceleration (DSA) or homogenization
 purposes.\cite{BIVAC} The final module \moc{TRIVAT:} is used to perform a finite-element
@@ -148,6 +149,7 @@ modules \moc{NXT:}, \moc{EXCELT:} and \moc{SALT:}. This is the default option fo
 \input{Section3.04_nxt.tex} % structure (nxtT)
 \input{Section3.04_mccg.tex} % structure (mccgT)
 \input{Section3.04_sn.tex} % structure (snT)
+\input{Section3.04_gn.tex} % structure (gnT)
 \input{Section3.04_bivac.tex} % structure (bivacT)
 \input{Section3.04_trivac.tex} % structure (trivacT)
 \input{Section3.90_salt.tex} % structure (salT)

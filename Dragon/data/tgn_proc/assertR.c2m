@@ -1,0 +1,21 @@
+*
+* Assert procedure for non-regression testing
+* Compare a real value with a reference value
+* Author: C. Bienvenue
+*
+REAL VALUE REFVALUE epsilon ;
+:: >>VALUE<< >>REFVALUE<< >>epsilon<< ;
+REAL DELTA ;
+MODULE ABORT: END: ;
+*
+EVALUATE DELTA := VALUE REFVALUE - REFVALUE / ABS ;
+IF DELTA epsilon < THEN
+  PRINT "TEST SUCCESSFUL; DELTA=" DELTA ;
+ELSE
+  PRINT "------------" ;
+  PRINT "TEST FAILURE" ;
+  PRINT "------------" ;
+  PRINT "REFERENCE=" REFVALUE " CALCULATED=" VALUE ;
+  ABORT: ;
+ENDIF ;
+END: ;

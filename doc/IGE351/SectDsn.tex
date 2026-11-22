@@ -113,16 +113,18 @@ unknown vector. $\mathcal{S}^{t}_{11}\le\mathcal{S}^{t}_{2}$.
 
 \item $\mathcal{S}^{t}_{22}$: ({\tt MAXI}) Maximum number of inner iterations (resp. maximum number of GMRES(m) iterations if $\mathcal{S}^{t}_{20}>0$).
 
-\item $\mathcal{S}^{t}_{23}$: ({\tt ILIVOL}) Flag for enabling/disabling Livolant acceleration method.
+\item $\mathcal{S}^{t}_{23}$: ({\tt ILIVOL}) Type of acceleration of the scattering iterations.
 \begin{displaymath}
 \mathcal{S}^{t}_{23} = \left\{
 \begin{array}{rl}
- 0 & \textrm{Non enabled} \\
- 1 & \textrm{Enabled}
+ 0 & \textrm{No acceleration} \\
+ 1 & \textrm{Livolant acceleration} \\
+ 2 & \textrm{Anderson acceleration}
 \end{array} \right.
 \end{displaymath}
 
-\item $\mathcal{S}^{t}_{24}$: ({\tt icl1}) number of free iterations in the Livolant method.
+\item $\mathcal{S}^{t}_{24}$: ({\tt icl1}) number of free iterations in the Livolant method if $\mathcal{S}^{t}_{23}=1$, or
+depth of the Anderson acceleration ({\tt MANDE}) if $\mathcal{S}^{t}_{23}=2$.
 \item $\mathcal{S}^{t}_{25}$: ({\tt icl2}) number of accelerated iterations in the Livolant method.
 \item $\mathcal{S}^{t}_{26}$: ({\tt ISPLH}) Type of hexagonal mesh splitting if $\mathcal{S}^{t}_{6}\ge 8$:
 \begin{displaymath}

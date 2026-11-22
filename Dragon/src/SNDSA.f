@@ -111,22 +111,6 @@
       FUNSA(:NUNSA,:NGEFF)=0.0
       SUNSA(:NUNSA,:NGEFF)=0.0
 *----
-*  LOOP OVER ENERGY GROUPS.
-*----
-      DO 30 IING=1,NGEFF
-      IF(.NOT.INCONV(IING)) GO TO 30
-      IF(IMPX.GT.1) WRITE(IUNOUT,'(/24H SNDSA: PROCESSING GROUP,I5,
-     1 6H WITH ,A,1H.)') NGIND(IING),'SN/DSA'
-*----
-*  RECOVER WITHIN-GROUP SCATTERING CROSS SECTION.
-*----
-      CALL LCMLEN(KPSYS(IING),'DRAGON-TXSC',ILONG,ITYLCM)
-      IF(ILONG.NE.NBMIX+1) CALL XABORT('SNDSA: INVALID TXSC LENGTH.')
-      CALL LCMLEN(KPSYS(IING),'DRAGON-S0XSC',ILONG,ITYLCM)
-      NANI=ILONG/(NBMIX+1)
-      ALLOCATE(SGAS(ILONG))
-      CALL LCMGET(KPSYS(IING),'DRAGON-S0XSC',SGAS)
-*----
 *  REBUILD KEYFLX FOR HEXAGONAL CASES
 *----
       ! NLOZH - num. of loz. per hexagon
@@ -164,6 +148,22 @@
          DEALLOCATE(TMPKEY)
       ENDIF
 *----
+*  LOOP OVER ENERGY GROUPS.
+*----
+      DO 30 IING=1,NGEFF
+      IF(.NOT.INCONV(IING)) GO TO 30
+      IF(IMPX.GT.1) WRITE(IUNOUT,'(/24H SNDSA: PROCESSING GROUP,I5,
+     1 6H WITH ,A,1H.)') NGIND(IING),'SN/DSA'
+*----
+*  RECOVER WITHIN-GROUP SCATTERING CROSS SECTION.
+*----
+      CALL LCMLEN(KPSYS(IING),'DRAGON-TXSC',ILONG,ITYLCM)
+      IF(ILONG.NE.NBMIX+1) CALL XABORT('SNDSA: INVALID TXSC LENGTH.')
+      CALL LCMLEN(KPSYS(IING),'DRAGON-S0XSC',ILONG,ITYLCM)
+      NANI=ILONG/(NBMIX+1)
+      ALLOCATE(SGAS(ILONG))
+      CALL LCMGET(KPSYS(IING),'DRAGON-S0XSC',SGAS)
+*----
 *  COMPUTE THE SOURCE OF THE DSA EQUATION. 
 *  Equivalency between moments of the flux for SN and SPn needs to be
 *  verified.
@@ -175,7 +175,8 @@
       DO 10 IEL=1,(IELEMSA**NDIM)
       IND=KEYFLX(IR)+IEL-1
       JND=KEYSPN(IR)+IEL-1
-      SUNSA(JND,IING)=SUNSA(JND,IING)+SIGS*(FUNKNO(IND,IING)-
+*     BIVAC AND TRIVAC EXPECT VOLUME-INTEGRATED SOURCES.
+      SUNSA(JND,IING)=SUNSA(JND,IING)+VOL(IR)*SIGS*(FUNKNO(IND,IING)-
      >   FUNOLD(IND,IING))
   10  CONTINUE       
   20  CONTINUE      
@@ -200,7 +201,9 @@
       ENDIF
       CALL LCMSIX(IPTRK,' ',2)
 *----
-*  LOOP OVER ENERGY GROUPS.
+*  LOOP OVER ENERGY GROUPS. THE STORED OUTGOING BOUNDARY FLUXES ARE NOT
+*  MULTIPLIED BY THE ALBEDO, WHICH IS APPLIED BY THE SWEEP TO THE
+*  INCOMING FLUXES.
 *----
       RAT0=0.0
       DO 400 IING=1,NGEFF
@@ -284,7 +287,7 @@
             IF(U(M).LT.0.0) THEN
                IND1=LX*NSCT*IELEM + 1
                INDB=LX*NSCT*IELEM + M
-               BHLF=BHLF+W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(1))
+               BHLF=BHLF+W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M) * FUNHLF(INDB,IING)/FUNHLF(IND1,IING) )
             ENDIF
@@ -325,7 +328,7 @@
             IF(U(M).GT.0.0) THEN
                IND1=LX*NSCT*IELEM + NLF
                INDB=LX*NSCT*IELEM + M
-               BHLF=BHLF+W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(2))
+               BHLF=BHLF+W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M) * FUNHLF(INDB,IING)/FUNHLF(IND1,IING) )
                ! TOTW=TOTW+ABS(W(M))
@@ -391,7 +394,7 @@
                IF(ICNT.EQ.0) ICNT=M
                IND1 = LL4 + (ICNT-1)*LY*IELEM + (JJ-1)*IELEM + JE
                INDB = LL4 +    (M-1)*LY*IELEM + (JJ-1)*IELEM + JE
-               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(1))
+               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(2.0*W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -436,7 +439,7 @@
                IF(ICNT.EQ.0) ICNT=M
                IND1 = LL4 + (ICNT-1)*LY*IELEM + (JJ-1)*IELEM + JE
                INDB = LL4 +    (M-1)*LY*IELEM + (JJ-1)*IELEM + JE
-               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(2))
+               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(2.0*W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -483,7 +486,7 @@
                IF(ICNT.EQ.0) ICNT=M
                IND1=LL4+IELEM*LY*NPQ+(ICNT-1)*LX*IELEM+(II-1)*IELEM+IE
                INDB=LL4+IELEM*LY*NPQ+   (M-1)*LX*IELEM+(II-1)*IELEM+IE
-               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(3))
+               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(2.0*W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -528,7 +531,7 @@
                IF(ICNT.EQ.0) ICNT=M
                IND1=LL4+IELEM*LY*NPQ+(ICNT-1)*LX*IELEM+(II-1)*IELEM+IE
                INDB=LL4+IELEM*LY*NPQ+   (M-1)*LX*IELEM+(II-1)*IELEM+IE
-               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(4))
+               BHLF=BHLF + 2.0*W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(2.0*W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -601,7 +604,7 @@
      >            + (JJ-1)*IELEM**2 + (KE-1)*IELEM + JE
                INDB=LL4+    (M-1)*LY*LZ*IELEM**2 + (KK-1)*LY*IELEM**2 
      >            + (JJ-1)*IELEM**2 + (KE-1)*IELEM + JE
-               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(1))
+               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -652,7 +655,7 @@
      >            + (JJ-1)*IELEM**2 + (KE-1)*IELEM + JE
                INDB=LL4+    (M-1)*LY*LZ*IELEM**2 + (KK-1)*LY*IELEM**2 
      >            + (JJ-1)*IELEM**2 + (KE-1)*IELEM + JE
-               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(2))
+               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -707,7 +710,7 @@
                INDB=LL4+ LY*LZ*NPQ*IELEM**2 +    (M-1)*LX*LZ*IELEM**2 
      >            + (KK-1)*LX*IELEM**2 + (II-1)*IELEM**2 + (KE-1)*IELEM 
      >            + IE
-               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(3))
+               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -762,7 +765,7 @@
                INDB=LL4+ LY*LZ*NPQ*IELEM**2 +    (M-1)*LX*LZ*IELEM**2 
      >            + (KK-1)*LX*IELEM**2 + (II-1)*IELEM**2 + (KE-1)*IELEM 
      >            + IE
-               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(4))
+               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -820,7 +823,7 @@
                INDB=LL4+ LY*LZ*NPQ*IELEM**2 + LX*LZ*NPQ*IELEM**2 
      >            +    (M-1)*LX*LY*IELEM**2 + (JJ-1)*LX*IELEM**2 
      >            + (II-1)*IELEM**2 + (JE-1)*IELEM + IE
-               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(5))
+               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF
@@ -876,7 +879,7 @@
                INDB=LL4+ LY*LZ*NPQ*IELEM**2 + LX*LZ*NPQ*IELEM**2 
      >            +    (M-1)*LX*LY*IELEM**2 + (JJ-1)*LX*IELEM**2 
      >            + (II-1)*IELEM**2 + (JE-1)*IELEM + IE
-               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)*1.0*(ZCODE(6))
+               BHLF=BHLF + W(M)*FUNHLF(INDB,IING)
                IF(FUNHLF(IND1,IING).NE.0.0)
      >          TOTW=TOTW+(W(M)*FUNHLF(INDB,IING)/FUNHLF(IND1,IING))
             ENDIF

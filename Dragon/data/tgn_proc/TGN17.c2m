@@ -1,0 +1,130 @@
+*----
+*  TEST CASE TGN17
+*  Diffusion synthetic acceleration with translation conditions,
+*  GMRES(m) and void mixtures
+*  Author: C. Bienvenue
+*
+*    Calculation                             N        keff       pcm
+*    SN 8 QUAD 4                            40   0.9238142      -3.6
+*    SN 16 QUAD 4                          144   0.9238409      -0.9
+*    SN 32 QUAD 4                          544   0.9238462      -0.4
+*    SN 64 QUAD 4 (ref.)                  2112   0.9238503         0
+*    SN 64 QUAD 10                        4096   0.9238409      -0.9
+*    GN 1 0 NV 1                             4   0.9392641   +1541.4
+*    GN 1 0 NV 2 (deck)                     16    0.928699    +484.9
+*    GN 1 0 NV 4                            64   0.9250536    +120.3
+*    GN 1 0 NV 16                         1024   0.9239256      +7.5
+*    GN 1 0, extrapolated                    -   0.9238465      -0.4
+*    GN 3 1 NV 1                             4   0.9237674      -8.3
+*    GN 3 1 NV 2 (deck)                     16   0.9238405      -1.0
+*    GN 3 1 NV 4                            64   0.9238478      -0.3
+*    GN 3 1 NV 8                           256   0.9238504      +0.0
+*    GN 3 1, converged                       -   0.9238492      -0.1
+*    GN 5 2 NV 1                             4   0.9238502      -0.0
+*    GN 5 2 NV 4                            64   0.9238485      -0.2
+*
+* ref. : SN converged reference
+* deck : values computed in this deck
+* N    : number of directions (SN) or of angular patches (GN).
+* pcm  : Difference dk = 1.0E5*(keff - kref) in pcm.
+*
+*----
+*  Define STRUCTURES and MODULES used
+*----
+LINKED_LIST GEOM MACRO TRACK SYSTEM FLUX ;
+MODULE GEO: MAC: GNT: ASM: FLU: GREP: DELETE: END: ;
+PROCEDURE assertR ;
+REAL keff keffr ;
+*
+MACRO := MAC: ::
+   EDIT 0 NGRO 2 NMIX 3 NIFI 1 ANIS 2
+   READ INPUT
+   MIX     1
+        TOTAL  0.25 0.9
+       NUSIGF  0.008 0.20
+          CHI  1.0 0.0
+         SCAT  2 2 0.002 0.20 2 2 0.75 0.035
+               1 1 0.05 2 2 0.10 0.005
+   MIX     2
+        TOTAL  0.30 1.0
+         SCAT  2 2 0.003 0.25 2 2 0.97 0.045
+               1 1 0.08 2 2 0.30 0.010
+   MIX     3
+        TOTAL  0.0 0.0
+         SCAT  1 1 0.0 1 1 0.0
+               1 1 0.0 1 1 0.0
+ ;
+*----
+* TRANSLATION ALONG X: REFERENCE WITHOUT ACCELERATION (16 PATCHES)
+*----
+GEOM := GEO: :: CAR2D 3 3
+      EDIT 0
+      X- TRAN X+ TRAN Y- REFL Y+ VOID
+      MIX 1 2 1 2 1 1 1 1 2
+      MESHX 0.0 10.0 25.0 40.0 MESHY 0.0 15.0 30.0 40.0
+      ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 100 DIAM 1 GN 1 NV 2 NLIVO MAXI 2000 EPSI 1.E-6 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 1.0E-6 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>keffr<< ;
+ECHO "keffr=" keffr ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* DSA (TRIVAC) WITH GMRES(10) (16 PATCHES)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 100 DIAM 1 GN 1 NV 2 DSA 0 0 2 GMRES 10 MAXI 2000
+      EPSI 1.E-6 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 1.0E-6 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>keff<< ;
+ECHO "keff=" keff ;
+assertR :: <<keff>> <<keffr>> 1.0E-05 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* DSA (BIVAC) WITH GMRES(10) (16 PATCHES)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 100 DIAM 1 GN 1 NV 2 DSA 0 0 1 GMRES 10 MAXI 2000
+      EPSI 1.E-6 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 1.0E-6 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>keff<< ;
+ECHO "keff=" keff ;
+assertR :: <<keff>> <<keffr>> 1.0E-05 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* DSA (TRIVAC) WITH GMRES(10), SYMMETRIC TILING, GN 3 1 NV 2
+*: WITHIN 1 PCM OF THE CONVERGED SN REFERENCE (16 PATCHES)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 100 DIAM 1 GN 3 1 NV 2 DSA 0 0 2 GMRES 10 MAXI 2000
+      EPSI 1.E-6 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 1.0E-6 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>keff<< ;
+ECHO "keff=" keff ;
+assertR :: <<keff>> 0.9238406 1.0E-05 ;
+GEOM TRACK SYSTEM FLUX := DELETE: GEOM TRACK SYSTEM FLUX ;
+*----
+* FUEL AND VOID LATTICE WITH DSA: K-INFINITY OF MIXTURE 1 (4 PATCHES)
+*----
+GEOM := GEO: :: CAR2D 3 2
+      EDIT 0
+      X- REFL X+ REFL Y- REFL Y+ REFL
+      MIX 1 3 1 3 1 3
+      MESHX 0.0 1.0 3.0 4.0 MESHY 0.0 0.5 2.0
+      ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 100 GN 1 DSA 0 0 2 MAXI 2000 EPSI 1.E-6 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 1.0E-6 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>keff<< ;
+ECHO "keff=" keff ;
+assertR :: <<keff>> 1.103634 1.0E-05 ;
+GEOM TRACK SYSTEM FLUX := DELETE: GEOM TRACK SYSTEM FLUX ;
+*
+ECHO "test TGN17 completed" ;
+END: ;
+QUIT "LIST" .

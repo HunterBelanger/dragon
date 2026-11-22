@@ -41,7 +41,7 @@ The \moc{SNT:} specific tracking data in \dstr{descsn} is defined as
 $[~\{$ \moc{ONEG} $|$ \moc{ALLG} $\}~]~[$ \moc{KBA} \dusa{m} $]$ \\
 $[$ \moc{SCHM} \dusa{ischm} $]~[$ \moc{DIAM} \dusa{mm} $]$ \\
 \moc{SN} \dusa{n} $~[$ \moc{SCAT} \dusa{iscat} $]~$ \\
-$[~\{$ \moc{LIVO} \dusa{icl1} \dusa{icl2} $|$ \moc{NLIVO} $|$ \moc{GMRES} \dusa{nstart} $\}~]$ \\
+$[~\{$ \moc{LIVO} \dusa{icl1} \dusa{icl2} $|$ \moc{NLIVO} $|$ \moc{GMRES} \dusa{nstart} $|$ \moc{ANDE} \dusa{mande} $\}~]$ \\
 $[~\{$ \moc{DSA} \dusa{ndsa} \dusa{mdsa} \dusa{sdsa} $|$ \moc{NDSA} $\}~]$ \\
 $[$ \moc{NSHT} $]$ \\
 $[$ \moc{FOUR} \dusa{nfou} $]$ \\
@@ -106,6 +106,10 @@ linearly anisotropic scattering in the laboratory system. The default value is s
 equivalent to \dusa{nstart}=0, corresponds to a one-parameter Livolant acceleration.\cite{gmres}
 
 \item[\dusa{nstart}] restarts the GMRES method every \dusa{nstart} iterations.
+
+\item[\moc{ANDE}] keyword to set the Anderson acceleration of the scattering iterations.
+
+\item[\dusa{mande}] depth $m\ge 1$ of the Anderson acceleration, i.e., number of previous iterates kept in the history.
 
 \item[\moc{DSA}] keyword to enable diffusion synthetic acceleration using BIVAC or TRIVAC.
 \item[\dusa{ndsa}] apply the synthetic acceleration every \dusa{ndsa} number of inner flux iterations. Depending on the test case, if the DSA is enabled too soon or enabled at every inner iteration, instabilities and convergence failure can occur. A value of $0$ can be set to start the DSA immediately and have the acceleration applied every inner iteration thereafter. The default is \dusa{nsdsa}~$=1000$, indicating the DSA will not be applied. Benchmarks suggests that the optimal values are $3$ and $5$ for Cartesian and hexagonal geometries respectively.

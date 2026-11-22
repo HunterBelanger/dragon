@@ -149,7 +149,7 @@ following records and sub-directories will be found in the \dir{asminfo} directo
 \CharEnr
   {TRACK-TYPE\blank{2}}{$*12$}
   {Type of tracking considered ($\mathsf{CDOOR}$). Allowed values are:
-  {\tt 'EXCELL'}, {\tt 'SYBIL'}, {\tt 'MCCG'}, {\tt 'SN'}, {\tt 'BIVAC'} and {\tt 'TRIVAC'}.}
+  {\tt 'EXCELL'}, {\tt 'SYBIL'}, {\tt 'MCCG'}, {\tt 'SN'}, {\tt 'GN'}, {\tt 'BIVAC'} and {\tt 'TRIVAC'}.}
 \DirlEnr
   {GROUP\blank{7}}{$\mathcal{S}^{a}_{8}$}
   {List of energy-group sub-directories. Each component of the list is a directory containing
@@ -286,6 +286,32 @@ Additional records are provided to support Boltzmann Fokker-Planck (BFP) solutio
 \OptIntEnr
   {DRAGON-ISLG\blank{1}}{$1$}{$I_{\rm bfp}>0$}
   {Integer set to 0 in energy groups $< G$ and set to 1 in energy group $G$.}
+\end{DescriptionEnregistrement}
+
+\vskip -0.5cm
+
+\subsubsection{The \moc{gnt} dependent records on a \moc{GROUP} directory}\label{sect:gnsystem}
+
+If the tracking was produced by module \moc{GNT:} with a non-zero cache size ($\mathcal{S}^{t}_{29}>0$, see
+\Sect{gntrackingdir}), module \moc{ASM:} stores the inverses of the cell matrices of the GN method on the group sub-directory, provided
+that their size fits in the remaining cache size. A configuration is a distinct combination of mixture and cell widths along each
+axis in Cartesian geometry, or of mixture, lozenge orientation and height along $Z$ in hexagonal geometry. The inverses are used by
+the flux solver only if the total cross sections given to it are identical to those stored in record {\tt GN-INVTX}.
+
+\begin{DescriptionEnregistrement}{GN records in \moc{GROUP}}{7.0cm}
+\OptIntEnr
+  {GN-INVPAR\blank{3}}{$3$}{$\mathcal{S}^{t}_{29}>0$}
+  {Dimensions of the cache: order $N_{\rm sys}$ of the cell linear systems, number of configurations $N_{\rm conf}$ and number
+  of patches $N_{\rm patch}$.}
+\OptIntEnr
+  {GN-CONF\blank{5}}{$N_{r}$}{$\mathcal{S}^{t}_{29}>0$}
+  {Index of the configuration of each region (set to zero in a region of mixture zero).}
+\OptRealEnr
+  {GN-INVTX\blank{4}}{$N_{m}+1$}{$\mathcal{S}^{t}_{29}>0$}{cm$^{-1}$}
+  {Total macroscopic cross sections used to compute the inverses.}
+\OptDbleEnr
+  {GN-INV\blank{6}}{$N_{\rm sys}^2\,N_{\rm conf}\,N_{\rm patch}$}{$\mathcal{S}^{t}_{29}>0$}{}
+  {Inverses of the cell matrices, stored as an array of dimension $(N_{\rm sys},N_{\rm sys},N_{\rm conf},N_{\rm patch})$.}
 \end{DescriptionEnregistrement}
 
 \vskip -0.5cm

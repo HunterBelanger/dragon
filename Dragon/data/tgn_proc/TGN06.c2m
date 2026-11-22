@@ -1,0 +1,150 @@
+*----
+*  TEST CASE TGN06
+*  IAEA 3D benchmark with diagonal symmetries (ref: TCM50)
+*  Author: C. Bienvenue
+*
+*    Calculation                             N        keff       pcm
+*    SN 8 QUAD 4                            80    1.024981      +5.7
+*    SN 16 QUAD 4                          288    1.024934      +1.0
+*    SN 24 QUAD 4                          624    1.024984      +6.0
+*    SN 32 QUAD 4                         1088    1.024925      +0.1
+*    SN 64 QUAD 4 (ref.)                  4224    1.024924         0
+*    SN 32 QUAD 10                        2048    1.024924      +0.0
+*    SN 4 QUAD 1 (deck)                     24    1.025114     +19.0
+*    SN 8 QUAD 2                            80     1.02499      +6.6
+*    GN 1 0 NV 1 (deck)                      8    1.031492    +656.8
+*    GN 1 0 NV 2                            32    1.026888    +196.4
+*    GN 1 0 NV 4                           128    1.025417     +49.3
+*    GN 1 1 NV 1 (deck)                      8    1.024896      -2.8
+*    GN 1 1 NV 2 (deck)                     32    1.024917      -0.7
+*    GN 1 1 NV 3                            72    1.024921      -0.3
+*    GN 1 1 NV 6                           288    1.024922      -0.2
+*    GN 1 1, converged                       -    1.024922      -0.2
+*
+* ref. : SN converged reference
+* deck : values computed in this deck
+* N    : number of directions (SN) or of angular patches (GN).
+* pcm  : Difference dk = 1.0E5*(keff - kref) in pcm.
+*
+*----
+*  Define STRUCTURES and MODULES used
+*----
+LINKED_LIST GEOM MACRO TRACK SYSTEM FLUX ;
+MODULE GEO: MAC: SNT: GNT: ASM: FLU: DELETE: END: ;
+PROCEDURE assertS assertS_low ;
+*
+GEOM := GEO: :: CAR3D 9 9 4
+          EDIT 0
+          X- DIAG  X+ VOID 
+          Y- REFL  Y+ DIAG 
+          Z- VOID  Z+ VOID 
+          MESHX 10.0 20.0 40.0 60.0 80.0 100.0 120.0 140.0 160.0 180.0  
+          MESHZ 0.0 20.0 280.0 360.0 380.0 
+          SPLITZ 1 2 1 1 
+          ! PLANE NB 1
+          MIX 4 4 4 4 4 4 4 4 4 
+                4 4 4 4 4 4 4 4 
+                  4 4 4 4 4 4 4 
+                    4 4 4 4 4 4 
+                      4 4 4 4 0 
+                        4 4 4 0 
+                          4 0 0 
+                            0 0 
+                              0 
+              ! PLANE NB 2
+              3 2 2 2 3 2 2 1 4 
+                2 2 2 2 2 2 1 4 
+                  2 2 2 2 1 1 4 
+                    2 2 2 1 4 4 
+                      3 1 1 4 0 
+                        1 4 4 0 
+                          4 0 0 
+                            0 0 
+                              0 
+              ! PLANE NB 3
+              3 2 2 2 3 2 2 1 4 
+                2 2 2 2 2 2 1 4 
+                  3 2 2 2 1 1 4 
+                    2 2 2 1 4 4 
+                      3 1 1 4 0 
+                        1 4 4 0 
+                          4 0 0 
+                            0 0 
+                              0 
+              ! PLANE NB 4
+              4 4 4 4 4 4 4 4 4 
+                4 4 4 4 4 4 4 4 
+                  4 4 4 4 4 4 4 
+                    4 4 4 4 4 4 
+                      4 4 4 4 0 
+                        4 4 4 0 
+                          4 0 0 
+                            0 0 
+                              0 
+           ;
+MACRO := MAC: ::
+ EDIT 0 NGRO 2 NMIX 4 NIFI 1
+ READ INPUT
+ MIX     1
+     TOTAL  2.222E-01  8.3333E-01
+    NUSIGF  0.000E+00  1.3500E-01
+       CHI  1.000E+00  0.0000E+00
+      SCAT  1 1 0.1921 2 2 0.7533 0.02
+ MIX     2
+     TOTAL  2.222E-01  8.3333E-01
+    NUSIGF  0.000E+00  1.3500E-01
+       CHI  1.000E+00  0.0000E+00
+      SCAT  1 1 0.1921 2 2 0.7483 0.02
+ MIX     3
+     TOTAL  2.222E-01  8.3333E-01
+    NUSIGF  0.000E+00  1.35000E-01
+       CHI  1.000E+00  0.00000E+00
+      SCAT  1 1 0.1921 2 2 0.7033 0.02
+ MIX     4
+     TOTAL  1.667E-01  1.1111
+      SCAT  1 1 0.1265 2 2 1.1011 0.04
+ ;
+*----
+* SN - LEVEL-SYMMETRIC QUADRATURE, NO DSA (24 DIRECTIONS)
+*----
+TRACK := SNT: GEOM ::
+      EDIT 0 MAXR 50000 DIAM 0 SN 4 SCAT 1 QUAD 1 NDSA GMRES 10 MAXI 50 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.025114 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN octuple-P0 (local order 0, NV 1, 8 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 50000 DIAM 0 GN 1 0 NV 1 GMRES 10 MAXI 50 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.031493 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN octuple-P1 (local order 1, NV 1, 8 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 50000 DIAM 0 GN 1 1 NV 1 GMRES 10 MAXI 50 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.024896 ;
+assertS_low FLUX :: 'K-EFFECTIVE' 1 1.024924 2.0E-03 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN - local order 1, NV 2, symmetric tiling: within 1 pcm
+* of the converged SN reference (32 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 50000 DIAM 0 GN 1 1 NV 2 TILE SYMM GMRES 10 MAXI 50 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.024917 ;
+assertS_low FLUX :: 'K-EFFECTIVE' 1 1.024924 1.0E-05 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+GEOM MACRO := DELETE: GEOM MACRO ;
+*
+ECHO "test TGN06 completed" ;
+END: ;
+QUIT "LIST" .

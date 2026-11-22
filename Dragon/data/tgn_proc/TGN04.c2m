@@ -1,0 +1,133 @@
+*----
+*  TEST CASE TGN04
+*  2D linearly anisotropic NSE benchmark (ref: TCM56)
+*  Author: C. Bienvenue
+*
+*    Calculation                             N        keff       pcm
+*    SN 8 QUAD 4                            40   0.9921682     -18.9
+*    SN 16 QUAD 4                          144   0.9923096      -4.7
+*    SN 32 QUAD 4                          544    0.992349      -0.8
+*    SN 64 QUAD 4 (ref.)                  2112   0.9923569         0
+*    SN 64 QUAD 10                        4096   0.9923586      +0.2
+*    SN 8 QUAD 2 (deck)                     40   0.9921534     -20.4
+*    GN 1 0 NV 1 (deck)                      4    1.041553   +4919.6
+*    GN 1 0 NV 2                            16    1.008745   +1638.8
+*    GN 1 0 NV 4                            64   0.9964843    +412.7
+*    GN 1 0 NV 8                           256    0.993413    +105.6
+*    GN 1 0 NV 16                         1024   0.9926243     +26.7
+*    GN 3 1 NV 1                             4   0.9917784     -57.9
+*    GN 3 1 NV 2                            16      0.9923      -5.7
+*    GN 3 1 NV 3 (deck)                     36   0.9923515      -0.5
+*    GN 3 1 NV 4 (deck)                     64    0.992357      +0.0
+*    GN 3 1 NV 8                           256   0.9923596      +0.3
+*    GN 5 2 NV 1                             4   0.9923918      +3.5
+*    GN 5 2 NV 2                            16   0.9923619      +0.5
+*    GN 5 2 NV 3 ALLG (deck)                36   0.9923601      +0.3
+*    GN 5 2 NV 4                            64   0.9923596      +0.3
+*
+* ref. : SN converged reference
+* deck : values computed in this deck
+* N    : number of directions (SN) or of angular patches (GN).
+* pcm  : Difference dk = 1.0E5*(keff - kref) in pcm.
+*
+*----
+*  Define STRUCTURES and MODULES used
+*----
+LINKED_LIST GEOM MACRO TRACK SYSTEM FLUX EDIT ;
+MODULE GEO: MAC: SNT: GNT: ASM: FLU: EDI: GREP: DELETE: END: ;
+PROCEDURE assertS assertS_low assertR ;
+INTEGER s := 2 ;
+REAL val ;
+*
+GEOM := GEO: :: CAR2D  5 5
+           X- REFL X+ VOID
+           Y- REFL Y+ VOID
+           MIX  1 1 2 2 3
+                1 1 2 2 3
+                2 2 2 2 3
+                2 2 2 3 3
+                3 3 3 3 0
+           MESHX 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHY 0.0 40.0 80.0 120.0 160.0 200.0
+           SPLITX <<s>> <<s>> <<s>> <<s>> <<s>>
+           SPLITY <<s>> <<s>> <<s>> <<s>> <<s>>
+           ;
+MACRO := MAC: ::
+ EDIT 0 NGRO 1 NMIX 3 NIFI 1 ANIS 2
+ READ INPUT
+ MIX     1
+     TOTAL  0.025
+    NUSIGF  0.0155
+       CHI  1.0
+      SCAT  1 1 0.013
+            1 1 0.0
+ MIX     2
+     TOTAL  0.025
+      SCAT  1 1 0.024
+            1 1 0.006
+ MIX     3
+     TOTAL  0.075
+      SCAT  1 1 0.0
+            1 1 0.0
+ ;
+*----
+* SN - LEVEL-SYMMETRIC QUADRATURE (40 DIRECTIONS)
+*----
+TRACK := SNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 SN 8 SCAT 2 QUAD 2 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9921534 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN quadruple-P0 (local order 0, NV 1, 4 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 1 0 NV 1 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.041553 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN - local order 1, NV 3, reaction rate and current
+* editing (36 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 3 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923517 ;
+assertS_low FLUX :: 'K-EFFECTIVE' 1 0.9923569 3.0E-03 ;
+EDIT := EDI: MACRO TRACK FLUX ::
+      EDIT 0 MERG MIX 1 2 3 EDI_CURR SAVE ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> 64.02269 1.0E-04 ;
+EDIT := DELETE: EDIT ;
+*----
+* GN - local order 2, NV 3, all groups together (36 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 5 2 NV 3 ALLG ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923601 ;
+assertS_low FLUX :: 'K-EFFECTIVE' 1 0.9923569 2.0E-03 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN - local order 1, NV 4, symmetric tiling: within
+* 0.1 pcm of the converged SN reference (64 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 4 TILE SYMM ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923571 ;
+assertS_low FLUX :: 'K-EFFECTIVE' 1 0.9923569 1.0E-05 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+GEOM MACRO := DELETE: GEOM MACRO ;
+*
+ECHO "test TGN04 completed" ;
+END: ;
+QUIT "LIST" .
