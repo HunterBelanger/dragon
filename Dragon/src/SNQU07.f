@@ -20,7 +20,9 @@
 * NLF  order of the SN approximation (even number).
 *
 *Parameters: output
-* X     base points in $\\mu$ of the quadrature.
+* X     base points in $\\mu$ of the quadrature, in increasing order
+*       (same convention as ALGPT: the first NLF/2 cosines are negative,
+*       as assumed by the 1D sweep).
 * W     weights of the quadrature.
 *
 *-----------------------------------------------------------------------
@@ -68,6 +70,17 @@
       DO 40 I=1,NLF
          W(I)=2/((NLF-1)*NLF*P(I,NLF)**2)
    40 ENDDO
+
+      ! REORDER THE POINTS IN INCREASING ORDER (THE NEWTON ITERATIONS
+      ! PRODUCE THEM FROM +1 TO -1).
+      DO 50 I=1,NLF/2
+         XOLD(1)=X(I)
+         X(I)=X(NLF+1-I)
+         X(NLF+1-I)=XOLD(1)
+         XOLD(1)=W(I)
+         W(I)=W(NLF+1-I)
+         W(NLF+1-I)=XOLD(1)
+   50 ENDDO
 
       RETURN
       END

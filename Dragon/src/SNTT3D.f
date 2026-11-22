@@ -170,11 +170,13 @@
       N=0
       IOF=0
       DO 320 I=1,NLF/2
-         JOF=IOF+NLF-2*I+2
-         DO 330 J=0,NLF/2-I
+         NJ=NLF/2-I+1
+         IF(IQUAD.EQ.10) NJ=NLF/2
+         JOF=IOF+2*NJ
+         DO 330 J=0,NJ-1
             IOF=IOF+1
-            KOF=IOF+(NLF+2)*NLF/4
-            LOF=IOF+(NLF+2)*NLF/2
+            KOF=IOF+NPQ/4
+            LOF=IOF+NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -184,10 +186,10 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  330     CONTINUE
-         DO 340 J=NLF/2-I,0,-1
+         DO 340 J=NJ-1,0,-1
             IOF=IOF+1
-            KOF=IOF+(NLF+2)*NLF/4
-            LOF=IOF+(NLF+2)*NLF/2
+            KOF=IOF+NPQ/4
+            LOF=IOF+NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -197,15 +199,17 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  340     CONTINUE
-         N=N+NLF/2-I+1
+         N=N+NJ
  320  CONTINUE
       N=0
       DO 350 I=1,NLF/2
-         JOF=IOF+NLF-2*I+2
-         DO 360 J=0,NLF/2-I
+         NJ=NLF/2-I+1
+         IF(IQUAD.EQ.10) NJ=NLF/2
+         JOF=IOF+2*NJ
+         DO 360 J=0,NJ-1
             IOF=IOF+1
-            KOF=IOF-(NLF+2)*NLF/4
-            LOF=IOF+(NLF+2)*NLF/2
+            KOF=IOF-NPQ/4
+            LOF=IOF+NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -215,10 +219,10 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  360     CONTINUE
-         DO 370 J=NLF/2-I,0,-1
+         DO 370 J=NJ-1,0,-1
             IOF=IOF+1
-            KOF=IOF-(NLF+2)*NLF/4
-            LOF=IOF+(NLF+2)*NLF/2
+            KOF=IOF-NPQ/4
+            LOF=IOF+NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -228,15 +232,17 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  370     CONTINUE
-         N=N+NLF/2-I+1
+         N=N+NJ
  350  CONTINUE
       N=0
       DO 380 I=1,NLF/2
-         JOF=IOF+NLF-2*I+2
-         DO 390 J=0,NLF/2-I
+         NJ=NLF/2-I+1
+         IF(IQUAD.EQ.10) NJ=NLF/2
+         JOF=IOF+2*NJ
+         DO 390 J=0,NJ-1
             IOF=IOF+1
-            KOF=IOF+(NLF+2)*NLF/4
-            LOF=IOF-(NLF+2)*NLF/2
+            KOF=IOF+NPQ/4
+            LOF=IOF-NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -246,10 +252,10 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  390     CONTINUE
-         DO 400 J=NLF/2-I,0,-1
+         DO 400 J=NJ-1,0,-1
             IOF=IOF+1
-            KOF=IOF+(NLF+2)*NLF/4
-            LOF=IOF-(NLF+2)*NLF/2
+            KOF=IOF+NPQ/4
+            LOF=IOF-NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -259,15 +265,17 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  400     CONTINUE
-         N=N+NLF/2-I+1
+         N=N+NJ
  380  CONTINUE
       N=0
       DO 410 I=1,NLF/2
-         JOF=IOF+NLF-2*I+2
-         DO 420 J=0,NLF/2-I
+         NJ=NLF/2-I+1
+         IF(IQUAD.EQ.10) NJ=NLF/2
+         JOF=IOF+2*NJ
+         DO 420 J=0,NJ-1
             IOF=IOF+1
-            KOF=IOF-(NLF+2)*NLF/4
-            LOF=IOF-(NLF+2)*NLF/2
+            KOF=IOF-NPQ/4
+            LOF=IOF-NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -277,10 +285,10 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  420     CONTINUE
-         DO 430 J=NLF/2-I,0,-1
+         DO 430 J=NJ-1,0,-1
             IOF=IOF+1
-            KOF=IOF-(NLF+2)*NLF/4
-            LOF=IOF-(NLF+2)*NLF/2
+            KOF=IOF-NPQ/4
+            LOF=IOF-NPQ/2
             MRMX(IOF)=JOF
             MRMY(IOF)=KOF
             MRMZ(IOF)=LOF
@@ -290,7 +298,7 @@
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
  430     CONTINUE
-         N=N+NLF/2-I+1
+         N=N+NJ
  410  CONTINUE
       DEALLOCATE(WPQ,VPQ,UPQ,TPQ,WW,UU,JOP)
       IF(IMPX.GE.4) THEN
@@ -529,10 +537,14 @@
       IF(IGE.EQ.0)THEN
         NUN=LL4+(NMX*LY*LZ+NMY*LX*LZ+NMZ*LX*LY)*NPQ
       ELSEIF(IGE.EQ.2)THEN
-        IF((NCODE(5)==1).and.(NCODE(5)==NCODE(6)))THEN
+*       NO Z-BOUNDARY UNKNOWNS ONLY IF BOTH Z FACES ARE VOID WITHOUT
+*       ALBEDO (ALBE IS NCODE=1 WITH A NON-ZERO ZCODE)
+        IF((NCODE(5).EQ.1).AND.(NCODE(6).EQ.1).AND.(ZCODE(5).EQ.0.0)
+     1     .AND.(ZCODE(6).EQ.0.0))THEN
            NUN=LL4
         ELSE
-           NUN=LL4+(LX*LY*LZ)*NMZ*NPQ
+*          ONE PLANE OF Z-BOUNDARY FLUXES PER DIRECTION
+           NUN=LL4+(LX*LY)*NMZ*NPQ
         ENDIF
       ELSE
          CALL XABORT('SNTT3D: CHECK SPATIAL SCHEME DISCRETISATION '//

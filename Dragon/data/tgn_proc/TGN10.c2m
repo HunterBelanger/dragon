@@ -1,0 +1,240 @@
+*----
+*  TEST CASE TGN10
+*  Diffusion synthetic acceleration (DSA) of the GN inner iterations
+*  Author: C. Bienvenue
+*
+*  1D slab (DIAM 1, SPLITX 20), converged inner iterations:
+*    Calculation                             N        flux       pcm
+*    SN 8 QUAD 2                             8    514.4044     -61.3
+*    SN 16 QUAD 2                           16    514.6486     -13.8
+*    SN 32 QUAD 2                           32    514.7041      -3.0
+*    SN 64 QUAD 2 (ref.)                    64    514.7197         0
+*    GN 1 0 NV 4                             8    517.3669    +514.3
+*    GN 1 0 NV 16                           32    514.8901     +33.1
+*    GN 1 0 NV 64                          128    514.7336      +2.7
+*    GN 1 1 NV 1                             2    514.8727     +29.7
+*    GN 1 1 NV 2 (deck)                      4    514.7407      +4.1
+*    GN 1 1 NV 8                            16    514.7239      +0.8
+*
+*  2D square (DIAM 0, SPLITX/SPLITY 10):
+*    Calculation                             N        flux       pcm
+*    SN 8 QUAD 4                            40    3264.806    -154.4
+*    SN 16 QUAD 4                          144    3268.563     -39.5
+*    SN 32 QUAD 4                          544    3269.552      -9.3
+*    SN 64 QUAD 4 (ref.)                  2112    3269.856         0
+*    SN 64 QUAD 10                        4096    3269.953      +3.0
+*    GN 1 0 NV 1                             4    3684.668  +12685.9
+*    GN 1 0 NV 4                            64    3301.745    +975.2
+*    GN 1 0 NV 16                         1024    3271.961     +64.4
+*    GN 3 1 NV 1                             4     3270.26     +12.4
+*    GN 3 1 NV 2 (deck)                     16    3270.056      +6.1
+*    GN 3 1 NV 4                            64     3269.97      +3.5
+*    GN 5 2 NV 2                            16    3269.953      +3.0
+*
+* ref. : SN converged reference
+* deck : values computed in this deck
+* N    : number of directions (SN) or of angular patches (GN).
+* pcm  : Difference dk = 1.0E5*(keff - kref) in pcm.
+*
+*----
+*  Define STRUCTURES and MODULES used
+*----
+LINKED_LIST GEOM MACRO TRACK SYSTEM FLUX EDIT TRACKD SYSD ;
+MODULE GEO: MAC: GNT: ASM: FLU: EDI: GREP: TRIVAT: TRIVAA: FLUD:
+       DELETE: END: ;
+PROCEDURE assertS assertR ;
+REAL val ref ref3 ;
+INTEGER s := 2 ;
+*
+MACRO := MAC: ::
+ EDIT 0 NGRO 1 NMIX 1
+ READ INPUT
+       MIX  1
+     TOTAL       1.0
+      SCAT  1 1  0.99
+      FIXE       1.00 ;
+*----
+* 1D SLAB, LINEAR SPATIAL SCHEME (DIAM 1), TRIVAC DSA (4 PATCHES)
+*----
+GEOM := GEO: :: CAR1D  1
+           X- REFL X+ VOID
+           MIX  1
+           MESHX 0.0 10.0
+           SPLITX 20 ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 2 NDSA LIVO 3 3 MAXI 2000
+      EPSI 1.0E-7 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>ref<< ;
+assertR :: <<ref>> 514.7395 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 2 DSA 0 0 2 NLIVO MAXI 30
+      EPSI 1.0E-5 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> <<ref>> 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+GEOM := DELETE: GEOM ;
+*----
+* 2D, REFLECTIVE AND VOID BOUNDARIES (16 PATCHES)
+*----
+GEOM := GEO: :: CAR2D  1 1
+           X- REFL X+ VOID Y- REFL Y+ VOID
+           MIX  1
+           MESHX 0.0 10.0 MESHY 0.0 10.0
+           SPLITX 10 SPLITY 10 ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 0 GN 3 1 NV 2 NDSA LIVO 3 3 MAXI 2000
+      EPSI 1.0E-7 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>ref<< ;
+assertR :: <<ref>> 3270.049 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+* TRIVAC DSA
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 0 GN 3 1 NV 2 DSA 0 0 2 NLIVO MAXI 30
+      EPSI 1.0E-5 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> <<ref>> 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+* BIVAC DSA
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 0 GN 3 1 NV 2 DSA 0 0 1 NLIVO MAXI 30
+      EPSI 1.0E-5 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> <<ref>> 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+* TRIVAC DSA WITH GMRES
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 0 GN 3 1 NV 2 DSA 0 0 2 GMRE 10 MAXI 30
+      EPSI 1.0E-5 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> <<ref>> 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+GEOM := DELETE: GEOM ;
+*----
+* 3D, ONE LAYER WITH REFLECTIVE Z FACES (5 TIMES THE 2D FLUX)
+* (32 PATCHES)
+*----
+EVALUATE ref3 := ref 5.0 * ;
+GEOM := GEO: :: CAR3D  1 1 1
+           X- REFL X+ VOID Y- REFL Y+ VOID Z- REFL Z+ REFL
+           MIX  1
+           MESHX 0.0 10.0 MESHY 0.0 10.0 MESHZ 0.0 5.0
+           SPLITX 10 SPLITY 10 SPLITZ 1 ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 0 GN 3 1 NV 2 DSA 0 0 2 NLIVO MAXI 30
+      EPSI 1.0E-5 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> <<ref3>> 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+GEOM := DELETE: GEOM ;
+*----
+* 2D, ALBEDO BOUNDARIES (THE DSA MUST NOT CHANGE THE SOLUTION)
+* (16 PATCHES)
+*----
+GEOM := GEO: :: CAR2D  1 1
+           X- REFL X+ ALBE 0.5 Y- REFL Y+ ALBE 0.5
+           MIX  1
+           MESHX 0.0 10.0 MESHY 0.0 10.0
+           SPLITX 10 SPLITY 10 ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 0 GN 3 1 NV 2 NDSA LIVO 3 3 MAXI 2000
+      EPSI 1.0E-7 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>ref<< ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 0 GN 3 1 NV 2 DSA 0 0 2 NLIVO MAXI 30
+      EPSI 1.0E-5 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE S EXTE 1 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> <<ref>> 1.0E-05 ;
+TRACK SYSTEM FLUX EDIT := DELETE: TRACK SYSTEM FLUX EDIT ;
+GEOM MACRO := DELETE: GEOM MACRO ;
+*----
+* EIGENVALUE PROBLEM OF TGN07 (NSE BENCHMARK) (16 PATCHES)
+*----
+MACRO := MAC: ::
+ EDIT 0 NGRO 1 NMIX 3 NIFI 1 ANIS 2
+ READ INPUT
+ MIX     1
+     TOTAL  0.025
+    NUSIGF  0.0155
+       CHI  1.0
+      SCAT  1 1 0.013
+            1 1 0.0
+ MIX     2
+     TOTAL  0.025
+      SCAT  1 1 0.024
+            1 1 0.006
+ MIX     3
+     TOTAL  0.075
+      SCAT  1 1 0.0
+            1 1 0.0
+ ;
+GEOM := GEO: :: CAR2D  5 5
+           X- REFL X+ VOID
+           Y- REFL Y+ VOID
+           MIX  1 1 2 2 3
+                1 1 2 2 3
+                2 2 2 2 3
+                2 2 2 3 3
+                3 3 3 3 0
+           MESHX 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHY 0.0 40.0 80.0 120.0 160.0 200.0
+           SPLITX <<s>> <<s>> <<s>> <<s>> <<s>>
+           SPLITY <<s>> <<s>> <<s>> <<s>> <<s>>
+           ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 2 DSA 0 0 2 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923 ;
+FLUX := DELETE: FLUX ;
+* INITIAL FLUX FROM A TRIVAC P1-SPN CALCULATION (INIT DSA)
+TRACKD := TRIVAT: GEOM ::
+      EDIT 0 MAXR 25000 DUAL 1 3 SPN 1 SCAT 1 ;
+SYSD := TRIVAA: MACRO TRACKD :: EDIT 0 ;
+FLUX := FLUD: SYSD TRACKD :: EDIT 0 ;
+FLUX := FLU: FLUX MACRO TRACK SYSTEM :: EDIT 0 INIT DSA TYPE K
+      EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923 ;
+TRACK SYSTEM FLUX TRACKD SYSD := DELETE: TRACK SYSTEM FLUX TRACKD SYSD ;
+GEOM MACRO := DELETE: GEOM MACRO ;
+*
+ECHO "test TGN10 completed" ;
+END: ;
+QUIT "LIST" .

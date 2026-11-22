@@ -160,51 +160,55 @@
       N=0
       IOF=0
       DO 30 I=1,NLF/2
+         NJ=NLF/2-I+1
+         IF(IQUAD.EQ.10) NJ=NLF/2
          IF(IGE.EQ.1) THEN
             IOF=IOF+1
             DU(IOF)=-SQRT(1.0-UU(I)*UU(I))
             DE(IOF)=-UU(I)
             W(IOF)=0.0
          ENDIF
-         DO 10 J=0,NLF/2-I
+         DO 10 J=0,NJ-1
             IOF=IOF+1
             DU(IOF)=-UPQ(N+J+1)
             DE(IOF)=-VPQ(N+J+1)
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
    10    CONTINUE
-            DO 20 J=NLF/2-I,0,-1
+            DO 20 J=NJ-1,0,-1
             IOF=IOF+1
             DU(IOF)=UPQ(N+J+1)
             DE(IOF)=-VPQ(N+J+1)
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
    20    CONTINUE
-         N=N+NLF/2-I+1
+         N=N+NJ
    30 CONTINUE
       N=0
       DO 60 I=1,NLF/2
+         NJ=NLF/2-I+1
+         IF(IQUAD.EQ.10) NJ=NLF/2
          IF(IGE.EQ.1) THEN
             IOF=IOF+1
             DU(IOF)=-SQRT(1.0-UU(I)*UU(I))
             DE(IOF)=UU(I)
             W(IOF)=0.0
          ENDIF
-         DO 40 J=0,NLF/2-I
+         DO 40 J=0,NJ-1
             IOF=IOF+1
             DU(IOF)=-UPQ(N+J+1)
             DE(IOF)=VPQ(N+J+1)
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
    40    CONTINUE
-         DO 50 J=NLF/2-I,0,-1
+         DO 50 J=NJ-1,0,-1
             IOF=IOF+1
             DU(IOF)=UPQ(N+J+1)
             DE(IOF)=VPQ(N+J+1)
             W(IOF)=WPQ(N+J+1)
             JOF=JOF-1
    50    CONTINUE
-         N=N+NLF/2-I+1
+         N=N+NJ
    60 CONTINUE
 
       ! REFLEXION INDEXES IDENTIFICATION

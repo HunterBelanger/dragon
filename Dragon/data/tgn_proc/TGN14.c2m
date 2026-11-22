@@ -1,0 +1,227 @@
+*----
+*  TEST CASE TGN14
+*  Symmetric tiling of the GN method
+*  Author: C. Bienvenue
+*
+*    Calculation                             N        keff       pcm
+*    SN 8 QUAD 4                            80   0.7244427     -76.7
+*    SN 16 QUAD 4                          288   0.7251049     -10.4
+*    SN 32 QUAD 4                         1088   0.7251993      -1.0
+*    SN 64 QUAD 4 (ref.)                  4224   0.7252092         0
+*    SN QUAD 4, extrapolated                 -   0.7252105      +0.1
+*    SN 32 QUAD 10                        2048   0.7252027      -0.7
+*    GN 1 0 NV 1                             8   0.7767305   +5152.1
+*    GN 1 0 NV 2                            32   0.7412543   +1604.5
+*    GN 1 0 NV 4                           128   0.7293614    +415.2
+*    GN 1 0 NV 8                           512   0.7263196    +111.0
+*    GN 3 1 NV 1                             8   0.7241916    -101.8
+*    GN 3 1 NV 2 (deck)                     32   0.7252048      -0.4
+*    GN 3 1 NV 3                            72   0.7252388      +3.0
+*    GN 3 1 NV 6                           288   0.7252204      +1.1
+*
+* ref. : SN converged reference
+* deck : values computed in this deck
+* N    : number of directions (SN) or of angular patches (GN).
+* pcm  : Difference dk = 1.0E5*(keff - kref) in pcm.
+*
+*----
+*  Define STRUCTURES and MODULES used
+*----
+LINKED_LIST GEOM MACRO TRACK SOUR SYSTEM FLUX EDIT ;
+MODULE GEO: MAC: GNT: PSOUR: ASM: FLU: EDI: GREP: DELETE: END: ;
+PROCEDURE assertS assertS_low assertR ;
+INTEGER s := 2 ;
+REAL k2d val ;
+*
+MACRO := MAC: ::
+ EDIT 0 NGRO 1 NMIX 3 NIFI 1 ANIS 2
+ READ INPUT
+ MIX     1
+     TOTAL  0.025
+    NUSIGF  0.0155
+       CHI  1.0
+      SCAT  1 1 0.013
+            1 1 0.0
+ MIX     2
+     TOTAL  0.025
+      SCAT  1 1 0.024
+            1 1 0.006
+ MIX     3
+     TOTAL  0.075
+      SCAT  1 1 0.0
+            1 1 0.0
+ ;
+GEOM := GEO: :: CAR2D  5 5
+           X- REFL X+ VOID
+           Y- REFL Y+ VOID
+           MIX  1 1 2 2 3
+                1 1 2 2 3
+                2 2 2 2 3
+                2 2 2 3 3
+                3 3 3 3 0
+           MESHX 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHY 0.0 40.0 80.0 120.0 160.0 200.0
+           SPLITX <<s>> <<s>> <<s>> <<s>> <<s>>
+           SPLITY <<s>> <<s>> <<s>> <<s>> <<s>>
+           ;
+*----
+* GN (2D) - local order 0, NV 1: one triangle per octant, keff of
+* TGN07 (4 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 1 0 NV 1 TILE SYMM ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 1.041553 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> 1.041552 2.0E-06 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN (2D) - local order 1, NV 1, default tiling (SYMM, 4 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 1 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9917785 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>k2d<< ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN (2D) - local order 1, NV 2: within 1 pcm of SN 20 (16 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 2 TILE SYMM ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923002 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> 0.9923078 1.0E-04 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
+* GN (2D) - local order 2, NV 1 (4 patches)
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 2 NV 1 TILE SYMM ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923919 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> 0.9923078 2.0E-04 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+GEOM := DELETE: GEOM ;
+*----
+* GN (2D) - diagonal symmetries: the keff of the full domain is
+* recovered (local order 1, NV 3: 0.9923517) (36 patches)
+*----
+GEOM := GEO: :: CAR2D  5 5
+           X- DIAG X+ VOID
+           Y- REFL Y+ DIAG
+           MIX  1 1 2 2 3
+                  1 2 2 3
+                    2 2 3
+                      3 3
+                        0
+           MESHX 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHY 0.0 40.0 80.0 120.0 160.0 200.0
+           SPLITX <<s>> <<s>> <<s>> <<s>> <<s>>
+           SPLITY <<s>> <<s>> <<s>> <<s>> <<s>>
+           ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 200 DIAM 1 GN 3 1 NV 3 TILE SYMM ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.9923517 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> 0.9923517 1.0E-05 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+GEOM := DELETE: GEOM ;
+*----
+* GN (3D) - one layer with reflective Z faces: keff of the 2D domain
+* (8 patches)
+*----
+GEOM := GEO: :: CAR3D  5 5 1
+           X- REFL X+ VOID
+           Y- REFL Y+ VOID
+           Z- REFL Z+ REFL
+           MIX  1 1 2 2 3
+                1 1 2 2 3
+                2 2 2 2 3
+                2 2 2 3 3
+                3 3 3 3 0
+           MESHX 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHY 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHZ 0.0 50.0
+           SPLITX <<s>> <<s>> <<s>> <<s>> <<s>>
+           SPLITY <<s>> <<s>> <<s>> <<s>> <<s>>
+           ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 1 TILE SYMM ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> <<k2d>> 2.0E-06 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+GEOM := DELETE: GEOM ;
+*----
+* GN (3D) - one layer with Z- REFL Z+ VOID (32 patches)
+*----
+GEOM := GEO: :: CAR3D  5 5 1
+           X- REFL X+ VOID
+           Y- REFL Y+ VOID
+           Z- REFL Z+ VOID
+           MIX  1 1 2 2 3
+                1 1 2 2 3
+                2 2 2 2 3
+                2 2 2 3 3
+                3 3 3 3 0
+           MESHX 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHY 0.0 40.0 80.0 120.0 160.0 200.0
+           MESHZ 0.0 50.0
+           SPLITX <<s>> <<s>> <<s>> <<s>> <<s>>
+           SPLITY <<s>> <<s>> <<s>> <<s>> <<s>>
+           ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 2 TILE SYMM ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+assertS FLUX :: 'K-EFFECTIVE' 1 0.7252047 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> 0.7252092 1.0E-04 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+GEOM MACRO := DELETE: GEOM MACRO ;
+*----
+* GN (2D) - monodirectional source on Y+ for 0 < X < 10, 30 degrees
+* from the normal, in a thick pure absorber: the integrated flux equals
+* 2*cos(30)*10 (exact with the symmetric tiling and local order >= 1)
+* (16 patches)
+*----
+MACRO := MAC: ::
+ EDIT 0 NGRO 1 NMIX 1
+ READ INPUT
+       MIX  1
+     TOTAL       1.0
+      SCAT  1 1  0.0 ;
+GEOM := GEO: :: CAR2D 2 4
+           X- REFL X+ REFL Y- VOID Y+ VOID
+           MIX 1 1
+               1 1
+               1 1
+               1 1
+           MESHX 0.0 10.0 20.0 MESHY 0.0 5.0 10.0 15.0 20.0
+           SPLITX <<s>> <<s>> SPLITY <<s>> <<s>> <<s>> <<s>> ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 2500 DIAM 1 GN 3 1 NV 2 TILE SYMM ;
+SOUR := PSOUR: MACRO TRACK GEOM ::
+      MONO 1 Y+ INTG 1 1.0 DIR 0.5 -0.8660254 0.0 XLIM 0.0 10.0 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM SOUR :: EDIT 0 TYPE S EXTE 200 1.0E-6 ;
+EDIT := EDI: MACRO TRACK FLUX :: EDIT 0 MERG COMP SAVE ;
+GREP: EDIT :: STEP UP 'REF-CASE0001' STEP UP 'MACROLIB'
+      STEP UP 'GROUP' STEP AT 1 GETVAL 'FLUX-INTG' 1 >>val<< ;
+assertR :: <<val>> 17.32051 1.0E-05 ;
+TRACK SOUR SYSTEM FLUX EDIT := DELETE: TRACK SOUR SYSTEM FLUX EDIT ;
+GEOM MACRO := DELETE: GEOM MACRO ;
+*
+ECHO "test TGN14 completed" ;
+END: ;
+QUIT "LIST" .

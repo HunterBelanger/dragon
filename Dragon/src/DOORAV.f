@@ -64,6 +64,8 @@
       PARAMETER(NSTATE=40)
       INTEGER ISTATE(NSTATE)
       LOGICAL LBIHET
+      DOUBLE PRECISION BUDGET
+      REAL SMIN,STOT
       CHARACTER TEXT12*12
       INTEGER, ALLOCATABLE, DIMENSION(:) :: MAT2
       REAL, ALLOCATABLE, DIMENSION(:) :: VOL2,SGAR,SGAS,SGAD,ALBP,GAMMA
@@ -165,7 +167,7 @@
             ENDIF
  100     CONTINUE
          DEALLOCATE(SGAS,SGAR)
-      ELSE IF (CDOOR.EQ.'SN') THEN
+      ELSE IF ((CDOOR.EQ.'SN').OR.(CDOOR.EQ.'GN')) THEN
          CALL LCMGET(IPTRK,'STATE-VECTOR',ISTATE)
          ITYPE=ISTATE(6)
          ISOLVSA=ISTATE(33)
@@ -197,7 +199,22 @@
                      CALL LCMGET(KPSYS,'DRAGON-TXSC',SGAR(IOF))
                   ENDIF
   110             CONTINUE
-                  CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS(1))
+*                 VOID MIXTURES: THE DIFFUSION COEFFICIENT 1/(3*SIGMA)
+*                 OF THE SYNTHETIC PROBLEM IS INFINITE. THE TOTAL CROSS
+*                 SECTION IS SET TO 1% OF THE SMALLEST NON-ZERO VALUE.
+                  DO 125 IW=1,NW+1
+                  IOF=(NBMIX+1)*(IW-1)+1
+                  SMIN=0.0
+                  DO 115 IBM=1,NBMIX
+                  STOT=SGAR(IOF+IBM)
+                  IF((STOT.GT.0.0).AND.((SMIN.EQ.0.0).OR.
+     1            (STOT.LT.SMIN))) SMIN=STOT
+  115             CONTINUE
+                  DO 120 IBM=1,NBMIX
+                  IF(SGAR(IOF+IBM).LE.0.0) SGAR(IOF+IBM)=0.01*SMIN
+  120             CONTINUE
+  125             CONTINUE
+                  CALL LCMGET(KPSYS,'DRAGON-S0XSC',SGAS)
                   IF((ITYPE.EQ.7).OR.(ITYPE.EQ.9)) THEN
                      CALL TRIVA(KPSYS,IPTRK,IMPX,NREG,NBMIX,NANI,NW,MAT,
      1                          VOL,SGAR,SGAS,SGAD)
@@ -215,6 +232,19 @@
  150        CONTINUE
             DEALLOCATE(SGAD,SGAS,SGAR)
             CALL LCMSIX(IPTRK,' ',2)
+         ENDIF
+         CALL LCMGET(IPTRK,'STATE-VECTOR',ISTATE)
+         IF((CDOOR.EQ.'GN').AND.(ISTATE(29).GT.0).AND.(.NOT.LBIHET))
+     1   THEN
+*           INVERSES OF THE CELL MATRICES OF THE GN METHOD.
+            BUDGET=DBLE(ISTATE(29))*1048576.0D0
+            DO 160 IGR=1,NGRP
+               IOFSET=NPSYS(IGR)
+               IF(IOFSET.NE.0) THEN
+                  KPSYS=LCMGIL(JPSYS,IOFSET)
+                  CALL GNASM(KPSYS,IPTRK,IMPX,NREG,NBMIX,MAT,VOL,BUDGET)
+               ENDIF
+  160       CONTINUE
          ENDIF
       ELSE IF (CDOOR.EQ.'BIVAC') THEN
          CALL LCMGET(IPTRK,'STATE-VECTOR',ISTATE)

@@ -1,0 +1,30 @@
+* Regression tests for the GN (angular discontinuous Galerkin) solver
+* of Dragon (GNT: module). The keff of each GN case is compared with
+* its frozen value and, for the most refined cases, with a converged
+* SN reference.
+* Running time = ~ 40s
+* Author: C. Bienvenue
+*
+PROCEDURE TGN01 TGN02 TGN03 TGN04 TGN05 TGN06 TGN07 TGN08 TGN09 TGN10
+          TGN11 TGN12 TGN13 TGN14 TGN15 TGN16 TGN17 TGN18 ;
+*
+TGN01 ;
+TGN02 ;
+TGN03 ;
+TGN04 ;
+TGN05 ;
+TGN06 ;
+TGN07 ;
+TGN08 ;
+TGN09 ;
+TGN10 ;
+TGN11 ;
+TGN12 ;
+TGN13 ;
+TGN14 ;
+TGN15 ;
+TGN16 ;
+TGN17 ;
+TGN18 ;
+ECHO "test tgn completed" ;
+QUIT "LIST" .

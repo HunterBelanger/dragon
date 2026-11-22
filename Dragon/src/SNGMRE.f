@@ -7,7 +7,8 @@
 *
 *Purpose:
 * Solve N-group transport equation for fluxes using the discrete
-* ordinates (SN) method with a GMRES(m) acceleration.
+* ordinates (SN) or the angular discontinuous Galerin (GN) method with 
+* a GMRES(m) acceleration.
 *
 *Copyright:
 * Copyright (C) 2007 Ecole Polytechnique de Montreal
@@ -58,6 +59,7 @@
 *----
       PARAMETER  (IUNOUT=6)
       REAL        SDOT
+      CHARACTER   HTRK*12
 *----
 *  ALLOCATABLE ARRAYS
 *----
@@ -74,6 +76,7 @@
      1 X(NUN,NGEFF),V(NUN,NSTART+1,NGEFF),H(NSTART+1,NSTART,NGEFF),
      1 EPS1(NGEFF),INCONV(NGEFF),KMAX(NGEFF),RHO(NGEFF))
       ALLOCATE(RR(NUN,NGEFF),QQ(NUN,NGEFF))
+      CALL LCMGTC(IPTRK,'TRACK-TYPE',12,HTRK)
 *----
 *  GLOBAL GMRES ITERATION.
 *----
@@ -87,9 +90,15 @@
       NITER=1
       DO WHILE((LNCONV.GT.0).AND.(ITER.LT.MAXIT))
         RR(:NUN,:NGEFF)=FUNKNO(:NUN,:NGEFF)
-        CALL SNFLUX(KPSYS,INCONV,NGIND,IPTRK,IMPX,NGEFF,NREG,
-     1  NBMIX,NUN,MAT,VOL,KEYFLX,RR,SUNKNO(1,1),NITER,NBS,KPSOU1,
-     2  KPSOU2,FLUXC)
+        IF(HTRK.EQ.'GN') THEN
+          CALL GNFLUX(KPSYS,INCONV,NGIND,IPTRK,IMPX,NGEFF,NREG,
+     1    NBMIX,NUN,MAT,VOL,KEYFLX,RR,SUNKNO(1,1),NITER,NBS,KPSOU1,
+     2    KPSOU2)
+        ELSE
+          CALL SNFLUX(KPSYS,INCONV,NGIND,IPTRK,IMPX,NGEFF,NREG,
+     1    NBMIX,NUN,MAT,VOL,KEYFLX,RR,SUNKNO(1,1),NITER,NBS,KPSOU1,
+     2    KPSOU2,FLUXC)
+        ENDIF
         NITER=NITER+1
         DO II=1,NGEFF
           IF(.NOT.INCONV(II)) CYCLE
@@ -134,9 +143,15 @@
             IF(.NOT.INCONV(II)) CYCLE
             RR(:NUN,II)=REAL(V(:NUN,K,II))
           ENDDO
-          CALL SNFLUX(KPSYS,INCONV,NGIND,IPTRK,IMPX,NGEFF,NREG,
-     1    NBMIX,NUN,MAT,VOL,KEYFLX,RR,QQ(1,1),NITER,NBS,KPSOU1,
-     2    KPSOU2,FLUXC)
+          IF(HTRK.EQ.'GN') THEN
+            CALL GNFLUX(KPSYS,INCONV,NGIND,IPTRK,IMPX,NGEFF,NREG,
+     1      NBMIX,NUN,MAT,VOL,KEYFLX,RR,QQ(1,1),NITER,NBS,KPSOU1,
+     2      KPSOU2)
+          ELSE
+            CALL SNFLUX(KPSYS,INCONV,NGIND,IPTRK,IMPX,NGEFF,NREG,
+     1      NBMIX,NUN,MAT,VOL,KEYFLX,RR,QQ(1,1),NITER,NBS,KPSOU1,
+     2      KPSOU2,FLUXC)
+          ENDIF
           NITER=NITER+1
           DO II=1,NGEFF
             IF(.NOT.INCONV(II)) CYCLE

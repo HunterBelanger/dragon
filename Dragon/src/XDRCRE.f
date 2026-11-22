@@ -76,6 +76,9 @@
         ELSE IF(NAMMOD .EQ.  'SNT:        ') THEN      
           USE='Discrete ordinates tracking'
           AUT='A. Hebert'
+        ELSE IF(NAMMOD .EQ.  'GNT:        ') THEN
+          USE='Angular discontinuous Galerkin (GN) tracking'
+          AUT='C. Bienvenue'
         ELSE IF(NAMMOD .EQ.  'FLU:        ') THEN      
           USE='Solve the flux equations'
           AUT='R. Roy, A. Hebert, G. Marleau'
