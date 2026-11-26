@@ -4,7 +4,7 @@
 *-----------------------------------------------------------------------
 *
 *Purpose:
-* Module used to analyze and track a geometry data structure based 
+* Module used to analyze and track a geometry data structure based
 * on the new EXCELL type procedure.
 *
 *Copyright:
@@ -200,6 +200,7 @@
           IF(ILONG.NE.0) ISTATT(40)=1
         ENDIF
         RSTATT(11)=1.0
+        RSTATT(12)=0.5E-5
         TITLE=' '
         HSIGN='EXCELL'
       ENDIF
@@ -224,10 +225,10 @@
       ENDIF
 *----
 *  If a prismatic 3D tracking is requested,
-*  create 2D projected geometry analysis 
+*  create 2D projected geometry analysis
 *----
       IF(ISTATT(39) .NE. 0) THEN
-         CALL NXTPR3(IPTRK)     
+         CALL NXTPR3(IPTRK)
       ENDIF
 *----
 *  Track geometry if required
