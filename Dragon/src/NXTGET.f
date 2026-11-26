@@ -44,7 +44,7 @@
 *         ISTATU(18) is the maximum length of a track;
 *         ISTATU(19) is the total number of tracks;
 *         ISTATU(20) is the number of tracks directions;
-*         ISTATU(21) line format (by default a short 
+*         ISTATU(21) line format (by default a short
 *         format is considered but the complete format for TLM:
 *         can be generated using the keyword LONG);
 *         ISTATU(22) is the vectorization option;
@@ -70,8 +70,8 @@
 *         RSTATU(12) is the stopping criterion for flux-current
 *         iterations of the interface current method;
 *         RSTATU(39) is the minimum volume fraction of the
-*               grain in the representative volume for She-Liu-Shi 
-*               model. 
+*               grain in the representative volume for She-Liu-Shi
+*               model.
 * NBSLIN  maximum number of segments in a single tracking line
 *         (computed by default in NXTTCG but limited to 100000
 *         elements). This default value can be bypassed using
@@ -108,7 +108,7 @@
 *    [ BATCH nbatch ]
 *    [ { IC | NOIC } ] [ EPSJ epsj ]
 *    [ [ QUAB iqua10 ] [ { SAPO | HEBE | SLSI [frtm] | SLSS [frtm] } ] ]
-*    with frtm minimum volume fraction of the grain in the  
+*    with frtm minimum volume fraction of the grain in the
 *    representative volume for She-Liu-Shi model.
 *
 *----------
@@ -386,6 +386,8 @@
         CALL REDGET(ITYPLU,INTLIR,EPSJ,CARLIR,DBLLIR)
         IF(ITYPLU .NE. 2) CALL XABORT(NAMSBR//
      >  ': Real value expected for EPSJ')
+        IF(EPSJ .LE. 0.0) CALL XABORT(NAMSBR//
+     >  ': EPSJ must be greater than zero.')
         RSTATU(12)=EPSJ
       ELSE
         CALL XABORT(NAMSBR//': Keyword '//TRIM(CARLIR)//' is invalid.')
