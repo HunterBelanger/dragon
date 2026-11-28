@@ -1,0 +1,186 @@
+************************************************************************
+*  DECK Mix_UOX                                                        *
+*                                                                      *
+*  Name          : Mix_UOX.c2m                                         *
+*  Type          : DRAGON procedure                                    *
+*  Use           : Microlib generation with Draglibs for               *
+*                  UOX calculation with 37 fuel regions                *
+*  Author        : A. Canbakan                                         *
+*                                                                      *
+*  Procedure called as:                                                *
+*                                                                      *
+*  LIBRARY := Mix_UOX :: <<Library>> ;                                 *
+*                                                                      *
+*  Output data  :                                                      *
+*    LIBRARY    : Microlib with table of probabilities                 *
+************************************************************************
+
+PARAMETER  LIBRARY  ::
+       EDIT 2
+           ::: LINKED_LIST LIBRARY  ;
+   ;
+
+! Input data recovery
+
+STRING Library ;
+:: >>Library<< ;
+
+! Modules used in this procedure
+
+MODULE  LIB: END: ;
+
+LIBRARY := LIB: ::
+  EDIT 1
+  DEPL LIB: DRAGON FIL: <<Library>>
+  NMIX 163 ANIS 2 CTRA NONE
+  PT MACR
+  MIXS LIB: DRAGON FIL: <<Library>>
+
+  ! Moderator
+  MIX 1 400.0 NOEV
+    H1        = H1_H2O   6.42E-02
+    O16       = O16      3.21E-02
+
+  ! Cladding TI
+  MIX 2 450.0 NOEV
+    Zr90     = Zr90     2.16576E-2 2 IRSET PT 1
+    Zr91     = Zr91     4.72300E-3 2 IRSET PT 1
+    Zr92     = Zr92     7.21921E-3 2 IRSET PT 1
+    Zr94     = Zr94     7.31603E-3
+    Zr96     = Zr96     1.17864E-3
+
+  ! Fuel -> 8 * 4 evolving mixes
+  ! C1 Cell
+  MIX 3 500.0
+    U235  = U235  7.98785E-4 1 IRSET PT 1
+    U238  = U238  2.20157E-2 1 IRSET PT 1
+    O16   = O16   4.48565E-2
+  MIX 4
+    COMB 3 1.0
+  MIX 5
+    COMB 3 1.0
+  MIX 6
+    COMB 3 1.0
+
+  ! Gap
+  MIX 7 373.15 NOEV
+    He4     = He4    1.50456E-4
+
+  ! Cladding
+  MIX 8 373.15 NOEV
+    Zr90     = Zr90     2.16576E-2 3 IRSET PT 1
+    Zr91     = Zr91     4.72300E-3 3 IRSET PT 1
+    Zr92     = Zr92     7.21921E-3 3 IRSET PT 1
+    Zr94     = Zr94     7.31603E-3
+    Zr96     = Zr96     1.17864E-3
+
+  ! C2 Cell
+  MIX 9
+    COMB 3 1.0
+  MIX 10
+    COMB 3 1.0
+  MIX 11
+    COMB 3 1.0
+  MIX 12
+    COMB 3 1.0
+
+  ! Cladding TG
+  MIX 25
+    COMB 2 1.0
+
+  ! C4 Cell
+  MIX 13
+    COMB 3 1.0
+  MIX 14
+    COMB 3 1.0
+  MIX 15
+    COMB 3 1.0
+  MIX 16
+    COMB 3 1.0
+
+  ! C3 Cell
+  MIX 17
+    COMB 3 1.0
+  MIX 18
+    COMB 3 1.0
+  MIX 19
+    COMB 3 1.0
+  MIX 20
+    COMB 3 1.0
+
+  ! C5 Cell
+  MIX 21
+    COMB 3 1.0
+  MIX 22
+    COMB 3 1.0
+  MIX 23
+    COMB 3 1.0
+  MIX 24
+    COMB 3 1.0
+
+  ! C6 Cell
+  MIX 26
+    COMB 3 1.0
+  MIX 27
+    COMB 3 1.0
+  MIX 28
+    COMB 3 1.0
+  MIX 29
+    COMB 3 1.0
+
+  ! C7 Cell
+  MIX 30
+    COMB 3 1.0
+  MIX 31
+    COMB 3 1.0
+  MIX 32
+    COMB 3 1.0
+  MIX 33
+    COMB 3 1.0
+
+  ! C8 Cell
+  MIX 34
+    COMB 3 1.0
+  MIX 35
+    COMB 3 1.0
+  MIX 36
+    COMB 3 1.0
+  MIX 37
+    COMB 3 1.0
+
+  MIX 162 373.15
+     Ag107  = Ag107  2.35233E-02  4
+     Ag109  = Ag109  2.18543E-02  4
+
+     Cd106  = Cd106  3.40185E-05
+     Cd108  = Cd108  2.42212E-05  
+     Cd110  = Cd110  3.39913E-04  
+     Cd111  = Cd111  3.48350E-04  
+     Cd112  = Cd112  6.56693E-04  
+     Cd113  = Cd113  3.32565E-04
+     Cd116  = Cd116  2.03839E-04  
+
+     In113  = In113  3.42912E-04  
+     In115  = In115  7.65037E-03  4
+
+  MIX 163 373.15
+      C0     = C0     2.77273E-04  
+      Cr50   = Cr50   7.15602E-04  
+      Cr52   = Cr52   1.37997E-02
+      Cr53   = Cr53   1.56477E-03  
+      Cr54   = Cr54   3.89505E-04  
+
+      Ni58   = Ni58   5.79397E-03  
+      Ni60   = Ni60   2.23183E-03
+      Ni61   = Ni61   9.70160E-05  
+      Ni62   = Ni62   3.09330E-04  
+      Ni64   = Ni64   7.87771E-05  
+
+      Fe54   = Fe54   3.35764E-03  
+      Fe56   = Fe56   5.27077E-02
+      Fe57   = Fe57   1.21725E-03  
+      Fe58   = Fe58   1.61994E-04
+;
+
+END: ;
+QUIT .
