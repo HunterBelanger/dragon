@@ -163,6 +163,7 @@
          NBISO=0
          NELSN=0
          NNMIX=0
+         NBESP=0
          DENMIX(:MAXMIX)=-1.0
          TMPMIX(:MAXMIX)=-1.0
          KGAS(:MAXMIX)=0
