@@ -163,6 +163,7 @@
          NBISO=0
          NELSN=0
          NNMIX=0
+         NBESP=0
          DENMIX(:MAXMIX)=-1.0
          TMPMIX(:MAXMIX)=-1.0
          KGAS(:MAXMIX)=0
@@ -669,6 +670,7 @@
       ISTATE(13)=NEDMAC
       ISTATE(14)=NBMIX
       ISTATE(15)=NRES
+      IF(NBESP.GT.1) ISTATE(16)=NBESP
       ISTATE(17)=IPROC
       ISTATE(18)=IMAC
       ISTATE(19)=NDEL

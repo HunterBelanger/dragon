@@ -985,18 +985,21 @@
         DO IDEL=0,NDEL
           DO IFIS=1,NIFISS
             DO IKK=1,NMERGE
-              IF(IADJ.EQ.0) THEN
-                RFIS(IKK,IFIS,IDEL,IGRC)=RFIS(IKK,IFIS,IDEL,IGRC)/
-     >          FLUXCM(IKK,IGRC,1)
-              ELSE IF(IADJ.EQ.1) THEN
-                RFIS(IKK,IFIS,IDEL,IGRC)=RFIS(IKK,IFIS,IDEL,IGRC)/
-     >          (FLUXCM(IKK,IGRC,1)*FADJCM(IKK,IGRC,1))
+              IF(RFIS(IKK,IFIS,IDEL,IGRC).NE.0.0) THEN
+                IF(IADJ.EQ.0) THEN
+                  RFIS(IKK,IFIS,IDEL,IGRC)=RFIS(IKK,IFIS,IDEL,IGRC)/
+     >            FLUXCM(IKK,IGRC,1)
+                ELSE IF(IADJ.EQ.1) THEN
+                  RFIS(IKK,IFIS,IDEL,IGRC)=RFIS(IKK,IFIS,IDEL,IGRC)/
+     >            (FLUXCM(IKK,IGRC,1)*FADJCM(IKK,IGRC,1))
+                ENDIF
               ENDIF
-              IF(RCHI(IKK,IFIS,IDEL,IGRC).EQ.0.0) CYCLE
-              RCHI(IKK,IFIS,IDEL,IGRC)=RCHI(IKK,IFIS,IDEL,IGRC)/
-     >        FLDMC(IKK,IGRC)
-              TOTAL2(IKK,IFIS,IDEL)=TOTAL2(IKK,IFIS,IDEL)+
-     >        RCHI(IKK,IFIS,IDEL,IGRC)
+              IF(RCHI(IKK,IFIS,IDEL,IGRC).NE.0.0) THEN
+                RCHI(IKK,IFIS,IDEL,IGRC)=RCHI(IKK,IFIS,IDEL,IGRC)/
+     >          FLDMC(IKK,IGRC)
+                TOTAL2(IKK,IFIS,IDEL)=TOTAL2(IKK,IFIS,IDEL)+
+     >          RCHI(IKK,IFIS,IDEL,IGRC)
+              ENDIF
             ENDDO
           ENDDO
         ENDDO

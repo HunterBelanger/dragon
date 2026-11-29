@@ -54,6 +54,7 @@ tests :
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q OSC_CASEA_1level_rse.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q OSC_CASEA_2level_rse.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q OSC_openMP_tiso.x2m
+	./rdragon -c $(fcompilerSuite) -p $(nomp) -q ASSBLY_SALT_2level_SHEM370.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q sens.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q testVVER7.x2m
 	./rdragon -c $(fcompilerSuite) -p $(nomp) -q fbr_colorset.x2m

@@ -1,0 +1,190 @@
+************************************************************************
+*  case ASSBLY_CASEA                                                   *
+*  370-group/33-group 1/8-th assembly in DRAGON -- 2-level scheme      *
+*  Author: A. Canbakan                                                 *
+************************************************************************
+
+! BEGIN STRUCTURES and MODULES
+LINKED_LIST GEOSS GEON1 GEON2 TRACKSS TRACKN1 TRACKN2 LIBRARY LIBRARY2
+            SYS FLUX FLUX2 EDITION LIBEQ DONNEES LIBHOM BURNUP EDIHOM ;
+MODULE SYBILT: G2S: SALT: MCCGT: USS: ASM: FLU: EDI: SPH: DELETE: GREP:
+       LIB: ABORT: END: ;
+REAL Rcomb1 Rcomb2 Rcomb3 Rcomb4 R_int_TG R_ext_TG R_int_TI R_ext_TI
+     R_int_G R_ext_G Cote CoteL RmodeN1 Lame ;
+SEQ_ASCII ASSBLY_CASEA :: FILE './ASSBLY_CASEA_g2s.txt' ;
+SEQ_ASCII FIGASB_CASEA :: FILE './FIGASB_CASEA.eps' ;
+SEQ_BINARY TF_EXC ;
+INTEGER an2d := 14 ;
+REAL densur := 20.0 ;
+INTEGER istep maxstep istepNext maxautop iAutop := 0 77 0 8 1 ;
+REAL delr BUbeg BUend Tbeg Tend := 0.01 0.0 0.0 0.0 0.0 ;
+REAL Fuelpwr Keff := 39.0 0.0 ;
+REAL BU BUautop  := 0.0 0.0 ;
+STRING Library := "ENDFB7R1" ;
+PROCEDURE Geo_SS Geo_N1 Geo_N2 Mix_UOX MultLIBEQ SPH_FixedPt ;
+PROCEDURE assertS ;
+STRING  SPHType := "FixedPt" ;
+INTEGER IterEmax := 10 ;
+INTEGER m := 2 ; ! Anderson window size
+! END STRUCTURES AND MODULES
+
+! BEGIN GEOMETRY
+EVALUATE Rcomb4 := 0.4096 ;
+EVALUATE Rcomb1 := 0.5 SQRT Rcomb4 * ;
+EVALUATE Rcomb2 := 0.8 SQRT Rcomb4 * ;
+EVALUATE Rcomb3 := 0.95 SQRT Rcomb4 * ;
+EVALUATE R_int_TG := 0.5727 ;
+EVALUATE R_ext_TG := 0.6223 ;
+EVALUATE R_int_TI := 0.5727 ;
+EVALUATE R_ext_TI := 0.6223 ;
+EVALUATE R_int_G := 0.4180 ;
+EVALUATE R_ext_G := 0.4750 ;
+EVALUATE Cote := 1.26 ;
+EVALUATE CoteL := 1.302 ;
+EVALUATE Lame := CoteL Cote - ;
+EVALUATE RmodeN1 := 0.670 ;
+
+GEOSS := Geo_SS :: <<Rcomb1>> <<Rcomb2>> <<Rcomb3>> <<Rcomb4>>
+                      <<R_int_TG>> <<R_ext_TG>> <<R_int_TI>>
+                      <<R_ext_TI>> <<R_int_G>> <<R_ext_G>> <<Cote>>
+                      <<CoteL>> ;
+
+GEON1 := Geo_N1 :: <<Rcomb1>> <<Rcomb2>> <<Rcomb3>> <<Rcomb4>>
+                      <<R_int_TG>> <<R_ext_TG>> <<R_int_TI>>
+                      <<R_ext_TI>> <<R_int_G>> <<R_ext_G>> <<Cote>>
+                      <<CoteL>> <<RmodeN1>> ;
+
+GEON2 := Geo_N2 :: <<Rcomb1>> <<Rcomb2>> <<Rcomb3>> <<Rcomb4>>
+                      <<R_int_TG>> <<R_ext_TG>> <<R_int_TI>>
+                      <<R_ext_TI>> <<R_int_G>> <<R_ext_G>> <<Cote>>
+                      <<Lame>> ;
+
+ASSBLY_CASEA FIGASB_CASEA := G2S: GEON2 ;
+
+TRACKSS := SYBILT: GEOSS ::
+  EDIT 0
+  MAXR 500
+  MAXZ  1000000
+  TITLE 'TRACKING FOR ASSEMBLY SS'
+  QUA2 20 3
+  DP01 ;
+
+TRACKN1 := SYBILT: GEON1 ::
+  EDIT 0
+  MAXR 500
+  MAXZ  1000000
+  TITLE 'TRACKING FOR ASSEMBLY N1'
+  QUA2 24 5
+  DP01  ;
+
+TRACKN2 TF_EXC := SALT: ASSBLY_CASEA ::
+  EDIT 0
+  ALLG BATCH 200
+  ANIS 2
+  TSPC EQW2 <<an2d>> <<densur>> REND
+;
+
+TRACKN2 := MCCGT: TRACKN2 TF_EXC ::
+  OGAU 2 AAC 80 TMT EPSI 1E-5 MCU 10000 SCR 20 LDC ;
+  
+LIBRARY := Mix_UOX :: <<Library>>  ;
+
+LIBRARY2 := USS: LIBRARY TRACKSS :: EDIT 0 PASS 2 GRMIN 15 GRMAX 281
+  CALC REGI W1 U235 ALL
+
+        REGI W1 U238 3
+        REGI W2 U238 4
+        REGI W3 U238 5
+        REGI W4 U238 6
+
+        REGI W1 U238 9
+        REGI W2 U238 10
+        REGI W3 U238 11
+        REGI W4 U238 12
+
+        REGI W1 U238 13
+        REGI W2 U238 14
+        REGI W3 U238 15
+        REGI W4 U238 16
+
+        REGI W1 U238 17
+        REGI W2 U238 18
+        REGI W3 U238 19
+        REGI W4 U238 20
+
+        REGI W1 U238 21
+        REGI W2 U238 22
+        REGI W3 U238 23
+        REGI W4 U238 24
+
+        REGI W1 U238 26
+        REGI W2 U238 27
+        REGI W3 U238 28
+        REGI W4 U238 29
+
+        REGI W1 U238 30
+        REGI W2 U238 31
+        REGI W3 U238 32
+        REGI W4 U238 33
+
+        REGI W1 U238 34
+        REGI W2 U238 35
+        REGI W3 U238 36
+        REGI W4 U238 37
+  ENDC ;
+
+SYS := ASM: LIBRARY2 TRACKN1 :: ARM EDIT 0 ;
+FLUX := FLU: LIBRARY2 SYS TRACKN1 ::
+  EDIT 1 TYPE K ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE  ' 1 1 1 >>Keff<< ;
+ECHO "first level Keff=" Keff ;
+
+! 33 groups energy condensation
+EDITION := EDI: FLUX LIBRARY2 TRACKN1 ::
+  EDIT 0
+  MICR ALL
+  MERG MIX
+    COND  4 9 13 17 21 28 40 51 61 73 82 89 100 108 117 122 128 135 139 145 154 161 186
+    204 212 235 248 260 270 285 338 354
+    SAVE ON COND33 ;
+
+LIBEQ := EDITION :: STEP UP COND33 ;
+
+IF SPHType "SPH" = THEN
+  *-----------------------------------------------------------------------------------------------
+  *  SPH strategy based on module SPH:
+  *-----------------------------------------------------------------------------------------------
+  LIBEQ := SPH: LIBEQ TRACKN1
+     :: EDIT 1 ITER 1.0E-5
+  ;
+ELSEIF SPHType "FixedPt" = THEN
+  *-----------------------------------------------------------------------------------------------
+  *  Alternate SPH strategy based on a fixed point approach (Anderson accelerated)
+  *-----------------------------------------------------------------------------------------------
+  LIBEQ  := SPH_FixedPt LIBEQ TRACKN1
+     :: 0.0 10.0 1.0E-7 <<IterEmax>> <<m>> ;
+ELSEIF SPHType "None" = THEN
+  *-----------------------------------------------------------------------------------------------
+  *  No SPH correction
+  *-----------------------------------------------------------------------------------------------
+ELSE
+  ECHO SPHType "option is invalid" ;
+  ABORT: ;
+ENDIF ;
+
+FLUX SYS EDITION := DELETE: FLUX SYS EDITION ;
+! END FIRST LEVEL FLUX CALCULATION
+
+! BEGIN SECOND LEVEL FLUX CALCULATION
+LIBEQ := MultLIBEQ LIBEQ ;
+SYS := ASM: LIBEQ TRACKN2 TF_EXC :: ARM EDIT 0 ;
+
+FLUX2 := FLU: LIBEQ SYS TRACKN2 TF_EXC ::
+  EDIT 1 TYPE K ;
+
+GREP: FLUX2 :: GETVAL 'K-EFFECTIVE  ' 1 1 1 >>Keff<< ;
+assertS FLUX2 :: 'K-EFFECTIVE' 1 1.006981 ;
+ECHO "second level Keff=" Keff ;
+
+ECHO "test ASSBLY_SALT_2level_SHEM370 completed" ;
+END: ;
