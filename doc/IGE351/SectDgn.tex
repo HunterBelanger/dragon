@@ -137,6 +137,18 @@ zero if the KBA sweep is not used (each patch is swept over the whole domain).
 computed by \moc{ASM:} and stored in the \dds{system} data structure (see \Sect{gnsystem}). Set to zero if the cache is disabled
 (\moc{NLUC} keyword or double heterogeneity model).
 
+\item $\mathcal{S}^{t}_{30}$: ({\tt IQTYP}) Type of quadrature rule on the spherical triangles of the symmetric tilings
+($\mathcal{S}^{t}_{17}=2$ or 4):
+\begin{displaymath}
+\mathcal{S}^{t}_{30} = \left\{
+\begin{array}{rl}
+ 1 & \textrm{Duffy Gauss-Legendre product rule (keyword \moc{QTRI} \moc{DGL})} \\
+ 2 & \textrm{Xiao-Gimbutas rule (keyword \moc{QTRI} \moc{XG}, default)}
+\end{array} \right.
+\end{displaymath}
+A tracking created before this element was defined contains $\mathcal{S}^{t}_{30}=0$ and is processed with the Xiao-Gimbutas rule
+of degree 21.
+
 \item $\mathcal{S}^{t}_{32}$: ({\tt NMPI}) Number of MPI processes (information for the external WYVERN code).
 
 \item $\mathcal{S}^{t}_{33}$: ({\tt ISOLVSA}) Type of solver used for the synthetic acceleration:
@@ -151,6 +163,10 @@ computed by \moc{ASM:} and stored in the \dds{system} data structure (see \Sect{
 \item $\mathcal{S}^{t}_{34}$: ({\tt NFOU}) Number of frequencies to be investigated in 1D Fourier analysis along the range $[0, \frac{2\pi}{L})$ where $L$ is the length of the slab.
 
 \item $\mathcal{S}^{t}_{35}$: ({\tt EELEM}) Set to 1. Only the Boltzmann transport equation is solved.
+
+\item $\mathcal{S}^{t}_{36}$: ({\tt IQORD}) Order of the quadrature rule on the spherical triangles: number of Gauss-Legendre
+points per coordinate if $\mathcal{S}^{t}_{30}=1$, degree of the Xiao-Gimbutas rule ($1\le\mathcal{S}^{t}_{36}\le 50$) if
+$\mathcal{S}^{t}_{30}=2$. Set to 21 by default.
 
 \item $\mathcal{S}^{t}_{37}$: ({\tt LQ}) Order $L_q$ of the local angular basis on each patch ($0\le\mathcal{S}^{t}_{37}\le\mathcal{S}^{t}_{15}$).
 This element is used by the \moc{SNT:} operator to store the angular interpolation method ({\tt IGLK}); no generic module reads

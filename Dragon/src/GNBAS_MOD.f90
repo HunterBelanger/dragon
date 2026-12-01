@@ -5,7 +5,10 @@
 !   each angular patches (polar-anchored or symmetric), based on real 
 !   spherical harmonics and patch-local orthonormal bases. The transfer
 !   matrices (moments to patches, patches to moments, streaming and 
-!   reflection matrices) are also computed.
+!   reflection matrices) are also computed. The integrals over the
+!   spherical triangles of the symmetric tilings use a rule on the
+!   reference triangle: Xiao-Gimbutas rule (GNXG_MOD) or Duffy product
+!   rule.
 !
 ! Copyright:
 !  Copyright (C) 2026 Ecole Polytechnique de Montreal
@@ -20,12 +23,14 @@
 !
 MODULE GNBAS_MOD
 
+  USE GNXG_MOD
   IMPLICIT NONE
   PRIVATE
   PUBLIC :: GNNPAT, GNNQ, GNNSCT, GNMOMI, GNPTCH, GNSHD, GNBAS, GNLOCB, GNFIND, GNNORM, GNQPAT, GNGAUS, GNT2P, GNP2T, &
   & GNIPOL, GNCHOL, GNFNDS, GNSYMR, GNRFLH, GNISYM
 
-  ! Number of Gauss-Legendre points per patch coordinate
+  ! Number of Gauss-Legendre points per patch coordinate (polar-anchored
+  ! tilings, and Duffy product rule of the symmetric tilings)
   INTEGER, PARAMETER :: NGQ=32
   DOUBLE PRECISION, PARAMETER :: PI=3.14159265358979323846264338327950D0
   ! Octant sign tables (polar axis along X)
@@ -365,6 +370,36 @@ CONTAINS
     IF(ITILE.GE.3) GNIPOL=3
   END FUNCTION GNIPOL
 
+  INTEGER FUNCTION GNNPTQ(NDIM,ITILE,IQTYP,IQORD)
+    !-----------------------------------------------------------------------
+    !
+    ! Purpose:
+    !   Return the number of quadrature points over a patch.
+    !
+    ! Parameters: input
+    !   NDIM    number of spatial dimensions.
+    !   ITILE   type of tiling.
+    !   IQTYP   type of rule on the spherical triangles of the symmetric
+    !           tilings (=1 Duffy product rule; =2 Xiao-Gimbutas rule).
+    !   IQORD   order of this rule (=1 Duffy: number of Gauss-Legendre
+    !           points per coordinate; =2 Xiao-Gimbutas: degree).
+    !
+    !-----------------------------------------------------------------------
+    INTEGER, INTENT(IN) :: NDIM,ITILE,IQTYP,IQORD
+    IF(NDIM.EQ.1) THEN
+      GNNPTQ=NGQ
+    ELSE IF(.NOT.GNISYM(ITILE)) THEN
+      GNNPTQ=NGQ*NGQ
+    ELSE IF(IQTYP.EQ.1) THEN
+      GNNPTQ=IQORD*IQORD
+    ELSE IF(IQTYP.EQ.2) THEN
+      GNNPTQ=GNXGN(IQORD)
+    ELSE
+      GNNPTQ=0
+      CALL XABORT('GNNPTQ: INVALID TYPE OF TRIANGLE RULE.')
+    ENDIF
+  END FUNCTION GNNPTQ
+
   LOGICAL FUNCTION GNISYM(ITILE)
     !-----------------------------------------------------------------------
     !
@@ -596,7 +631,7 @@ CONTAINS
     CALL XABORT('GNFIND: UNABLE TO FIND THE PATCH CONTAINING A DIRECTION.')
   END FUNCTION GNFIND
 
-  SUBROUTINE GNBAS(IMPX,NDIM,NV,ITILE,NSCT,NQ,NPATCH,IL,IM,ILQ,IMQ,ISGN,PMU,PPHI,PVTX,GSYM,MLL,MLLF,DMAT,MRM,RFL,RNRMK)
+  SUBROUTINE GNBAS(IMPX,NDIM,NV,ITILE,IQTYP,IQORD,NSCT,NQ,NPATCH,IL,IM,ILQ,IMQ,ISGN,PMU,PPHI,PVTX,GSYM,MLL,MLLF,DMAT,MRM,RFL,RNRMK)
     !-----------------------------------------------------------------------
     !
     ! Purpose:
@@ -610,6 +645,10 @@ CONTAINS
     !   NV      number of subdivisions.
     !   ITILE   type of tiling (=1 polar-anchored; =2 symmetric;
     !           =3 hexagonal; =4 hexagonal symmetric).
+    !   IQTYP   type of rule on the spherical triangles of the symmetric
+    !           tilings (=1 Duffy product rule; =2 Xiao-Gimbutas rule).
+    !   IQORD   order of this rule (=1 Duffy: number of Gauss-Legendre
+    !           points per coordinate; =2 Xiao-Gimbutas: degree).
     !   NSCT    number of spherical harmonics moments.
     !   NQ      number of local basis functions per patch.
     !   NPATCH  number of patches.
@@ -632,7 +671,7 @@ CONTAINS
     !   RNRMK   normalization factors of the local basis of each patch.
     !
     !-----------------------------------------------------------------------
-    INTEGER, INTENT(IN) :: IMPX,NDIM,NV,ITILE,NSCT,NQ,NPATCH,IL(NSCT),IM(NSCT)
+    INTEGER, INTENT(IN) :: IMPX,NDIM,NV,ITILE,IQTYP,IQORD,NSCT,NQ,NPATCH,IL(NSCT),IM(NSCT)
     INTEGER, INTENT(OUT) :: ILQ(NQ),IMQ(NQ),ISGN(3,NPATCH),MRM(NPATCH,NDIM)
     DOUBLE PRECISION, INTENT(OUT) :: PMU(2,NPATCH),PPHI(2,NPATCH),PVTX(3,3,NPATCH),GSYM(NQ,NQ,NPATCH), &
     & MLL(NSCT,NQ,NPATCH),MLLF(NSCT,NQ,NPATCH), &
@@ -681,16 +720,12 @@ CONTAINS
     ENDIF
     IPOL=GNIPOL(ITILE)
     CALL GNGAUS(NGQ,XG,WG)
-    IF(NDIM.EQ.1) THEN
-      NPT=NGQ
-    ELSE
-      NPT=NGQ*NGQ
-    ENDIF
+    NPT=GNNPTQ(NDIM,ITILE,IQTYP,IQORD)
     ALLOCATE(WGT(NPT),OMQ(3,NPT),OMP(3,NPT),BAS(NQ,NPT),RSH(NSCT,NPT),GRAM(NQ,NQ),RNRM(NQ),AUX(NQ,NQ))
     IF(GNISYM(ITILE)) THEN
       ! LOEWDIN ORTHONORMALIZATION OF THE LOCAL BASIS OF EACH TRIANGLE
       DO K=1,NPATCH
-        CALL GNQSYM(NGQ,NPT,XG,WG,PVTX(:,:,K),WGT,OMP)
+        CALL GNQSYM(IQTYP,IQORD,NPT,PVTX(:,:,K),WGT,OMP)
         CALL GNSYMG(NQ,PVTX(:,:,K),NPT,WGT,OMP,GSYM(:,:,K))
       ENDDO
     ENDIF
@@ -703,7 +738,7 @@ CONTAINS
     SUMA=0.0D0
     DO K=1,NPATCH
       ! ORTHONORMAL LOCAL BASIS AT THE QUADRATURE POINTS (PHYSICAL FRAME)
-      CALL GNPATB(NDIM,ITILE,NQ,ILQ,IMQ,NGQ,NPT,XG,WG,ISGN(IPOL,K),PMU(:,K),PPHI(:,K),PVTX(:,:,K),GSYM(:,:,K), &
+      CALL GNPATB(NDIM,ITILE,IQTYP,IQORD,NQ,ILQ,IMQ,NGQ,NPT,XG,WG,ISGN(IPOL,K),PMU(:,K),PPHI(:,K),PVTX(:,:,K),GSYM(:,:,K), &
       & WGT,OMP,BAS,RNRM)
       RNRMK(:,K)=RNRM(:)
       DO P=1,NQ
@@ -755,7 +790,7 @@ CONTAINS
     ! MIRROR PATCHES AND REFLECTION MATRICES
     !----
     DO K=1,NPATCH
-      CALL GNPATB(NDIM,ITILE,NQ,ILQ,IMQ,NGQ,NPT,XG,WG,ISGN(IPOL,K),PMU(:,K),PPHI(:,K),PVTX(:,:,K),GSYM(:,:,K), &
+      CALL GNPATB(NDIM,ITILE,IQTYP,IQORD,NQ,ILQ,IMQ,NGQ,NPT,XG,WG,ISGN(IPOL,K),PMU(:,K),PPHI(:,K),PVTX(:,:,K),GSYM(:,:,K), &
       & WGT,OMP,BAS,RNRM)
       ! DIRECTION AT THE CENTER OF THE PATCH
       IF(GNISYM(ITILE)) THEN
@@ -829,6 +864,12 @@ CONTAINS
     ENDIF
     IF(IMPX.GE.3) THEN
       WRITE(IOUT,100) NPATCH,NQ,NSCT,ERR1,ERR2,ERR3,ERR4
+      IF(GNISYM(ITILE).AND.(IQTYP.EQ.2)) THEN
+        WRITE(IOUT,'(8X,"TRIANGLE RULE: XIAO-GIMBUTAS (XG) OF DEGREE",I3," (",I5," POINTS)")') IQORD,NPT
+      ELSE IF(GNISYM(ITILE)) THEN
+        WRITE(IOUT,'(8X,"TRIANGLE RULE: DUFFY GAUSS-LEGENDRE (DGL) WITH",I3," POINTS PER COORDINATE (",I5," POINTS)")') &
+        & IQORD,NPT
+      ENDIF
       DO K=1,NPATCH
         WRITE(IOUT,110) K,ISGN(:,K),PMU(:,K),PPHI(:,K),MRM(K,:)
       ENDDO
@@ -866,7 +907,7 @@ CONTAINS
 110 FORMAT(1X,I7,3I3,1P,4E11.3,3I6)
   END SUBROUTINE GNBAS
 
-  SUBROUTINE GNRFLH(IMPX,NDIM,ITILE,NQ,NPATCH,ILQ,IMQ,ISGN,PMU,PPHI,PVTX,GSYM,RNRMK,MRMH,RFLH)
+  SUBROUTINE GNRFLH(IMPX,NDIM,ITILE,IQTYP,IQORD,NQ,NPATCH,ILQ,IMQ,ISGN,PMU,PPHI,PVTX,GSYM,RNRMK,MRMH,RFLH)
     !-----------------------------------------------------------------------
     !
     ! Purpose:
@@ -878,6 +919,10 @@ CONTAINS
     !   IMPX    print flag.
     !   NDIM    number of spatial dimensions (2 or 3).
     !   ITILE   type of tiling (must be 3 or 4).
+    !   IQTYP   type of rule on the spherical triangles of the symmetric
+    !           tilings (=1 Duffy product rule; =2 Xiao-Gimbutas rule).
+    !   IQORD   order of this rule (=1 Duffy: number of Gauss-Legendre
+    !           points per coordinate; =2 Xiao-Gimbutas: degree).
     !   NQ      number of local basis functions.
     !   NPATCH  number of patches.
     !   ILQ     Legendre order of each local function.
@@ -896,7 +941,7 @@ CONTAINS
     !           outgoing local components of patch MRMH(K,F).
     !
     !-----------------------------------------------------------------------
-    INTEGER, INTENT(IN) :: IMPX,NDIM,ITILE,NQ,NPATCH,ILQ(NQ),IMQ(NQ),ISGN(3,NPATCH)
+    INTEGER, INTENT(IN) :: IMPX,NDIM,ITILE,IQTYP,IQORD,NQ,NPATCH,ILQ(NQ),IMQ(NQ),ISGN(3,NPATCH)
     DOUBLE PRECISION, INTENT(IN) :: PMU(2,NPATCH),PPHI(2,NPATCH),PVTX(3,3,NPATCH),GSYM(NQ,NQ,NPATCH), &
     & RNRMK(NQ,NPATCH)
     INTEGER, INTENT(OUT) :: MRMH(NPATCH,3)
@@ -912,14 +957,14 @@ CONTAINS
     IF(NDIM.LT.2) CALL XABORT('GNRFLH: 2D OR 3D GEOMETRY EXPECTED.')
     IPOL=GNIPOL(ITILE)
     CALL GNGAUS(NGQ,XG,WG)
-    NPT=NGQ*NGQ
+    NPT=GNNPTQ(NDIM,ITILE,IQTYP,IQORD)
     ALLOCATE(WGT(NPT),OMP(3,NPT),BAS(NQ,NPT),RNRM(NQ),AUX(NQ,NQ))
     ERR=0.0D0
     ERRD=0.0D0
     MRMH(:,:)=0
     RFLH(:,:,:,:)=0.0D0
     DO K=1,NPATCH
-      CALL GNPATB(NDIM,ITILE,NQ,ILQ,IMQ,NGQ,NPT,XG,WG,ISGN(IPOL,K),PMU(:,K),PPHI(:,K),PVTX(:,:,K),GSYM(:,:,K), &
+      CALL GNPATB(NDIM,ITILE,IQTYP,IQORD,NQ,ILQ,IMQ,NGQ,NPT,XG,WG,ISGN(IPOL,K),PMU(:,K),PPHI(:,K),PVTX(:,:,K),GSYM(:,:,K), &
       & WGT,OMP,BAS,RNRM)
       ! DIRECTION AT THE CENTER OF THE PATCH
       IF(GNISYM(ITILE)) THEN
@@ -1112,20 +1157,23 @@ CONTAINS
     IF(K.NE.NPATCH) CALL XABORT('GNSVTH: INCONSISTENT NUMBER OF PATCHES.')
   END SUBROUTINE GNSVTH
 
-  SUBROUTINE GNQSYM(NG,NPT,XG,WG,PVTX,WGT,OMQ)
+  SUBROUTINE GNQSYM(IQTYP,IQORD,NPT,PVTX,WGT,OMQ)
     !-----------------------------------------------------------------------
     !
     ! Purpose:
-    !   Product quadrature over a spherical triangle of the symmetric
-    !   tiling. Duffy map of the reference triangle, central projection of
-    !   the planar triangle (A,B,C) on the unit sphere and surface Jacobian
-    !   of the projection.
+    !   Quadrature over a spherical triangle of the symmetric tiling. Rule
+    !   on the reference triangle (0,0), (1,0), (0,1), central projection
+    !   of the planar triangle (A,B,C) on the unit sphere and surface
+    !   Jacobian of the projection. The rule on the reference triangle is
+    !   either the Duffy map of the square [-1,1]x[-1,1] with a product of
+    !   Gauss-Legendre rules, or a Xiao-Gimbutas rule.
     !
     ! Parameters: input
-    !   NG      number of Gauss-Legendre points per coordinate.
-    !   NPT     number of quadrature points (NG*NG).
-    !   XG      Gauss-Legendre base points.
-    !   WG      Gauss-Legendre weights.
+    !   IQTYP   type of rule (=1 Duffy product rule; =2 Xiao-Gimbutas).
+    !   IQORD   order of the rule (=1 Duffy: number of Gauss-Legendre
+    !           points per coordinate; =2 Xiao-Gimbutas: degree).
+    !   NPT     number of quadrature points (IQORD**2 for the Duffy rule
+    !           and GNXGN(IQORD) for the Xiao-Gimbutas rule).
     !   PVTX    unit vertices (A, B, C) of the spherical triangle.
     !
     ! Parameters: output
@@ -1133,34 +1181,52 @@ CONTAINS
     !   OMQ     quadrature directions (physical frame).
     !
     !-----------------------------------------------------------------------
-    INTEGER, INTENT(IN) :: NG,NPT
-    DOUBLE PRECISION, INTENT(IN) :: XG(NG),WG(NG),PVTX(3,3)
+    INTEGER, INTENT(IN) :: IQTYP,IQORD,NPT
+    DOUBLE PRECISION, INTENT(IN) :: PVTX(3,3)
     DOUBLE PRECISION, INTENT(OUT) :: WGT(NPT),OMQ(3,NPT)
     INTEGER :: M,N,K
-    DOUBLE PRECISION :: XI,ETA,W,V(3),A(3),B(3),AXB(3),VXA(3),VXB(3),VA,VB,R2,G(3)
+    DOUBLE PRECISION :: V(3),A(3),B(3),AXB(3),VXA(3),VXB(3),VA,VB,R2,G(3),XI(NPT),ETA(NPT),W(NPT)
+    DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:) :: XG,WG
+    !----
+    ! RULE ON THE REFERENCE TRIANGLE
+    !----
+    IF(IQTYP.EQ.1) THEN
+      IF(NPT.NE.IQORD*IQORD) CALL XABORT('GNQSYM: INCONSISTENT NUMBER OF POINTS.')
+      ALLOCATE(XG(IQORD),WG(IQORD))
+      CALL GNGAUS(IQORD,XG,WG)
+      K=0
+      DO M=1,IQORD
+        DO N=1,IQORD
+          K=K+1
+          XI(K)=(XG(N)+1.0D0)/4.0D0*(1.0D0-XG(M))
+          ETA(K)=(XG(M)+1.0D0)/2.0D0
+          W(K)=WG(N)*WG(M)*(1.0D0-XG(M))/8.0D0
+        ENDDO
+      ENDDO
+      DEALLOCATE(WG,XG)
+    ELSE IF(IQTYP.EQ.2) THEN
+      CALL GNXGQ(IQORD,NPT,XI,ETA,W)
+    ELSE
+      CALL XABORT('GNQSYM: INVALID TYPE OF TRIANGLE RULE.')
+    ENDIF
+    !----
+    ! CENTRAL PROJECTION ON THE UNIT SPHERE
+    !----
     A(:)=PVTX(:,2)-PVTX(:,1)
     B(:)=PVTX(:,3)-PVTX(:,1)
     AXB(:)=GNCROS(A,B)
-    K=0
-    DO M=1,NG
-      DO N=1,NG
-        K=K+1
-        XI=(XG(N)+1.0D0)/4.0D0*(1.0D0-XG(M))
-        ETA=(XG(M)+1.0D0)/2.0D0
-        W=WG(N)*WG(M)*(1.0D0-XG(M))/8.0D0
-        V(:)=(1.0D0-XI-ETA)*PVTX(:,1)+XI*PVTX(:,2)+ETA*PVTX(:,3)
-        R2=SUM(V(:)**2)
-        OMQ(:,K)=V(:)/SQRT(R2)
-        ! SURFACE JACOBIAN OF THE CENTRAL PROJECTION
-        VXA(:)=GNCROS(V,A)
-        VXB(:)=GNCROS(V,B)
-        VA=DOT_PRODUCT(V,A)
-        VB=DOT_PRODUCT(V,B)
-        G(:)=R2*R2*AXB(:)+R2*(VB*VXA(:)-VA*VXB(:))
-        WGT(K)=W*SQRT(SUM(G(:)**2))/(R2*R2*R2)
-      ENDDO
+    DO K=1,NPT
+      V(:)=(1.0D0-XI(K)-ETA(K))*PVTX(:,1)+XI(K)*PVTX(:,2)+ETA(K)*PVTX(:,3)
+      R2=SUM(V(:)**2)
+      OMQ(:,K)=V(:)/SQRT(R2)
+      ! SURFACE JACOBIAN OF THE CENTRAL PROJECTION
+      VXA(:)=GNCROS(V,A)
+      VXB(:)=GNCROS(V,B)
+      VA=DOT_PRODUCT(V,A)
+      VB=DOT_PRODUCT(V,B)
+      G(:)=R2*R2*AXB(:)+R2*(VB*VXA(:)-VA*VXB(:))
+      WGT(K)=W(K)*SQRT(SUM(G(:)**2))/(R2*R2*R2)
     ENDDO
-    IF(K.NE.NPT) CALL XABORT('GNQSYM: INCONSISTENT NUMBER OF POINTS.')
   END SUBROUTINE GNQSYM
 
   FUNCTION GNCROS(A,B) RESULT(C)
@@ -1377,7 +1443,7 @@ CONTAINS
     CALL XABORT('GNFNDS: UNABLE TO FIND THE PATCH CONTAINING A DIRECTION.')
   END FUNCTION GNFNDS
 
-  SUBROUTINE GNPATB(NDIM,ITILE,NQ,ILQ,IMQ,NG,NPT,XG,WG,SX,PMU,PPHI,PVTX,GSYM,WGT,OMP,BAS,RNRM)
+  SUBROUTINE GNPATB(NDIM,ITILE,IQTYP,IQORD,NQ,ILQ,IMQ,NG,NPT,XG,WG,SX,PMU,PPHI,PVTX,GSYM,WGT,OMP,BAS,RNRM)
     !-----------------------------------------------------------------------
     !
     ! Purpose:
@@ -1387,6 +1453,10 @@ CONTAINS
     ! Parameters: input
     !   NDIM    number of spatial dimensions.
     !   ITILE   type of tiling.
+    !   IQTYP   type of rule on the spherical triangles of the symmetric
+    !           tilings (=1 Duffy product rule; =2 Xiao-Gimbutas rule).
+    !   IQORD   order of this rule (=1 Duffy: number of Gauss-Legendre
+    !           points per coordinate; =2 Xiao-Gimbutas: degree).
     !   NQ      number of local basis functions.
     !   ILQ     Legendre order of each local function.
     !   IMQ     azimuthal order of each local function.
@@ -1408,13 +1478,13 @@ CONTAINS
     !           the symmetric tilings).
     !
     !-----------------------------------------------------------------------
-    INTEGER, INTENT(IN) :: NDIM,ITILE,NQ,ILQ(NQ),IMQ(NQ),NG,NPT,SX
+    INTEGER, INTENT(IN) :: NDIM,ITILE,IQTYP,IQORD,NQ,ILQ(NQ),IMQ(NQ),NG,NPT,SX
     DOUBLE PRECISION, INTENT(IN) :: XG(NG),WG(NG),PMU(2),PPHI(2),PVTX(3,3),GSYM(NQ,NQ)
     DOUBLE PRECISION, INTENT(OUT) :: WGT(NPT),OMP(3,NPT),BAS(NQ,NPT),RNRM(NQ)
     INTEGER :: N,Q
     DOUBLE PRECISION :: Y(NQ),OMQ(3)
     IF(GNISYM(ITILE)) THEN
-      CALL GNQSYM(NG,NPT,XG,WG,PVTX,WGT,OMP)
+      CALL GNQSYM(IQTYP,IQORD,NPT,PVTX,WGT,OMP)
       DO N=1,NPT
         CALL GNSYMR(NQ,PVTX,OMP(:,N),Y)
         BAS(:,N)=MATMUL(GSYM(:,:),Y(:))
