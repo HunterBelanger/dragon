@@ -87,6 +87,25 @@ assertS FLUX :: 'K-EFFECTIVE' 1 0.9917785 ;
 GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>k2d<< ;
 TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
 *----
+* Same case with the two rules on the spherical triangles: Duffy product
+* rule 32x32 (rule used before the QTRI option) and Xiao-Gimbutas rule
+* of degree 50, compared with the default Xiao-Gimbutas rule of degree 21
+*----
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 1 QTRI DGL 32 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> <<k2d>> 1.0E-06 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+TRACK := GNT: GEOM ::
+      EDIT 0 MAXR 25000 DIAM 1 GN 3 1 NV 1 QTRI XG 50 ;
+SYSTEM := ASM: MACRO TRACK :: EDIT 0 ARM ;
+FLUX := FLU: MACRO TRACK SYSTEM :: EDIT 0 TYPE K EXTE 100 5.0E-8 ;
+GREP: FLUX :: GETVAL 'K-EFFECTIVE' 1 >>val<< ;
+assertR :: <<val>> <<k2d>> 1.0E-06 ;
+TRACK SYSTEM FLUX := DELETE: TRACK SYSTEM FLUX ;
+*----
 * GN (2D) - local order 1, NV 2: within 1 pcm of SN 20 (16 patches)
 *----
 TRACK := GNT: GEOM ::

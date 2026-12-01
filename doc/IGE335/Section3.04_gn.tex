@@ -46,6 +46,7 @@ $[~\{$ \moc{ONEG} $|$ \moc{ALLG} $\}~]$ \\
 $[$ \moc{SCHM} \dusa{ischm} $]~[$ \moc{DIAM} \dusa{mm} $]$ \\
 \moc{GN} \dusa{l} $[$ \dusa{lq} $]~[$ \moc{SCAT} \dusa{iscat} $]~$ \\
 $[$ \moc{NV} \dusa{nv} $]~[$ \moc{TILE} $\{$ \moc{POLA} $|$ \moc{SYMM} $\}~]$ \\
+$[$ \moc{QTRI} $\{$ \moc{DGL} $|$ \moc{XG} $\}$ \dusa{iqord} $]$ \\
 $[~\{$ \moc{LIVO} \dusa{icl1} \dusa{icl2} $|$ \moc{NLIVO} $|$ \moc{GMRES} \dusa{nstart} $|$ \moc{ANDE} \dusa{mande} $\}~]$ \\
 $[~\{$ \moc{DSA} \dusa{ndsa} \dusa{mdsa} \dusa{sdsa} $|$ \moc{NDSA} $\}~]$ \\
 $[$ \moc{MAXI} \dusa{maxi} $]~[$ \moc{EPSI} \dusa{epsi} $]$ \\
@@ -103,6 +104,14 @@ linearly anisotropic scattering in the laboratory system. The default value is s
 \item[\moc{POLA}] keyword to select the polar-anchored tiling (default option in 1D geometry, where it is the only tiling available).
 
 \item[\moc{SYMM}] keyword to select the symmetric tiling made of spherical triangles, available in 2D and 3D geometries (default option in 2D and 3D geometries).
+
+\item[\moc{QTRI}] keyword to select the quadrature rule used to compute the angular matrices of the symmetric tiling (integrals over each spherical triangle). This keyword has no effect with the polar-anchored tiling.
+
+\item[\moc{DGL}] keyword to select the Duffy Gauss-Legendre product rule: the reference triangle is the image of the square $[-1,1]^2$ by the Duffy map, and a Gauss-Legendre rule is used along each coordinate of the square.
+
+\item[\moc{XG}] keyword to select the $D_3$-symmetric rule of Xiao and Gimbutas,\cite{xiao2010} exact for the polynomials of degree \dusa{iqord} on the reference triangle (default option, with \dusa{iqord} $=21$).
+
+\item[\dusa{iqord}] order of the selected rule.
 
 \item[\moc{LIVO}] keyword to enable Livolant acceleration of the scattering iterations (default value).
 \item[\dusa{icl1},~\dusa{icl2}] Numbers of respectively free and accelerated iterations in the Livolant method. The default values are \dusa{icl1} $=3$ and \dusa{icl2} $=3$.
