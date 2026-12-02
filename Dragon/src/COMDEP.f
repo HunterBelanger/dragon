@@ -63,7 +63,7 @@
          NSUPS=ISTATE(7)
          NREAC=ISTATE(8)
          NFATH=ISTATE(9)
-         NBESP=ISTATE(10)
+         NBESP=MAX(1,ISTATE(10))
          MAXFP=NBDPF+30 ! reserve 30 location for lumped fp daughters
          ALLOCATE(IHISO(3,NBISO),MYLIS(NBISO),IHREAC(2*NREAC),
      1   IDREA(NREAC,NBISO),DENER(NREAC,NBISO),DDECA(NBISO),
