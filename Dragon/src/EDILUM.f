@@ -1,7 +1,7 @@
 *DECK EDILUM
-      SUBROUTINE EDILUM(IPRINT,IPEDIT,MAXFP,NBISO,NBFISS,NBDPF,NSUPS,
-     & NREAC,NFATH,NBCH,HICH,HISO,MYLIST,HREAC,IDREAC,DENER,DDECA,
-     & IPREAC,PRATE,YIELD,LISO,NBFISS2,NBFPCH2)
+      SUBROUTINE EDILUM(IPRINT,IPEDIT,MAXFP,NBESP,NBISO,NBFISS,NBDPF,
+     & NSUPS,NREAC,NFATH,NBCH,HICH,HISO,MYLIST,HREAC,IDREAC,DENER,
+     & DDECA,IPREAC,PRATE,YIELD,LISO,NBFISS2,NBFPCH2)
 *
 *-----------------------------------------------------------------------
 *
@@ -23,6 +23,7 @@
 * IPRINT  print parameter.
 * IPEDIT  pointer to the edition LCM object.
 * MAXFP   second dimension of array 'YIELD'.
+* NBESP   number of energy-dependent fission yield matrices.
 * NBISO   number of depleting nuclides before lumping.
 * NBFISS  number of fissile isotopes with fission yields.
 * NBDPF   number of fission products before lumping.
@@ -53,11 +54,11 @@
 *  SUBROUTINE ARGUMENTS
 *----
       TYPE(C_PTR) IPEDIT
-      INTEGER IPRINT,MAXFP,NBISO,NBFISS,NBDPF,NSUPS,NREAC,NFATH,
+      INTEGER IPRINT,MAXFP,NBESP,NBISO,NBFISS,NBDPF,NSUPS,NREAC,NFATH,
      & MYLIST(NBISO),HICH(3,NBCH),HISO(3,NBISO),NBCH,HREAC(2,NREAC),
      & IDREAC(NREAC,NBISO),IPREAC(NFATH,NBISO),NBFISS2,NBFPCH2
       REAL DENER(NREAC,NBISO),DDECA(NBISO),PRATE(NFATH,NBISO),
-     & YIELD(NBFISS,MAXFP)
+     & YIELD(NBESP,NBFISS,MAXFP)
       LOGICAL LISO
 *----
 *  LOCAL VARIABLES
@@ -76,7 +77,7 @@
       ALLOCATE(JPREAC(MAXFAT,NBCH),JDREAC(NREAC,NBCH),IPOS(NBCH,3),
      & HHHH(3,NBCH),MIX(NBCH))
       ALLOCATE(RRATE(MAXFAT,NBCH),EENER(NREAC,NBCH),
-     & EYIEL(NBFISS2*NBFPCH2),DDDD(NBCH))
+     & EYIEL(NBFISS2*NBFPCH2*NBESP),DDDD(NBCH))
 *----
 *  FIND THE POSITION OF THE LUMPED ISOTOPES IN THE COMPLETE CHAIN
 *----
@@ -128,7 +129,8 @@
         ENDDO
       ENDDO
 *----
-*  LUMP IDREAC, DENER, IPREAC AND PRATE.
+*  LUMP IDREAC, DENER, IPREAC AND PRATE. ASSUME THERMAL INCIDENT
+*  NEUTRONS.
 *----
       ITER=0
    40 ITER=ITER+1
@@ -190,10 +192,11 @@
                       CALL XABORT('EDILUM: MAXFP OVERFLOW.')
                     ENDIF
                     IFP=NBDPF
-                    YIELD(:NBFISS,IFP)=0.0
+                    YIELD(:NBESP,:NBFISS,IFP)=0.0
                   ENDIF
                   DO IFI=1,NBFISS
-                    YIELD(IFI,IFP)=YIELD(IFI,IFP)+YIELD(IFI,JFP)*PRGAR
+                    YIELD(:NBESP,IFI,IFP)=YIELD(:NBESP,IFI,IFP)+
+     &              YIELD(:NBESP,IFI,JFP)*PRGAR
                   ENDDO
                   IDREAC(2,IDA)=IFP*100+5
                 ENDIF
@@ -215,12 +218,12 @@
             DO KSO=1,NBISO
               IF(MOD(IDREAC(2,KSO),100).EQ.4) THEN
                 IFI=IDREAC(2,KSO)/100
-                DENER(2,KSO)=DENER(2,KSO)+YIELD(IFI,JFP)*DENER(1,JND)
+                DENER(2,KSO)=DENER(2,KSO)+YIELD(1,IFI,JFP)*DENER(1,JND)
               ENDIF
             ENDDO
             DO IFI=1,NBFISS
-              YMAX=MAX(YMAX,ABS(YIELD(IFI,JFP)))
-              YIELD(IFI,JFP)=0.0
+              YMAX=MAX(YMAX,ABS(YIELD(1,IFI,JFP)))
+              YIELD(:NBESP,IFI,JFP)=0.0
             ENDDO
             DENER(2,JND)=0.0
             IDREAC(2,JND)=0
@@ -338,20 +341,23 @@
           DO JSO=1,NBCH
             IFP=IPOS(JSO,3)
             IF(IFP.GT.0) THEN
-              IND=IPOS(ISO,1)
-              JND=IPOS(JSO,1)
-              IF(MIX(ISO).NE.MIX(JSO)) THEN
-                EYIEL((IFP-1)*IBFI+IFI)=0.0
-              ELSE
-                EYIEL((IFP-1)*IBFI+IFI)=YIELD(IDREAC(2,IND)/100,
-     &          IDREAC(2,JND)/100)
-              ENDIF
+              DO ISP=1,NBESP
+                IND=IPOS(ISO,1)
+                JND=IPOS(JSO,1)
+                IOF=((IFP-1)*IBFI+(IFI-1))*NBESP+ISP
+                IF(MIX(ISO).NE.MIX(JSO)) THEN
+                  EYIEL(IOF)=0.0
+                ELSE
+                  EYIEL(IOF)=YIELD(ISP,IDREAC(2,IND)/100,
+     &            IDREAC(2,JND)/100)
+                ENDIF
+              ENDDO ! ISP
             ENDIF
           ENDDO
         ENDIF
       ENDDO
-      IF(IBFI*IBFP.GT.0) CALL LCMPUT(IPEDIT,'FISSIONYIELD',IBFI*IBFP,2,
-     & EYIEL)
+      IF(IBFI*IBFP.GT.0) CALL LCMPUT(IPEDIT,'FISSIONYIELD',
+     & IBFI*IBFP*NBESP,2,EYIEL)
 *----
 *  WRITE VECTORS 'DEPLETE-REAC' AND 'DEPLETE-ENER' TO THE LCM OBJECT
 *----
@@ -407,8 +413,9 @@
       ISTATE(7)=NSUPS2
       ISTATE(8)=NREAC
       ISTATE(9)=MAXFAT
+      IF(NBESP.GT.1) ISTATE(10)=NBESP
       CALL LCMPUT(IPEDIT,'STATE-VECTOR',NSTATE,1,ISTATE)
-      IF(IPRINT.GT.2) WRITE(NSYSO,6000) (ISTATE(ISTA),ISTA=1,9)
+      IF(IPRINT.GT.2) WRITE(NSYSO,6000) (ISTATE(ISTA),ISTA=1,10)
 *----
 *  SCRATCH STORAGE DEALLOCATION
 *----
@@ -427,7 +434,9 @@
      >  ' NOTHER ',I6,' (NUMBER OF OTHER ISOTOPES)'/
      >  ' NSTABL ',I6,' (NUMBER OF STABLE ISOTOPES PRODUCING ENERGY)'/
      >  ' NREAC  ',I6,' (MAXIMUM NUMBER OF DEPLETION REACTIONS)'/
-     >  ' NPAR   ',I6,' (MAXIMUM NUMBER OF PARENT REACTIONS)'/)
+     >  ' NPAR   ',I6,' (MAXIMUM NUMBER OF PARENT REACTIONS)'/
+     >  ' NBESP  ',I6,' (NUMBER OF ENERGY-DEPENDENT FISSION YIELD MAT',
+     >  'RICES)'/)
  6010 FORMAT(45H EDILUM: FISSILE ISOTOPE WITH FISSION YIELD: ,3A4)
  6020 FORMAT(18H EDILUM: ISOTOPE ',A,30H' IS LUMPED AND HAS A HALF-LIF,
      > 4HE OF,1P,E12.4,25H DAYS. MAX FISSION YIELD=,1P,E8.1,2H%.)
