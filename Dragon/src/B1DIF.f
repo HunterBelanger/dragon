@@ -116,10 +116,9 @@
 *     ASTOC is required by TYPE=K, TYPE=B and TYPE=L. BSTOC holds the
 *     stored P1 product for TYPE=B and the leakage matrix for TYPE=L;
 *     TYPE=K never needs it.
-      ALLOCATE(ASTOC(NGRO,NGRO+1))
-      IF((TYPE.EQ.'L').OR.((TYPE.EQ.'B').AND.
-     > ((OPTION.EQ.'P1').OR.(OPTION.EQ.'B1'))))
-     > ALLOCATE(BSTOC(NGRO,NGRO))
+      ALLOCATE(ASTOC(NGRO,NGRO+1),BSTOC(NGRO,NGRO))
+      ASTOC(:NGRO,:NGRO+1)=0.0
+      BSTOC(:NGRO,:NGRO)=0.0
       IF((TYPE.EQ.'B').OR.(TYPE.EQ.'L')) THEN
 *        COMPUTE THE INITIAL BUCKLING.
          BIL1=0.0D0
