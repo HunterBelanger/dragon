@@ -63,25 +63,31 @@
 *  LOCAL VARIABLES
 *----
       PARAMETER (EPS=1.0D-6,MAXIT=50)
-      DOUBLE PRECISION FFITX(MAXIT),B2ITX(MAXIT)
-      DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:) :: CSTOC,SA
+      INTEGER, PARAMETER :: JBLOCK=64
+      INTEGER, ALLOCATABLE :: IP0ROW(:),IP1ROW(:)
+      INTEGER J1,J2
+      DOUBLE PRECISION FFITX(MAXIT),B2ITX(MAXIT),ACC(JBLOCK)
+      DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:) :: SA,BETAV
+      DOUBLE PRECISION, ALLOCATABLE :: BOLD(:,:)
       DOUBLE PRECISION, ALLOCATABLE, DIMENSION(:,:) :: ASTOC,BSTOC
 *----
 *  SCRATCH STORAGE ALLOCATION
 *----
-      ALLOCATE(ASTOC(NGRO,NGRO+1),BSTOC(NGRO,NGRO),CSTOC(NGRO),SA(NGRO))
-      ASTOC(:NGRO,:NGRO+1)=0.0D0
-      BSTOC(:NGRO,:NGRO)=0.0D0
+      ALLOCATE(SA(NGRO))
 *
       IF((IMPX.GT.0).AND.(TYPE.EQ.'DIFF')) THEN
          WRITE (6,400)
       ELSE IF(IMPX.GT.0) THEN
          WRITE (6,410) OPTION,TYPE
       ENDIF
+*     Select the B-n approximation used by B1BETA and B1GAMA.
       IAPROX=2
       IF((OPTION.EQ.'P0').OR.(OPTION.EQ.'P1').OR.(OPTION.EQ.'P0TR'))
      > IAPROX=1
       IF((OPTION.EQ.'LKRD').OR.(OPTION.EQ.'RHS')) IAPROX=0
+*     Construct the net absorption cross section by subtracting all
+*     P0 scattering contributions associated with each group from the
+*     total cross section.
       BIL1=0.0D0
       DO 5 I=1,NGRO
       BIL1=BIL1+XHI(I)
@@ -98,14 +104,22 @@
       SA(J)=SA(J)-SCAT0(IGAR)
    10 CONTINUE
    11 CONTINUE
+*     TYPE=DIFF requires only the groupwise leakage coefficients.
       IF(TYPE.EQ.'DIFF') THEN
          DO 15 I=1,NGRO
          ST2=DBLE(ST(I))
          GAMMA(I)=REAL(B1GAMA(IAPROX,B2,ST2))
          IF(IAPROX.NE.0) DHOM(I)=REAL(1.0D0/(3.0D0*GAMMA(I)*ST2))
    15    CONTINUE
-         RETURN
-      ELSE IF((TYPE.EQ.'B').OR.(TYPE.EQ.'L')) THEN
+         GO TO 900
+      ENDIF
+*     ASTOC is required by TYPE=K, TYPE=B and TYPE=L. BSTOC holds the
+*     stored P1 product for TYPE=B and the leakage matrix for TYPE=L;
+*     TYPE=K never needs it.
+      ALLOCATE(ASTOC(NGRO,NGRO+1),BSTOC(NGRO,NGRO))
+      ASTOC(:NGRO,:NGRO+1)=0.0
+      BSTOC(:NGRO,:NGRO)=0.0
+      IF((TYPE.EQ.'B').OR.(TYPE.EQ.'L')) THEN
 *        COMPUTE THE INITIAL BUCKLING.
          BIL1=0.0D0
          BIL2=0.0D0
@@ -131,68 +145,128 @@
       IF(IMPX.GT.1) WRITE(6,420) B2
       IF(TYPE.EQ.'L') GO TO 160
 *----
+*  OFFSETS OF THE PACKED ARRAYS (P1/B1, TYPE K AND B)
+*----
+      IF((OPTION.EQ.'P1').OR.(OPTION.EQ.'B1')) THEN
+         ALLOCATE(BETAV(NGRO),IP0ROW(NGRO+1),IP1ROW(NGRO+1))
+*        Row-start offsets of the packed SCAT0 and SCAT1 arrays.
+         IP0ROW(1)=1
+         IP1ROW(1)=1
+         DO I=1,NGRO
+            IP0ROW(I+1)=IP0ROW(I)+NJJ0(I)
+            IP1ROW(I+1)=IP1ROW(I)+NJJ1(I)
+         ENDDO
+      ENDIF
+*----
 *  COMPUTE THE FUNDAMENTAL FLUX WITH TYPE K OR TYPE B
 *----
       ITEX=0
    30 ITEX=ITEX+1
       IF(ITEX.GT.MAXIT) CALL XABORT('B1DIF: UNABLE TO CONVERGE(1).')
+      ASTOC(:NGRO,:NGRO)=0.0D0
+*     Construct the P0 contribution to the B1 system.
       IGAR=0
       DO 55 I=1,NGRO
       ST2=DBLE(ST(I))
       DD=DBLE(DHOM(I))
       BETA=B1BETA(IAPROX,B2,ST2,DD)
-      DO 40 J=1,NGRO
-      ASTOC(I,J)=0.0D0
-      BSTOC(I,J)=0.0D0
-   40 CONTINUE
       ASTOC(I,I)=ST2
       ASTOC(I,NGRO+1)=(1.0D0-B2*BETA)*XHI(I)
       DO 50 J=IJJ0(I),IJJ0(I)-NJJ0(I)+1,-1
       IGAR=IGAR+1
       ASTOC(I,J)=ASTOC(I,J)-(1.0D0-B2*BETA)*SCAT0(IGAR)
-      BSTOC(I,J)=SCAT0(IGAR)
    50 CONTINUE
    55 CONTINUE
       IF((OPTION.EQ.'P1').OR.(OPTION.EQ.'B1')) THEN
-         DO 72 J=1,NGRO
-         DO 60 K=1,NGRO
-         CSTOC(K)=BSTOC(K,J)
-         BSTOC(K,J)=0.0D0
-   60    CONTINUE
-         IGAR=0
-         DO 71 I=1,NGRO
-         DO 70 K=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
-         IGAR=IGAR+1
-         BSTOC(I,J)=BSTOC(I,J)+3.0D0*SCAT1(IGAR)*CSTOC(K)
-   70    CONTINUE
-   71    CONTINUE
-   72    CONTINUE
-         IGAR=0
+*        Row factors depend on B2 and are refreshed at every iteration.
+         DO I=1,NGRO
+            ST2=DBLE(ST(I))
+            DD=DBLE(DHOM(I))
+            BETAV(I)=B1BETA(IAPROX,B2,ST2,DD)*ST2
+         ENDDO
+*        P1 product 3*S1*S0, in panels of JBLOCK columns. TYPE=K runs
+*        this loop once and adds each panel to ASTOC; TYPE=B computes
+*        the product at first iteration only and keeps it in BSTOC.
+         IF((TYPE.EQ.'K').OR.(ITEX.EQ.1)) THEN
+*           A panel writes only its own columns JB:JE of ASTOC
+*           (TYPE=K) or BSTOC (TYPE=B).
+            ALLOCATE(BOLD(JBLOCK,NGRO))
+            DO JB=1,NGRO,JBLOCK
+               JE=MIN(NGRO,JB+JBLOCK-1)
+               NB=JE-JB+1
+               BOLD(1:NB,:NGRO)=0.0D0
+               DO K=1,NGRO
+                  J1=MAX(JB,IJJ0(K)-NJJ0(K)+1)
+                  J2=MIN(JE,IJJ0(K))
+                  DO J=J1,J2
+                     BOLD(J-JB+1,K)=SCAT0(IP0ROW(K)+IJJ0(K)-J)
+                  ENDDO
+               ENDDO
+*              Apply every packed row of S1 to the S0 panel.
+               DO I=1,NGRO
+!$OMP SIMD
+                  DO JJ=1,NB
+                     ACC(JJ)=0.0D0
+                  ENDDO
+                  IGAR=IP1ROW(I)
+                  DO K=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
+                     FAC=3.0D0*DBLE(SCAT1(IGAR))
+!$OMP SIMD
+                     DO JJ=1,NB
+                        ACC(JJ)=ACC(JJ)+FAC*BOLD(JJ,K)
+                     ENDDO
+                     IGAR=IGAR+1
+                  ENDDO
+                  IF(TYPE.EQ.'K') THEN
+                     DO JJ=1,NB
+                        ASTOC(I,JB+JJ-1)=ASTOC(I,JB+JJ-1)+
+     1                  BETAV(I)*ACC(JJ)
+                     ENDDO
+                  ELSE
+                     DO JJ=1,NB
+                        BSTOC(I,JB+JJ-1)=ACC(JJ)
+                     ENDDO
+                  ENDIF
+               ENDDO
+            ENDDO
+            DEALLOCATE(BOLD)
+         ENDIF
+         IF(TYPE.NE.'K') THEN
+*           TYPE=B: add the stored product (column-major sweep).
+            DO J=1,NGRO
+!$OMP SIMD
+               DO I=1,NGRO
+                  ASTOC(I,J)=ASTOC(I,J)+BETAV(I)*BSTOC(I,J)
+               ENDDO
+            ENDDO
+         ENDIF
+*        Packed P1 corrections: right-hand side (XHI) and matrix (ST).
          DO 95 I=1,NGRO
-         ST2=DBLE(ST(I))
-         DD=DBLE(DHOM(I))
-         BETA=B1BETA(IAPROX,B2,ST2,DD)*ST2
-         DO 80 J=1,NGRO
-         ASTOC(I,J)=ASTOC(I,J)+BETA*BSTOC(I,J)
-   80    CONTINUE
-         DO 90 J=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
-         IGAR=IGAR+1
-         ASTOC(I,NGRO+1)=ASTOC(I,NGRO+1)-3.0D0*BETA*SCAT1(IGAR)*XHI(J)
-         ASTOC(I,J)=ASTOC(I,J)-3.0D0*BETA*SCAT1(IGAR)*ST(J)
-   90    CONTINUE
+            BETA=BETAV(I)
+            IGAR=IP1ROW(I)
+            DO 90 J=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
+               ASTOC(I,NGRO+1)=ASTOC(I,NGRO+1)-
+     1         3.0D0*BETA*SCAT1(IGAR)*XHI(J)
+               ASTOC(I,J)=ASTOC(I,J)-3.0D0*BETA*SCAT1(IGAR)*ST(J)
+               IGAR=IGAR+1
+   90       CONTINUE
    95    CONTINUE
       ENDIF
+*     Solve the augmented fundamental-mode B1 system.
       CALL B1SOL(NGRO,ASTOC,IER)
       IF(IER.NE.0) CALL XABORT('B1DIF: SINGULAR MATRIX(1).')
+*     Recover the effective multiplication factor and the absorption
+*     balance from the solved fundamental spectrum.
       ALAM1=0.0D0
       CAET=0.0D0
       DO 130 I=1,NGRO
       ALAM1=ALAM1+SFNU(I)*ASTOC(I,NGRO+1)
       CAET=CAET+SA(I)*ASTOC(I,NGRO+1)
   130 CONTINUE
-      IF(IMPX.GT.1) WRITE (6,430) ITEX,ALAM1,B2
+      IF(IMPX.GT.1) WRITE(6,430) ITEX,ALAM1,B2
       B2ITX(ITEX)=B2
       FFITX(ITEX)=REFKEF-ALAM1
+*     Normalize the solved spectrum
       IF(TYPE.EQ.'K') THEN
          DO 140 I=1,NGRO
          PHI(I)=ASTOC(I,NGRO+1)/ALAM1
@@ -239,7 +313,6 @@
          BIL1=0.0D0
          BIL2=0.0D0
          DO 150 I=1,NGRO
-         ST2=ST(I)**2
          BIL1=MAX(BIL1,ABS(ASTOC(I,NGRO+1)/ALAM1))
          BIL2=MAX(BIL2,ABS(PHI(I)-ASTOC(I,NGRO+1)/ALAM1))
          PHI(I)=ASTOC(I,NGRO+1)/ALAM1
@@ -255,15 +328,13 @@
   170 ITEX=ITEX+1
       IF(ITEX.GT.MAXIT) CALL XABORT('B1DIF: UNABLE TO CONVERGE(2).')
       IF((OPTION.EQ.'P1').OR.(OPTION.EQ.'B1')) THEN
+         ASTOC(:NGRO,:NGRO)=0.0D0
          IGAR=0
          DO 200 I=1,NGRO
          ST2=DBLE(ST(I))
          DD=DBLE(DHOM(I))
          BETA=B1BETA(IAPROX,B2,ST2,DD)
          BETA=BETA*ST2/(1.0D0-B2*BETA)
-         DO 180 J=1,NGRO
-         ASTOC(I,J)=0.0D0
-  180    CONTINUE
          ASTOC(I,I)=1.0D0
          ASTOC(I,NGRO+1)=BETA
          DO 190 J=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
@@ -315,15 +386,13 @@
 *  COMPUTE THE LEAKAGE COEFFICIENTS
 *----
   300 IF((OPTION.EQ.'P1').OR.(OPTION.EQ.'B1')) THEN
+         ASTOC(:NGRO,:NGRO)=0.0D0
          IGAR=0
          DO 325 I=1,NGRO
          ST2=DBLE(ST(I))
          DD=DBLE(DHOM(I))
          BETA=B1BETA(IAPROX,B2,ST2,DD)
          BETA=BETA*ST2/(1.0D0-B2*BETA)
-         DO 310 J=1,NGRO
-         ASTOC(I,J)=0.0D0
-  310    CONTINUE
          ASTOC(I,I)=1.0D0
          ASTOC(I,NGRO+1)=BETA
          DO 320 J=IJJ1(I),IJJ1(I)-NJJ1(I)+1,-1
@@ -356,7 +425,7 @@
       A2=A2/CAET
       CAET=REFKEF*ZXC/CAET
       IF(CAET.EQ.0.0) THEN
-        ALAM2=0.0
+        ALAM2=0.0D0
       ELSE
         ALAM2=CAET/(1.0D0+A2*B2)
       ENDIF
@@ -365,7 +434,15 @@
 *----
 *  SCRATCH STORAGE DEALLOCATION
 *----
-      DEALLOCATE(SA,CSTOC,BSTOC,ASTOC)
+  900 CONTINUE
+*     Release only the arrays allocated by the active calculation path.
+      IF(ALLOCATED(IP0ROW)) DEALLOCATE(IP0ROW)
+      IF(ALLOCATED(IP1ROW)) DEALLOCATE(IP1ROW)
+      IF(ALLOCATED(BOLD)) DEALLOCATE(BOLD)
+      IF(ALLOCATED(BETAV)) DEALLOCATE(BETAV)
+      IF(ALLOCATED(BSTOC)) DEALLOCATE(BSTOC)
+      IF(ALLOCATED(ASTOC)) DEALLOCATE(ASTOC)
+      IF(ALLOCATED(SA)) DEALLOCATE(SA)
       RETURN
 *
   400 FORMAT(/42H B1DIF: DIFFUSION COEFFICIENT CALCULATION.)
