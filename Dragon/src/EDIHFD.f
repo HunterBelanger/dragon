@@ -1,8 +1,9 @@
 *DECK EDIHFD
-      SUBROUTINE EDIHFD(IPRINT,NGROUP,NGCOND,NREGIO,NMERGE,NBISO,NDEPL,
-     >                  NDFI,NDFP,NREAC,MATCOD,VOLUME,INADPL,ISONAM,
-     >                  ISONRF,IPISO,MIX,FLUXES,DEN,IDEPL,IGCOND,IMERGE,
-     >                  KDRI,RRD,FIYI,DECAY,YIELD,FIPI,FIFP,PYIELD)
+      SUBROUTINE EDIHFD(IPRINT,NGROUP,NGCOND,NREGIO,NMERGE,NBISO,NBESPY,
+     >                  NDEPL,NDFI,NDFP,NREAC,MATCOD,VOLUME,INADPL,
+     >                  ISONAM,ISONRF,IPISO,MIX,FLUXES,DEN,IDEPL,IGCOND,
+     >                  IMERGE,KDRI,RRD,FIYI,DECAY,YIELD,FIPI,FIFP,
+     >                  PYIELD)
 *
 *-----------------------------------------------------------------------
 *
@@ -25,6 +26,7 @@
 * NREGIO  number of regions.
 * NMERGE  number of merged regions.
 * NBISO   number of isotopes in the microlib.
+* NBESPY  number of energy-dependent fission yield matrices.
 * NDEPL   number of depleting isotopes.
 * NDFI    number of direct fissile isotopes.
 * NDFP    number of direct fission products.
@@ -59,14 +61,14 @@
 *  SUBROUTINE ARGUMENTS
 *----
       TYPE(C_PTR) IPISO(NBISO)
-      INTEGER     IPRINT,NGROUP,NGCOND,NREGIO,NMERGE,NBISO,NDEPL,
-     >            NDFI,NDFP,NREAC,MATCOD(NREGIO),INADPL(3,NDEPL),
+      INTEGER     IPRINT,NGROUP,NGCOND,NREGIO,NMERGE,NBISO,NBESPY,
+     >            NDEPL,NDFI,NDFP,NREAC,MATCOD(NREGIO),INADPL(3,NDEPL),
      >            ISONAM(3,NBISO),ISONRF(3,NBISO),MIX(NBISO),
      >            IDEPL(NBISO),IGCOND(NGCOND),IMERGE(NREGIO),
      >            KDRI(NREAC,NDEPL),FIPI(NBISO,NMERGE),
      >            FIFP(NBISO,NMERGE)
       REAL        VOLUME(NREGIO),FLUXES(NREGIO,NGROUP),DEN(NBISO),
-     >            RRD(NDEPL),FIYI(NDFI,NDFP),DECAY(NBISO),
+     >            RRD(NDEPL),FIYI(NBESPY,NDFI,NDFP),DECAY(NBISO),
      >            YIELD(NGCOND+1,NDFP,NMERGE),PYIELD(NDFI,NDFP,NMERGE)
 *----
 *  LOCAL VARIABLES
@@ -141,7 +143,8 @@
 *----
         DECAY(ISO)=RRD(IDPL)
 *----
-*  COMPUTE CONDENSED FISSION RATES.
+*  COMPUTE CONDENSED FISSION RATES. ASSUME INCIDENT NEUTRONS FROM
+*  FIRST SET (THERMAL).
 *----
         IF(MOD(KDRI(2,IDPL),100).EQ.4) THEN
           IFI=KDRI(2,IDPL)/100
@@ -168,10 +171,10 @@
                     IF(ISOFP.GT.NDFP) CALL XABORT('EDIHFD: YIELD OVERF'
      >              //'LOW.')
                     FIFP(JSO,IMR)=ISOFP
-                    DELTA=REAL(GAR)*FIYI(IFI,ISOFP)
+                    DELTA=REAL(GAR)*FIYI(1,IFI,ISOFP)
                     YIELD(1,ISOFP,IMR)=YIELD(1,ISOFP,IMR)+DELTA
                     YIELD(IGC+1,ISOFP,IMR)=YIELD(IGC+1,ISOFP,IMR)+DELTA
-                    PYIELD(IFI,ISOFP,IMR)=FIYI(IFI,ISOFP)
+                    PYIELD(IFI,ISOFP,IMR)=FIYI(1,IFI,ISOFP)
                   ENDIF
   70            CONTINUE
                 FIRA(1,IMR)=FIRA(1,IMR)+REAL(GAR)
