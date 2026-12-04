@@ -1,12 +1,12 @@
 *----
 * Author: B.A.H. Meunier
-* Check that a MATXS2 rectangular companion reaction is imported.
+* Check rectangular MATXS2 import, P1 packing and interpolation.
 *----
 MODULE LIB: GREP: ABORT: END: ;
 PROCEDURE assertI ;
 PROCEDURE assertS_low ;
 PROCEDURE assertT ;
-LINKED_LIST LIBRARYG GMACRO GGRP GGRPN ;
+LINKED_LIST LIBRARYG GMACRO GGRP GGRPN GGRPN4 ;
 SEQ_ASCII MATXS_RECT :: FILE "./_matxs_rect" ;
 *
 LIBRARYG := LIB: ::
@@ -16,13 +16,14 @@ LIBRARYG := LIB: ::
      CTRA NONE
      PARTICLE G
      MIXS LIB: MATXS2 FIL: _matxs_rect
-     MIX 1 300.0
+     MIX 1 450.0
           U238 = u238 2.2604E-1
      ;
 *
 GMACRO := LIBRARYG :: STEP UP MACROLIB ;
 GGRP := GMACRO :: STEP UP GROUP STEP AT 1 ;
 GGRPN := GMACRO :: STEP UP GROUP-N STEP AT 1 ;
+GGRPN4 := GMACRO :: STEP UP GROUP-N STEP AT 4 ;
 *
 assertI GMACRO :: 'PARTICLE-NGR' 1 6 ;
 assertI GMACRO :: 'PARTICLE-NGR' 2 4 ;
@@ -30,6 +31,10 @@ assertI GMACRO :: 'STATE-VECTOR' 1 4 ;
 assertT GGRPN :: 'SCAT00' 2 ;
 assertI GGRPN :: 'IJJS00' 1 6 ;
 assertS_low GGRP :: 'NTOT0' 1 4.998084E+00 1.0E-5 ;
+assertI GGRP :: 'IJJS01' 1 1 ;
+assertS_low GGRP :: 'SCAT01' 1 7.479919E-02 1.0E-5 ;
 assertS_low GGRPN :: 'SCAT00' 1 1.044079E-10 1.0E-5 ;
 assertS_low GGRPN :: 'SIGW00' 1 1.623921E-05 1.0E-5 ;
+assertI GGRPN4 :: 'IJJS00' 1 6 ;
+assertS_low GGRPN4 :: 'SCAT00' 1 4.540476E-01 1.0E-5 ;
 END: ;
