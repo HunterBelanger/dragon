@@ -33,8 +33,8 @@
 * IDIR    directional collision probability flag:
 *         =0 for pij or wij;
 *         =k for pijk or wijk k=1,2,3.
-*         direction of fundamental current for TIBERE with MoC 
-*         (=0,1,2,3).  
+*         direction of fundamental current for TIBERE with MoC
+*         (=0,1,2,3).
 * NREG    total number of merged blocks for which specific values
 *         of the neutron flux and reactions rates are required.
 * NUN     total number of unknowns in vectors SUNKNO and FUNKNO.
@@ -184,7 +184,7 @@
         DO II=1,NGEFF
           FGAR(:NREG)=0.0
           DO I=1,NREG
-            IF(KEYFLX(I).NE.0) FGAR(I)=SUNKNO(KEYFLX(I),II)
+            IF(KEYFLX(I).NE.0) FGAR(I)=SUNKNO(KEYFLX(I),NGIND(II))
           ENDDO
           WRITE(IUNOUT,'(/33H N E U T R O N    S O U R C E S (,I5,
      1    3H ):,4X,A9)') NGIND(II),CNFDIR(IDIR)
@@ -309,7 +309,7 @@
         DO II=1,NGEFF
           FGAR(:NREG)=0.0
           DO I=1,NREG
-            IF(KEYFLX(I).NE.0) FGAR(I)=FUNKNO(KEYFLX(I),II)
+            IF(KEYFLX(I).NE.0) FGAR(I)=FUNKNO(KEYFLX(I),NGIND(II))
           ENDDO
           IF(IMPX.GT.4) THEN
             WRITE(IUNOUT,'(/31H U N K N O W N    F L U X E S (,I5,
