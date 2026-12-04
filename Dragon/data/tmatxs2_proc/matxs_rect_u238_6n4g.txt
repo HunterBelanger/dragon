@@ -1,11 +1,11 @@
  0v   matxs *matxs u238      *     1
- 1d        2     4    27     1  5000   205
+ 1d        2     4    27     1  5000   207
  2d 
 MATXS library for Dragon,                                               
 Neutron 6-group + Photon 4-group                                        
-using ENDF/B-VIII.0 and NJOY2016                                          
+ENDF/B-VIII.0, NJOY2016 + synthetic 600 K capture increment
  3d     n       g       nscat   ng      gscat   ntherm  u238    
-     6     4     1     1     2     1     1     2     2     1     4     0
+     6     4     1     1     2     1     1     2     2     1     5     0
  4d          2.00000E+07 1.00000E+06 1.00000E+05 1.00000E+04 1.00000E+02
  1.00000E+00 1.00000E-05
  4d          2.00000E+07 1.00000E+07 1.00000E+06 1.00000E+05 1.00000E+04
@@ -13,8 +13,9 @@ using ENDF/B-VIII.0 and NJOY2016
  5d u238     2.36006E+02
  3.00000E+02 1.00000E+10     1    62    45     0
  3.00000E+02 1.00000E+10     2     0    46    93
- 0.00000E+00 1.00000E+12     3     7     3   185
- 3.00000E+02 1.00000E+10     4     1     1   193
+ 6.00000E+02 1.00000E+10     2     0     1   185
+ 0.00000E+00 1.00000E+12     3     7     3   187
+ 3.00000E+02 1.00000E+10     4     1     1   195
  6d     nwt0    ntot0   nelas   ninel   nx      n2n     n3n     nftot   
 n01     n02     n03     n04     n05     n06     n07     n08     n09     
 n10     n11     n12     n13     n14     n15     n16     n17     n18     
@@ -656,6 +657,9 @@ a00     mubar   xi      gamma   invel   nutot   nudel   nupmt   chid
  0.00000E+00 1.43384E-05 0.00000E+00 0.00000E+00 0.00000E+00 0.00000E+00
  0.00000E+00 1.02350E-05 0.00000E+00 0.00000E+00 0.00000E+00 0.00000E+00
  0.00000E+00
+ 8d     ng
+     1     0     0     0     0     1     0     0     0     6
+ 9d          4.00000E+00
  6d     gwt0    gtot0   gcoh    ginch   gpair   gabs    gheat   
      1     1     1     1     1     1     1     4     4     4     4     2
      4     4
