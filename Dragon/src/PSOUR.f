@@ -440,12 +440,18 @@
           DIR(3)=FLOTT !XI
           IF(DIR(1).GT.1.0.OR.DIR(1).LT.-1.0.OR.DIR(2).GT.1.0.OR.
      1    DIR(2).LT.-1.0.OR.DIR(3).GT.1.0.OR.DIR(3).LT.-1.0.OR.
-     2    DIR(1)**2+DIR(2)**2+DIR(3)**2.GT.1.0) CALL XABORT('PSOUR:'
-     3    //' INVALID DIRECTION COSINES VALUES.')
+     2    DIR(1)**2+DIR(2)**2+DIR(3)**2.GT.1.0+1.0E-6) THEN
+            WRITE(HSMG,"('PSOUR: INVALID DIRECTION COSINES VALUES (',
+     1      1P,3E12.4,').')") DIR(:3)
+            CALL XABORT(HSMG)
+          ENDIF
         ELSE
           IF(TEMP1.GT.180.0.OR.TEMP1.LT.0.0.OR.TEMP2.GT.90.0.OR.
-     1    TEMP2.LT.0.0) CALL XABORT('PSOUR: INVALID POLAR OR AZIMUTAL'
-     2    //' ANGLE.')
+     1    TEMP2.LT.0.0) THEN
+            WRITE(HSMG,"('PSOUR: INVALID POLAR OR AZIMUTAL ANGLE (',
+     1      1P,2E12.4,').')") TEMP1,TEMP2
+            CALL XABORT(HSMG)
+          ENDIF
           DIR(1)=COS(TEMP1*3.1416/180)                   !MU
           DIR(2)=SQRT(1-DIR(1)**2)*COS(TEMP2*3.1416/180) !ETA
           DIR(3)=SQRT(1-DIR(1)**2)*SIN(TEMP2*3.1416/180) !XI
