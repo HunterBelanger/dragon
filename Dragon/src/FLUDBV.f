@@ -67,7 +67,9 @@
 *
 *Parameters: input/output
 * FUNKNO  neutron flux.
-* SUNKNO  sources with additional db2 contributions.
+* SUNKNO  sources with additional db2 contributions. The leakage
+*         corrections are applied in place on the columns of the
+*         groups selected by NPSYS.
 * FLUXC   flux at the cutoff energy.
 *
 *-----------------------------------------------------------------------
@@ -98,10 +100,21 @@
 *  ALLOCATABLE ARRAYS
 *----
       REAL, ALLOCATABLE, DIMENSION(:) :: SIGT0,SOURCE2,FUNKNO2,F1,F2,PP
-      REAL, ALLOCATABLE, DIMENSION(:,:) :: SOURCE
+      REAL, ALLOCATABLE, DIMENSION(:,:) :: SORIG
+      LOGICAL LDB2PR
 *
-      ALLOCATE(SOURCE(NUNKNO,NGRP))
-      SOURCE(:NUNKNO,:NGRP)=SUNKNO(:NUNKNO,:NGRP)
+*----
+*  SAVE THE INPUT SOURCES USED BY THE DB2 DIAGNOSTIC (IPRT>10)
+*----
+      LDB2PR=(IPRT.GT.10).AND.(.NOT.LEAKSW)
+      IF(LDB2PR) THEN
+         ALLOCATE(SORIG(NUNKNO,NGRP))
+         DO IGR=1,NGRP
+            IF(NPSYS(IGR).NE.0) THEN
+               SORIG(:NUNKNO,IGR)=SUNKNO(:NUNKNO,IGR)
+            ENDIF
+         ENDDO
+      ENDIF
 *
       IF(ILEAK.EQ.1) THEN
          IF(NMERG.GT.1) CALL XABORT('FLUDBV: NB. LEAKAGE ZONES > 1.(1)')
@@ -120,14 +133,14 @@
             ALP1=ZNUM/(ZNUM+DIFHET(1,IGR)*B2(4)*ZDEN)
             DO 20 IR=1,NREG
             IND=KEYFLX(IR,1)
-            SOURCE(IND,IGR)=ALP1*SOURCE(IND,IGR)
+            SUNKNO(IND,IGR)=ALP1*SUNKNO(IND,IGR)
    20       CONTINUE
          ENDIF
    30    CONTINUE
          IDIR=0
          CALL DOORFV(CDOOR,JPSYS,NPSYS,IPTRK,IFTRAK,IPRT,NGRP,NMAT,
      1        IDIR,NREG,NUNKNO,IPHASE,LEXAC,MATCOD,VOL,KEYFLX,TITLE,
-     2        SOURCE(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
+     2        SUNKNO(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
       ELSE IF(ILEAK.EQ.2) THEN
          IF(NMERG.GT.1) CALL XABORT('FLUDBV: NB. LEAKAGE ZONES > 1.(2)')
          IF(LEAKSW) CALL XABORT('FLUDBV: PNL OPTION FORBIDDEN.')
@@ -144,7 +157,7 @@
             ALP1=ZNUM/(ZNUM+DIFHET(1,IGR)*B2(4)*ZDEN)
             DO 45 IR=1,NREG
             IND=KEYFLX(IR,1)
-            SOURCE(IND,IGR)=ALP1*SOURCE(IND,IGR)-(1.0-ALP1)
+            SUNKNO(IND,IGR)=ALP1*SUNKNO(IND,IGR)-(1.0-ALP1)
      >                 *XSDIA(MATCOD(IR),0,IGR)*FLUOLD(IND,IGR)
    45       CONTINUE
          ENDIF
@@ -152,39 +165,43 @@
          IDIR=0
          CALL DOORFV(CDOOR,JPSYS,NPSYS,IPTRK,IFTRAK,IPRT,NGRP,NMAT,
      1        IDIR,NREG,NUNKNO,IPHASE,LEXAC,MATCOD,VOL,KEYFLX,TITLE,
-     2        SOURCE(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
+     2        SUNKNO(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
       ELSE IF((ILEAK.EQ.3).OR.(ILEAK.EQ.5)) THEN
-         DO 70 IGR=1,NGRP
-         IF(NPSYS(IGR).NE.0) THEN
-            BB=B2(4)
-            DO 60 IR=1,NREG
-            IND=KEYFLX(IR,1)
-            IF(IND.EQ.0) GO TO 60
-            IBM=MATCOD(IR)
-            IF(IBM.EQ.0) GO TO 60
-            INM=IMERG(IBM)
-            IF(INM.EQ.0) GO TO 60
-            SOURCE(IND,IGR)=SOURCE(IND,IGR)-DIFHET(INM,IGR)*BB*
-     1      FLUOLD(IND,IGR)
-   60       CONTINUE
+*        APPLY THE SIGS0-DB2 OR TODOROVA SOURCE CORRECTION.
+         BB=B2(4)
+         IF(BB.NE.0.0) THEN
+            DO 70 IGR=1,NGRP
+               IF(NPSYS(IGR).NE.0) THEN
+                  DO 60 IR=1,NREG
+                     IND=KEYFLX(IR,1)
+                     IF(IND.EQ.0) GO TO 60
+                     IBM=MATCOD(IR)
+                     IF(IBM.EQ.0) GO TO 60
+                     INM=IMERG(IBM)
+                     IF(INM.EQ.0) GO TO 60
+                     SUNKNO(IND,IGR)=SUNKNO(IND,IGR)
+     1                    -DIFHET(INM,IGR)*BB*FLUOLD(IND,IGR)
+   60             CONTINUE
+               ENDIF
+   70       CONTINUE
          ENDIF
-   70    CONTINUE
+*        SOLVE THE ACTIVE GROUP SYSTEMS.
          IDIR=0
          CALL DOORFV(CDOOR,JPSYS,NPSYS,IPTRK,IFTRAK,IPRT,NGRP,NMAT,
      1        IDIR,NREG,NUNKNO,IPHASE,LEXAC,MATCOD,VOL,KEYFLX,TITLE,
-     2        SOURCE(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
+     2        SUNKNO(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
       ELSE IF(ILEAK.EQ.4) THEN
          ALLOCATE(F1(NREG),F2(NREG))
          DO 80 IGR=1,NGRP
          IF(NPSYS(IGR).NE.0) THEN
            KPSYS=LCMGIL(JPSYS,IGR)
            CALL FLUALB(KPSYS,NREG,NUNKNO,ILCTXS,MATCOD,VOL,KEYFLX,
-     >     FLUOLD(1,IGR),SOURCE(1,IGR),XSDIA(0,0,IGR),XSTRC(0,IGR),
+     >     FLUOLD(1,IGR),SUNKNO(1,IGR),XSDIA(0,0,IGR),XSTRC(0,IGR),
      >     F1,F2)
 *
            IF(IPRT.GT.2) THEN
              WRITE(IOUT,'(//33H N E U T R O N    S O U R C E S :)')
-             WRITE(IOUT,'(1P,6(5X,E15.7))') (SOURCE(KEYFLX(I,1),IGR),
+             WRITE(IOUT,'(1P,6(5X,E15.7))') (SUNKNO(KEYFLX(I,1),IGR),
      >       I=1,NREG)
            ENDIF
            FUNKNO(:NUNKNO,IGR)=0.0
@@ -215,7 +232,7 @@
             BB=B2(4)
             DO 90 IR=1,NREG
             IND=KEYFLX(IR,1)
-            SOURCE(IND,IGR)=SOURCE(IND,IGR)-BB*FLUOLD(NUNKNO/2+IND,IGR)
+            SUNKNO(IND,IGR)=SUNKNO(IND,IGR)-BB*FLUOLD(NUNKNO/2+IND,IGR)
    90       CONTINUE
          ENDIF
    95    CONTINUE
@@ -223,7 +240,7 @@
          IDIR=0
          CALL DOORFV(CDOOR,JPSYS,NPSYS,IPTRK,IFTRAK,IPRT,NGRP,NMAT,
      1        IDIR,NREG,NUNKNO,IPHASE,LEXAC,MATCOD,VOL,KEYFLX,TITLE,
-     2        SOURCE(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
+     2        SUNKNO(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
          DO 130 IGR=1,NGRP
          IF(NPSYS(IGR).NE.0) THEN
             KPSTR=LCMGIL(JPSTR,IGR)
@@ -241,14 +258,14 @@
             DO 110 IR=1,NREG
             IBM=MATCOD(IR)
             IND=KEYFLX(IR,1)
-            SOURCE(NUNKNO/2+IND,IGR)=SOURCE(NUNKNO/2+IND,IGR)+
+            SUNKNO(NUNKNO/2+IND,IGR)=SUNKNO(NUNKNO/2+IND,IGR)+
      1      (1.0-GAMMA(IGR))*(ZNUM/ZDEN-SIGT0(IBM))*
      2      FUNKNO(NUNKNO/2+IND,IGR)
   110       CONTINUE
             DEALLOCATE(SIGT0)
             DO 120 IR=1,NREG
             IND=KEYFLX(IR,1)
-            SOURCE(NUNKNO/2+IND,IGR)=(SOURCE(NUNKNO/2+IND,IGR)
+            SUNKNO(NUNKNO/2+IND,IGR)=(SUNKNO(NUNKNO/2+IND,IGR)
      1      +FUNKNO(IND,IGR)/3.0)/GAMMA(IGR)
   120       CONTINUE
          ENDIF
@@ -259,7 +276,7 @@
          DO 145 IGR=1,NGRP
          DO 140 IND=1,NUNKNO/2
          IOF=IOF+1
-         SOURCE2(IOF)=SOURCE(NUNKNO/2+IND,IGR)
+         SOURCE2(IOF)=SUNKNO(NUNKNO/2+IND,IGR)
          FUNKNO2(IOF)=FUNKNO(NUNKNO/2+IND,IGR)
   140    CONTINUE
   145    CONTINUE
@@ -271,7 +288,7 @@
          DO 155 IGR=1,NGRP
          DO 150 IND=1,NUNKNO/2
          IOF=IOF+1
-         SOURCE(NUNKNO/2+IND,IGR)=SOURCE2(IOF)
+         SUNKNO(NUNKNO/2+IND,IGR)=SOURCE2(IOF)
          FUNKNO(NUNKNO/2+IND,IGR)=FUNKNO2(IOF)
   150    CONTINUE
   155    CONTINUE
@@ -287,21 +304,21 @@
          ENDIF
 * ADD SOURCES FOR FLUX EQUATION
          DO IGR=1,NGRP
-           IF(NPSYS(IGR).NE.0) THEN 
+           IF(NPSYS(IGR).NE.0) THEN
              IF((B2(1).NE.0.0).AND.(B2(2).NE.0.0).AND.
      1       (B2(3).NE.0.0)) THEN
                S=0.0
-               DO IR=1,NREG 
+               DO IR=1,NREG
                  IND=KEYFLX(IR,1)
                  INDC(1)=3*NUNKNO/8+IND
                  INDC(2)=5*NUNKNO/8+IND
                  INDC(3)=7*NUNKNO/8+IND
-                 SOURCE(IND,IGR)=SOURCE(IND,IGR)-(B2(1)
+                 SUNKNO(IND,IGR)=SUNKNO(IND,IGR)-(B2(1)
      1           *FLUOLD(INDC(1),IGR)+B2(2)*FLUOLD(INDC(2),IGR)+
      2           B2(3)*FLUOLD(INDC(3),IGR))
-               ENDDO 
-             ENDIF  
-           ENDIF 
+               ENDDO
+             ENDIF
+           ENDIF
          ENDDO
          IF(IPRT.GE.3) WRITE(IOUT,'(28H FLUDBV: FUNDAMENTAL FLUXES.)')
            IDIR=0
@@ -311,7 +328,7 @@
            DO IGR=1,NGRP
              DO IND=1,NUNKNO4
                IOF=IOF+1
-               SOURCE2(IOF)=SOURCE(IND,IGR)
+               SOURCE2(IOF)=SUNKNO(IND,IGR)
                FUNKNO2(IOF)=FUNKNO(IND,IGR)
              ENDDO
            ENDDO
@@ -322,14 +339,14 @@
            DO IGR=1,NGRP
              DO IND=1,NUNKNO4
                IOF=IOF+1
-               SOURCE(IND,IGR)=SOURCE2(IOF)
-               FUNKNO(IND,IGR)=FUNKNO2(IOF) 
+               SUNKNO(IND,IGR)=SOURCE2(IOF)
+               FUNKNO(IND,IGR)=FUNKNO2(IOF)
              ENDDO
            ENDDO
-           DEALLOCATE(FUNKNO2,SOURCE2)   
+           DEALLOCATE(FUNKNO2,SOURCE2)
 * ADD SOURCES FOR CURRENT EQUATIONS
            DO IGR=1,NGRP
-             IF(NPSYS(IGR).NE.0) THEN 
+             IF(NPSYS(IGR).NE.0) THEN
              KPSTR=LCMGIL(JPSTR,IGR)
              CALL LCMLEN(KPSTR,'DRAGON-TXSC',ILCTXS,ITYLCM)
              ALLOCATE(SIGT0(0:ILCTXS-1))
@@ -348,7 +365,7 @@
                INDD(2)=NUNKNO/2+KEYFLX(IR,1)
                INDD(3)=3*NUNKNO/4+KEYFLX(IR,1)
                DO IDIR=1,3
-                 SOURCE(INDD(IDIR),IGR)=SOURCE(INDD(IDIR),IGR)+
+                 SUNKNO(INDD(IDIR),IGR)=SUNKNO(INDD(IDIR),IGR)+
      1           (1.0-GAMMA(IGR))*(ZNUM/ZDEN-SIGT0(IBM))*
      2            FUNKNO(INDD(IDIR),IGR)
                ENDDO
@@ -358,7 +375,7 @@
                INDD(2)=NUNKNO/2+KEYFLX(IR,1)
                INDD(3)=3*NUNKNO/4+KEYFLX(IR,1)
                DO IDIR=1,3
-                 SOURCE(INDD(IDIR),IGR)=(SOURCE(INDD(IDIR),IGR)
+                 SUNKNO(INDD(IDIR),IGR)=(SUNKNO(INDD(IDIR),IGR)
      1           +FUNKNO(KEYFLX(IR,1),IGR)/3.0)/GAMMA(IGR)
                ENDDO
              ENDDO
@@ -366,8 +383,8 @@
            ENDIF
            ENDDO
          DO IDIR=1,3
-           IF(IPRT.GE.3) 
-     >     WRITE(IOUT,'(30H FLUDBV: FUNDAMENTAL CURRENTS.)') 
+           IF(IPRT.GE.3)
+     >     WRITE(IOUT,'(30H FLUDBV: FUNDAMENTAL CURRENTS.)')
            IF(IDIR.EQ.1) WRITE(6,*)'FUNDAMENTAL CURRENT X '
            IF(IDIR.EQ.2) WRITE(6,*)'FUNDAMENTAL CURRENT Y '
            IF(IDIR.EQ.3) WRITE(6,*)'FUNDAMENTAL CURRENT Z '
@@ -380,7 +397,7 @@
                INDB(2)=NUNKNO/2+IND
                INDB(3)=3*NUNKNO/4+IND
                IOF=IOF+1
-               SOURCE2(IOF)=SOURCE(INDB(IDIR),IGR)
+               SOURCE2(IOF)=SUNKNO(INDB(IDIR),IGR)
                FUNKNO2(IOF)=FUNKNO(INDB(IDIR),IGR)
              ENDDO
            ENDDO
@@ -394,11 +411,11 @@
                INDB(2)=NUNKNO/2+IND
                INDB(3)=3*NUNKNO/4+IND
                IOF=IOF+1
-               SOURCE(INDB(IDIR),IGR)=SOURCE2(IOF)
-               FUNKNO(INDB(IDIR),IGR)=FUNKNO2(IOF)   
+               SUNKNO(INDB(IDIR),IGR)=SOURCE2(IOF)
+               FUNKNO(INDB(IDIR),IGR)=FUNKNO2(IOF)
              ENDDO
            ENDDO
-           DEALLOCATE(FUNKNO2,SOURCE2)  
+           DEALLOCATE(FUNKNO2,SOURCE2)
          ENDDO
       ELSE IF((MOD(ILEAK,10).EQ.7).AND.(IPHASE.EQ.2)) THEN
 *        ----
@@ -423,7 +440,7 @@
              JND=KEYFLX(JREG,1)
              S=S+FLUOLD(INDD(IDIR)+JND,IGR)*PP((JREG-1)*NREG+IR)
  180         CONTINUE
-             SOURCE(IND,IGR)=SOURCE(IND,IGR)-B2(IDIR)*S
+             SUNKNO(IND,IGR)=SUNKNO(IND,IGR)-B2(IDIR)*S
  190         CONTINUE
            ENDIF
  200     CONTINUE
@@ -433,7 +450,7 @@
          IDIR=0
          CALL DOORFV(CDOOR,JPSYS,NPSYS,IPTRK,IFTRAK,IPRT,NGRP,NMAT,
      1        IDIR,NREG,NUNKNO,IPHASE,LEXAC,MATCOD,VOL,KEYFLX,TITLE,
-     2        SOURCE(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
+     2        SUNKNO(1,1),FUNKNO(1,1),IPMACR,IPSOU,REBFLG,FLUXC)
          DO 260 IDIR=1,3
          DO 250 IGR=1,NGRP
          IF(NPSYS(IGR).NE.0) THEN
@@ -449,19 +466,19 @@
            IBM=MATCOD(IR)
            IND=KEYFLX(IR,1)
            IND2=INDD(IDIR)+IND
-           SOURCE(IND2,IGR)=SOURCE(IND2,IGR)+(1.0-GAMMA(IGR))*
+           SUNKNO(IND2,IGR)=SUNKNO(IND2,IGR)+(1.0-GAMMA(IGR))*
      1     (ZNUM/ZDEN-XSTRC(IBM,IGR))*FLUOLD(IND2,IGR)
  230       CONTINUE
            DO 240 IND=1,NUN4
            IND2=INDD(IDIR)+IND
-           SOURCE(IND2,IGR)=(SOURCE(IND2,IGR)+FUNKNO(IND,IGR)/3.0)/
+           SUNKNO(IND2,IGR)=(SUNKNO(IND2,IGR)+FUNKNO(IND,IGR)/3.0)/
      1     GAMMA(IGR)
  240       CONTINUE
          ENDIF
  250     CONTINUE
          CALL DOORFV(CDOOR,JPSYS,NPSYS,IPTRK,IFTRAK,IPRT,NGRP,
      1        NMAT,IDIR,NREG,NUNKNO,IPHASE,LEXAC,MATCOD,VOL,KEYFLX,
-     2        TITLE,SOURCE(INDD(IDIR)+1,1),FUNKNO(INDD(IDIR)+1,1),
+     2        TITLE,SUNKNO(INDD(IDIR)+1,1),FUNKNO(INDD(IDIR)+1,1),
      3        IPMACR,IPSOU,REBFLG,FLUXC)
  260     CONTINUE
       ELSE
@@ -470,7 +487,7 @@
 *----
 *  COMPUTE DB2 PARAMETER CORRESPONDING TO ACTUAL LEAKAGE
 *----
-      IF((IPRT.GT.10).AND.(.NOT.LEAKSW)) THEN
+      IF(LDB2PR) THEN
         NUN=NUNKNO
         IF(ILEAK.EQ.6) NUN=NUNKNO/2
         IF(ILEAK.GE.7) NUN=NUNKNO/4
@@ -481,7 +498,7 @@
         DO 265 IR=1,NREG
         IND=KEYFLX(IR,1)
         SSS=XSTRC(MATCOD(IR),IGR)-XSDIA(MATCOD(IR),0,IGR)
-        ZNUM=ZNUM+VOL(IR)*(SUNKNO(IND,IGR)-SSS*FUNKNO(IND,IGR))
+        ZNUM=ZNUM+VOL(IR)*(SORIG(IND,IGR)-SSS*FUNKNO(IND,IGR))
         ZDEN=ZDEN+VOL(IR)*FUNKNO(IND,IGR)
   265   CONTINUE
         DB2NEW=0.0
@@ -489,7 +506,9 @@
         DB2OLD=0.0
         VOLTOT=0.0
         DO 270 IR=1,NREG
-        INM=IMERG(IR)
+        IBM=MATCOD(IR)
+        IF(IBM.EQ.0) GO TO 270
+        INM=IMERG(IBM)
         IF(INM.EQ.0) GO TO 270
         DB2OLD=DB2OLD+DIFHET(INM,IGR)*B2(4)*VOL(IR)
         VOLTOT=VOLTOT+VOL(IR)
@@ -500,10 +519,6 @@
      >  E13.4)') IGR,DB2OLD,DB2NEW
   280   CONTINUE
       ENDIF
-      SUNKNO(:NUNKNO,:NGRP)=SOURCE(:NUNKNO,:NGRP)
-*----
-*  SCRATCH STORAGE DEALLOCATION
-*----
-      DEALLOCATE(SOURCE)
+      IF(LDB2PR) DEALLOCATE(SORIG)
       RETURN
       END
