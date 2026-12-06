@@ -1681,7 +1681,80 @@ equal to the dominance ratio of the iterative matrix.
 
 \subsection{The {\tt OUT:} module}
 
-The {\tt OUT:} module is used to compute the reaction rates and to store them in an extended \dds{macrolib} (type {\tt L\_MACROLIB}) corresponding to a solution (type {\tt L\_FLUX}) of the matrix system. The calling specifications are:
+The {\tt OUT:} module is used to compute the homogenized and condensed macroscopic cross sections and corresponding reaction rates and to store them in an extended \dds{macrolib} (type {\tt L\_MACROLIB}). Homogenization and condensation use a solution (type {\tt L\_FLUX}) of the matrix system or a voxelized flux (type {\tt L\_FVIEW}) obtained after module {\tt VAL:}.
+
+\subsubsection{Point kinetics information}
+
+The {\tt OUT:} module has the capability to produce point kinetics information and to store it in a sub-directory named {\tt P-KINETICS} of the \dds{macrolib}. Adjoint weighting is used to perform volume integration over the complete geometry.
+
+\vskip 0.08cm
+
+The neutron spectra $\chi_j^{\rm ss}(E)$ and $\chi_{\ell,j}^{\rm del}(E)$ are normalized to one, so that
+\begin{equation}
+\int_0^\infty dE \ \chi_j^{\rm ss}(E)=1
+\end{equation}
+
+\noindent and
+\begin{equation}
+\int_0^\infty dE \ \chi_{\ell,j}^{\rm del}(E)=1 ; \ \ \ell=1,N_d
+\end{equation}
+\noindent where $N_d$ is the number of precursor groups.
+
+\vskip 0.08cm
+
+The steady-state fission spectrum $\chi_j^{\rm ss}(E)$ for a fission of isotope $j$, taking into account both prompt and delayed neutrons, is written
+\begin{equation}
+\chi_j^{\rm ss}(E)=\bigg[1-\sum_\ell\beta_{\ell,j}\bigg] \chi_j^{\rm pr}(E)+\sum_\ell \beta_{\ell,j} \, \chi_{\ell,j}^{\rm del}(E) .
+\end{equation}
+
+\vskip 0.08cm
+
+The steady-state number of neutrons $\nu_j^{\rm ss}(E)$ for a fission of isotope $j$ is
+\begin{equation}
+\nu_j^{\rm ss}(E)=\nu_j^{\rm pr}(E)+\sum_\ell \nu_{\ell,j}^{\rm del}(E) \, .
+\end{equation}
+
+\vskip 0.08cm
+
+The {\sl delayed neutron fraction} $\beta_{\ell,j}$ in precursor group $\ell$ and fissile isotope $j$ is written
+\begin{equation}
+\beta_{\ell,j}\, =\, {\int\limits_0^\infty dE \, \nu_{\ell,j}^{\rm del}(E)\, \Sigma_{{\rm f},j}(\bff(r),E) \,
+\phi(\bff(r),E,t) \over \int\limits_0^\infty dE \, \nu\Sigma_{{\rm f},j}(\bff(r),E) \, \phi(\bff(r),E,t)} 
+\end{equation}
+\noindent where $\phi(\bff(r),E,t)$ is the time-dependent neutron flux and $\nu\Sigma_{{\rm f},i}(\bff(r),E)\equiv \nu_j^{\rm ss}(E)\, \Sigma_{{\rm f},j}(\bff(r),E)$ is the steady state $\nu\Sigma_{\rm f}$ macroscopic neutron production cross section.
+
+\vskip 0.08cm
+
+To obtain a point kinetics equivalent, we integrate over volume $V$ using adjoint weighting and sum over the fissile isotopes, so that
+\begin{equation}
+\beta_\ell \, =\, {\sum\limits_{j=1}^{J^{\rm fiss}} \int\limits_V d^3r \int\limits_0^\infty dE \, \phi_0^\dagger(\bff(r),E)\, \chi_j^{\rm ss}(E) \int\limits_0^\infty dE' \, \nu_{\ell,j}^{\rm del}(E')\, \Sigma_{{\rm f},j}(\bff(r),E') \,
+\phi(\bff(r),E,t)) \over \sum\limits_{j=1}^{J^{\rm fiss}} \int\limits_V d^3r \int\limits_0^\infty dE \, \phi_0^\dagger(\bff(r),E)\, \chi_j^{\rm ss}(E) \int\limits_0^\infty dE' \, \nu\Sigma_{{\rm f},j}(\bff(r),E')\, \phi(\bff(r),E',t))} 
+\end{equation}
+
+\noindent and
+\goodbreak
+\begin{equation}
+\bigg[1-\sum_\ell\beta_\ell\bigg]\, =\, {\sum\limits_{j=1}^{J^{\rm fiss}} \int\limits_V d^3r \int\limits_0^\infty dE \, \phi_0^\dagger(\bff(r),E)\, \chi_j^{\rm ss}(E) \int\limits_0^\infty dE' \, \nu_j^{\rm pr}(E')\,\Sigma_{{\rm f},j}(\bff(r),E') \,
+\phi(\bff(r),E,t)) \over \sum\limits_{j=1}^{J^{\rm fiss}} \int\limits_V d^3r \int\limits_0^\infty dE \, \phi_0^\dagger(\bff(r),E)\, \chi_j^{\rm ss}(E) \int\limits_0^\infty dE' \, \nu\Sigma_{{\rm f},j}(\bff(r),E') \, \phi(\bff(r),E',t))}
+\end{equation}
+\noindent where $\phi_0^\dagger(\bff(r),E)$ is the adjoint flux at the beginning of the transient.
+
+\vskip 0.08cm
+
+Another quantity of interest is the {\sl mean neutron generation time} $\bar\Lambda(t)$. It is defined as
+\begin{equation}
+\bar\Lambda(t)={\int\limits_V d^3r \, \int\limits_0^\infty dE \, {\displaystyle 1 \over \displaystyle V_{\rm n}(E)} \, \phi_0^\dagger(\bff(r),E) \, \phi(\bff(r),E,t) \over
+\sum\limits_{j=1}^{J^{\rm fiss}} \int\limits_V d^3r \, \int\limits_0^\infty dE \, \phi_0^\dagger(\bff(r),E)\, \chi_j^{\rm ss}(E) \int\limits_0^\infty dE' \, \nu\Sigma_{{\rm f},j}(\bff(r),E') \, \phi(\bff(r),E',t)} ,
+\end{equation}
+
+\noindent where 
+\begin{equation}
+V_{\rm n}(E)=\sqrt{2E/m} \, .
+\end{equation}
+
+\subsubsection{Calling specifications}
+
+The calling specifications of module {\tt OUT:} are:
 
 \begin{DataStructure}{Structure \dstr{OUT:}}
 \dusa{MACRO2} \moc{:=} \moc{OUT:} $[$ \dusa{MACRO2} $]$ \dusa{TRACK} \dusa{MACRO} \dusa{REFGEO} $\{$ \dusa{FLUX} $|$ \dusa{IFLU} \dusa{MACGEO} $\}$ \\
@@ -1715,7 +1788,8 @@ with the \moc{INTG} \moc{VAL} option. This information is described in Sect.~\re
 
 \end{ListeDeDescription}
 
-\vskip 0.2cm
+\vskip 0.08cm
+\goodbreak
 
 \subsubsection{Data input for module {\tt OUT:}}\label{sect:out_data}
 
