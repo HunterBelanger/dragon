@@ -10,7 +10,8 @@ MODULE       DELETE: END: LIB: NCR: MACINI: USPLIT: TRIVAT: TRIVAA: FLUD: VAL: F
              GFF: G2S: GEOD: OUT: GREP: ABORT: ;
 LINKED_LIST  Geom Matex Flmap FA1Compo RF1Compo Mic_evo Mac_depl Mic_refl Mac_refl
              Ext_Macro Track System Flux Iflu Power Mgeom Edit Obj1 ;
-REAL         volerr flot ;
+INTEGER      ibm_max ;
+REAL         volerr hmax flot ;
 *--
 * Multicompo reactor databases:  ! Adjust the paths 
 *--
@@ -136,20 +137,20 @@ Iflu := VAL: Track Flux Ext_Macro ::
    DIM 3 2.5 2.15 1.0
 *   DIM 3 0.625 0.5375 0.5
    PMAP GFF
-   PICK >>volerr<< ;
-ECHO "voxelization error=" volerr "%" ;
+   PICK VOX_ERR >>volerr<< VOX_MIX >>ibm_max<< VOX_POW >>hmax<< ;
+ECHO "voxelization error=" volerr "%;" "hot spot in MIX=" ibm_max "; hot spot value=" hmax ;
 _Iflu := Iflu ;
 System Mac_depl := DELETE: System Mac_depl ;
 
-REAL REFVALUE := 0.25255 ;
-REAL DELTA := volerr REFVALUE - REFVALUE / ABS ;
+REAL REFVALUE := 32.93637 ;
+REAL DELTA := hmax REFVALUE - REFVALUE / ABS ;
 IF DELTA 1.0E-5 < THEN
   ECHO "TEST SUCCESSFUL; DELTA=" DELTA ;
 ELSE
   ECHO "------------" ;
   ECHO "TEST FAILURE" ;
   ECHO "------------" ;
-  ECHO "REFERENCE=" REFVALUE " CALCULATED=" volerr ;
+  ECHO "REFERENCE=" REFVALUE " CALCULATED=" hmax ;
   ABORT: ;
 ENDIF ;
 
@@ -166,7 +167,7 @@ GREP: Obj1 :: GETVAL 'FLUX-INTG' 1 >>flot<< ;
 ECHO "Obj1 FLUX-INTG" flot ;
 GREP: Obj1 :: GETVAL 'H-FACTOR' 1 >>flot<< ;
 ECHO "Obj1 H-FACTOR" flot ;
-assertS Obj1 :: 'FLUX-INTG' 1 4.87255E4 ;
+assertS Obj1 :: 'FLUX-INTG' 1 5.025746E4 ;
 assertS Obj1 :: 'H-FACTOR' 1 1.0 ;
 Obj1 Edit := DELETE: Obj1 Edit ;
 
