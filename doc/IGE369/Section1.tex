@@ -2359,7 +2359,6 @@ is performed.
 \end{ListeDeDescription}
 \clearpage
 
-
 \subsection{The {\tt VAL:} module}\label{sect:VALData}
 
 The \moc{VAL:} module produces a voxelized flux or power distribution based on polynomial interpolation in diffusion or $SP_n$ aproximation for Cartesian geometries or hexagonal geometries discretized
@@ -2400,7 +2399,10 @@ $[$ \moc{POWR} \dusa{power} $]$ \\
 $[~\{$ \moc{NOCCOR} $|$ \moc{CCOR} $\}~]$ \\
 $[$ \moc{PMAP} $[$ \moc{GFF} $]~]$ \\
 \moc{DIM} \dusa{dim} (\dusa{dxyz}$(i)$, $i=1,dim$) \\
-$[$ \moc{PICK} {\tt >>} \dusa{error} {\tt <<} $]$ \\
+$[$ \moc{XMIN} \dusa{xmin} $]~[$ \moc{XMAX} \dusa{xmax} $]~[$ \moc{YMIN} \dusa{ymin} $]~[$ \moc{YMAX} \dusa{ymax} $]$
+$[$ \moc{ZMIN} \dusa{zmin} $]~[$ \moc{ZMAX} \dusa{zmax} $]$ \\
+$[$ \moc{PICK} $[$ \moc{VOX\_ERR} {\tt >>} \dusa{error} {\tt <<} $]~[$ \moc{VOX\_MIX} {\tt >>} \dusa{mixvox} {\tt <<} $]~[$
+\moc{VOX\_POW} {\tt >>} \dusa{hmax} {\tt <<} $]~]$ \\
 ;
 \end{DataStructure}
 
@@ -2437,9 +2439,43 @@ will produce increasing amounts of output.
 
 \item[\dusa{dxyz}] mesh interval along each direction which is used to define the grid where the flux is interpolated. 
 
-\item[\moc{PICK}]  keyword used to recover the maximum relative voxelization error on volumes.
+\item[\moc{XMIN}] keyword to specify the minimum Cartesian $X-$coordinate of the voxelization domain. By default, the minimum value is recovered from \dusa{TRKNAM}.
+
+\item[\dusa{xmin}] minimum $X-$coordinate.
+
+\item[\moc{XMAX}] keyword to specify the maximum Cartesian $X-$coordinate of the voxelization domain. By default, the maximum value is recovered from \dusa{TRKNAM}.
+
+\item[\dusa{xmax}] maximum $X-$coordinate with \dusa{xmax} $>$ \dusa{xmin}.
+
+\item[\moc{YMIN}] keyword to specify the minimum Cartesian $Y-$coordinate of the voxelization domain. By default, the minimum value is recovered from \dusa{TRKNAM}.
+
+\item[\dusa{ymin}] minimum $Y-$coordinate.
+
+\item[\moc{YMAX}] keyword to specify the maximum Cartesian $Y-$coordinate of the voxelization domain. By default, the maximum value is recovered from \dusa{TRKNAM}.
+
+\item[\dusa{ymax}] maximum $Y-$coordinate with \dusa{ymax} $>$ \dusa{ymin}.
+
+\item[\moc{ZMIN}] keyword to specify the minimum Cartesian $Y-$coordinate of the voxelization domain. By default, the minimum value is recovered from \dusa{TRKNAM}.
+
+\item[\dusa{zmin}] minimum $Z-$coordinate.
+
+\item[\moc{ZMAX}] keyword to specify the maximum Cartesian $Z-$coordinate of the voxelization domain. By default, the maximum value is recovered from \dusa{TRKNAM}.
+
+\item[\dusa{zmax}] maximum $Z-$coordinate with \dusa{zmax} $>$ \dusa{zmin}.
+
+\item[\moc{PICK}]  keyword used to recover output information into CLE-2000 variables.
+
+\item[\moc{VOX\_ERR}] Recover the maximum relative voxelization error on volumes.
 
 \item[\dusa{error}] \texttt{character*12} CLE-2000 variable name in which the maximum relative voxelization error will be placed.
+
+\item[\moc{VOX\_MIX}] Recover the mixture index where the hot spot is located.
+
+\item[\dusa{mixvox}] \texttt{character*12} CLE-2000 variable name in which the mixture index will be placed.
+
+\item[\moc{VOX\_POW}] Recover the hot spot power value.
+
+\item[\dusa{hmax}] \texttt{character*12} CLE-2000 variable name in which the hot spot power will be placed.
 
 \end{ListeDeDescription}
 

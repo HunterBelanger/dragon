@@ -49,21 +49,21 @@
       CHARACTER TEXT12*12,HSIGN*12,CMODUL*12
       INTEGER INDIC,NITMA
       DOUBLE PRECISION DFLOT,ZNORM,XDRCST,EVJ
-      REAL FLOT,SIDE,VNORM,DX,DY,DZ,POWER,DELMXD,DELMYD,VOLERR
-      LOGICAL L2D,L3D
+      REAL FLOT,SIDE,DX,DY,DZ,POWER,DELMXD,DELMYD,VOLERR,E(25),SXYZ(3),
+     1 VOX_XYZ(4),XMIN,XMAX,YMIN,YMAX,ZMIN,ZMAX
+      LOGICAL L2D,L3D,LNZOOM
       INTEGER IGP(NSTATE),IFL(NSTATE),IFV(NSTATE),IMV(NSTATE),NXD,NYD,
      1 NZD,IELEM,NUN,IMPX,DIM,NG,NLF,NXI,NYI,NZI,NREG,ICHX,IDIM,ITYPE,
-     2 L4,MAXKN,MKN,LC,ITYLCM,IREG,IGMAX,NMIX,NBFIS,IBM,IFISS,LENGT,
-     3 LL4F,LL4X,LL4Y,ITRIAL,ICORN,LXH,ISPLH,NRING,NBLOS,IMAPP,NCODE(6),
-     2 I,IG,J,K,IPICK
-      REAL E(25),SXYZ(3)
+     2 L4,MAXKN,MKN,LC,ITYLCM,IREG,IGMAX,NMIX,NBMIX,NBFIS,IBM,IFISS,
+     3 LENGT,LL4F,LL4X,LL4Y,ITRIAL,ICORN,LXH,ISPLH,NRING,NBLOS,IMAPP,
+     2 NCODE(6),I,IG,J,K,IPICK,IBM_MAX
       TYPE(C_PTR) IPFVW,IPTRK,IPFLU,JPFLU,IPMAC,JPMAC,KPMAC
 *----
 *  ALLOCATABLE ARRAYS
 *----
       INTEGER, DIMENSION(:), ALLOCATABLE :: MAT,KFLX,KN,MATXYZ
       REAL, DIMENSION(:), ALLOCATABLE :: XX,YY,ZZ,MXD,MYD,MZD,MXI,MYI,
-     1 MZI,FLXD,XXX,YYY,ZZZ,SGD,VOL
+     1 MZI,FLXD,XXX,YYY,ZZZ,SGD,VOL,VNORM
       REAL, DIMENSION(:,:), ALLOCATABLE :: FXYZ
       REAL, DIMENSION(:,:), ALLOCATABLE :: ZUFIS
       REAL, DIMENSION(:,:,:), ALLOCATABLE :: RPOW
@@ -74,11 +74,14 @@
         CALL XABORT('VAL: 3 OR 4 PARAMETERS EXPECTED.')
       ENDIF
       IPMAC=C_NULL_PTR
+      JPMAC=C_NULL_PTR
       IF((IENTRY(1).NE.1).AND.(IENTRY(1).NE.2)) CALL XABORT('VAL: LCM '
      1 //'OBJECT EXPECTED AT LHS.')
       IF(JENTRY(1).NE.0) CALL XABORT('VAL: ENTRY IN CREATE MODE '
      1 //'EXPECTED.')
       IPFVW=KENTRY(1)
+      NBMIX=0
+      NBFIS=0
       DO I=2,NENTRY
         IF(JENTRY(I).NE.2) CALL XABORT('VAL: LCM OBJECT IN READ-ONLY '
      1 //'MODE EXPECTED AT RHS.')
@@ -92,6 +95,9 @@
         ELSEIF(HSIGN.EQ.'L_MACROLIB') THEN
            IPMAC=KENTRY(I)
            CALL LCMPTC(KENTRY(1),'LINK.MACRO',12,HENTRY(I))
+           CALL LCMGET(IPMAC,'STATE-VECTOR',IMV)
+           NBMIX=IMV(2)
+           NBFIS=IMV(4)
         ELSE
            TEXT12=HENTRY(I)
            CALL XABORT('VAL: SIGNATURE OF '//TEXT12//' IS '//HSIGN//
@@ -111,6 +117,7 @@
       CALL LCMGET(IPTRK,'STATE-VECTOR',IGP)
       NREG=IGP(1)
       NUN=IGP(2)
+      NMIX=IGP(4)
       ITYPE=IGP(6)
       NLF=0
       ICHX=0
@@ -180,6 +187,13 @@
       ICORN=1
       IMAPP=0
       IPICK=0
+      XMIN=-HUGE(XMIN)
+      XMAX=HUGE(XMAX)
+      YMIN=-HUGE(YMIN)
+      YMAX=HUGE(YMAX)
+      ZMIN=-HUGE(ZMIN)
+      ZMAX=HUGE(ZMAX)
+      LNZOOM=.TRUE.
    10 CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
       IF(INDIC.NE.3) CALL XABORT('VAL: character data expected.')
    20 IF(TEXT12.EQ.'EDIT') THEN
@@ -200,10 +214,8 @@
       ELSE IF(TEXT12.EQ.'POWR') THEN
 *       NORMALIZATION TO A GIVEN FISSION POWER.
         IF(.NOT.C_ASSOCIATED(IPMAC)) CALL XABORT('VAL: MISSING RHS MAC'
-     1  //'ROLIB.')
-        CALL LCMGET(IPMAC,'STATE-VECTOR',IMV)
-        NMIX=IMV(2)
-        NBFIS=IMV(4)
+     1  //'ROLIB(1).')
+        IF(NBMIX.NE.NMIX) CALL XABORT('VAL: INCONSISTENT NBMIX(1).')
         ALLOCATE(MAT(NREG),KFLX(NREG),VOL(NREG),FLXD(NUN),SGD(NMIX))
         CALL LCMGET(IPTRK,'MATCOD',MAT)
         CALL LCMGET(IPTRK,'KEYFLX',KFLX)
@@ -247,6 +259,8 @@
       ELSE IF(TEXT12.EQ.'CCOR') THEN
         ICORN=1
       ELSE IF(TEXT12.EQ.'PMAP') THEN
+        IF(.NOT.C_ASSOCIATED(IPMAC)) CALL XABORT('VAL: MISSING RHS MAC'
+     1  //'ROLIB(2).')
         IMAPP=1
         CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
         IF(INDIC.NE.3) CALL XABORT('VAL: character data expected.')
@@ -258,6 +272,37 @@
       ELSE IF(TEXT12.EQ.'PICK') THEN
         IPICK=1
         GO TO 40
+      ELSE IF(TEXT12.EQ.'XMIN') THEN
+        CALL REDGET(INDIC,IMPX,XMIN,TEXT12,DFLOT)
+        IF(INDIC.NE.2) CALL XABORT('VAL: real data expected(1).')
+        LNZOOM=.FALSE.
+      ELSE IF(TEXT12.EQ.'XMAX') THEN
+        CALL REDGET(INDIC,IMPX,XMAX,TEXT12,DFLOT)
+        IF(INDIC.NE.2) CALL XABORT('VAL: real data expected(2).')
+        IF(XMAX.LE.XMIN) CALL XABORT('VAL: XMAX > XMIN expected.')
+        LNZOOM=.FALSE.
+      ELSE IF(TEXT12.EQ.'YMIN') THEN
+        CALL REDGET(INDIC,IMPX,YMIN,TEXT12,DFLOT)
+        IF(INDIC.NE.2) CALL XABORT('VAL: real data expected(3).')
+        IF(.NOT.L2D) CALL XABORT('VAL: 2D geometry expected(1).')
+        LNZOOM=.FALSE.
+      ELSE IF(TEXT12.EQ.'YMAX') THEN
+        CALL REDGET(INDIC,IMPX,YMAX,TEXT12,DFLOT)
+        IF(INDIC.NE.2) CALL XABORT('VAL: real data expected(4).')
+        IF(YMAX.LE.YMIN) CALL XABORT('VAL: YMAX > YMIN expected.')
+        IF(.NOT.L2D) CALL XABORT('VAL: 2D geometry expected(2).')
+        LNZOOM=.FALSE.
+      ELSE IF(TEXT12.EQ.'ZMIN') THEN
+        CALL REDGET(INDIC,IMPX,ZMIN,TEXT12,DFLOT)
+        IF(INDIC.NE.2) CALL XABORT('VAL: real data expected(5).')
+        IF(.NOT.L3D) CALL XABORT('VAL: 3D geometry expected(1).')
+        LNZOOM=.FALSE.
+      ELSE IF(TEXT12.EQ.'ZMAX') THEN
+        CALL REDGET(INDIC,IMPX,ZMAX,TEXT12,DFLOT)
+        IF(INDIC.NE.2) CALL XABORT('VAL: real data expected(6).')
+        IF(ZMAX.LE.ZMIN) CALL XABORT('VAL: ZMAX > ZMIN expected.')
+        IF(.NOT.L3D) CALL XABORT('VAL: 3D geometry expected(2).')
+        LNZOOM=.FALSE.
       ELSE IF(TEXT12.EQ.';') THEN
         GO TO 40
       ELSE
@@ -267,7 +312,7 @@
 *----
 *  Get Data in L_TRACK
 *----
-   40 ALLOCATE(MAT(NREG),KFLX(NREG))
+   40 ALLOCATE(MAT(NREG),KFLX(NREG),VNORM(NMIX))
       CALL LCMGET(IPTRK,'MATCOD',MAT)
       CALL LCMGET(IPTRK,'KEYFLX',KFLX)
       CALL LCMGET(IPTRK,'NCODE',NCODE)
@@ -278,8 +323,7 @@
         IF(L2D) CALL LCMGET(IPTRK,'YY',YY)
       ELSE
 *       hexagonal geometry
-        ALLOCATE(MZD(NZD+1))
-        ALLOCATE(ZZ(NREG))
+        ALLOCATE(MZD(NZD+1),ZZ(NREG))
         CALL LCMGET(IPTRK,'SIDE',SIDE)
       ENDIF
       IF(L3D) CALL LCMGET(IPTRK,'ZZ',ZZ)
@@ -416,7 +460,7 @@
         MZD(2)=0.0
       ENDIF
 *----
-*  Perform interpolation
+*  Set the Cartesian voxelization domain before zooming
 *----
 *     Compute points to interpolate
       IF(ITYPE.LE.7) THEN
@@ -431,7 +475,6 @@
       NYI=INT(DELMYD/DY)+1
       NZI=INT((MZD(NZD+1)-MZD(1))/DZ)+1
       ALLOCATE(MXI(NXI),MYI(NYI),MZI(NZI))
-      ALLOCATE(MATXYZ(NXI*NYI*NZI),FXYZ(NXI*NYI*NZI,NG))
       IF(NXI.LE.1) CALL XABORT('VAL: UNABLE TO INTERPOLATE IN 1D.')
       SXYZ(:3)=0.0
       DO I=1,NXI
@@ -464,18 +507,78 @@
       ELSE
         SXYZ(3)=1.0
       ENDIF
+*----
+*  Zoom the voxelization domain
+*----
+      IF(IMPX.GT.0) THEN
+       WRITE(6,'(38H VAL: voxelization domain before zoom:/
+     1 5X,1P,E12.4,8H <= X <=,E12.4)') MXI(1),MXI(NXI)
+       IF(L2D) WRITE(6,'(5X,1P,E12.4,8H <= Y <=,E12.4)') MYI(1),MYI(NYI)
+       IF(L3D) WRITE(6,'(5X,1P,E12.4,8H <= Z <=,E12.4)') MZI(1),MZI(NZI)
+      ENDIF
+      DO I=NXI-1,1,-1
+        IF(MXI(I).LT.XMIN) THEN
+          NXI=NXI-I+1
+          DO J=1,NXI
+            MXI(J)=MXI(J+I-1)
+          ENDDO
+          EXIT
+        ENDIF
+      ENDDO
+      DO I=2,NXI
+        IF(MXI(I).GT.XMAX) THEN
+          NXI=I
+          EXIT
+        ENDIF
+      ENDDO
+      IF(L2D) THEN
+        DO I=NYI-1,1,-1
+          IF(MYI(I).LT.YMIN) THEN
+            NYI=NYI-I+1
+            DO J=1,NYI
+              MYI(J)=MYI(J+I-1)
+            ENDDO
+            EXIT
+          ENDIF
+        ENDDO
+        DO I=2,NYI
+          IF(MYI(I).GT.YMAX) THEN
+            NYI=I
+            EXIT
+          ENDIF
+        ENDDO
+      ENDIF
+      IF(L3D) THEN
+        DO I=NZI-1,1,-1
+          IF(MZI(I).LT.ZMIN) THEN
+            NZI=NZI-I+1
+            DO J=1,NZI
+              MZI(J)=MZI(J+I-1)
+            ENDDO
+            EXIT
+          ENDIF
+        ENDDO
+        DO I=2,NZI
+          IF(MZI(I).GT.ZMAX) THEN
+            NZI=I
+            EXIT
+          ENDIF
+        ENDDO
+      ENDIF
+*----
+*  Perform interpolation
+*----
+      ALLOCATE(MATXYZ(NXI*NYI*NZI),FXYZ(NXI*NYI*NZI,NG))
       JPFLU=LCMGID(IPFLU,'FLUX')
 *     Get Data in L_FLUX
       ALLOCATE(FLXD(NUN))
       IF((ICHX.EQ.4).OR.(ICHX.EQ.5).OR.(ICHX.EQ.6)) THEN
 *       recover removal xs and diffusion coefficients in JPMAC
         IF(.NOT.C_ASSOCIATED(IPMAC)) CALL XABORT('VAL: MISSING RHS MAC'
-     1  //'ROLIB(1).')
-        CALL LCMGET(IPMAC,'STATE-VECTOR',IMV)
-        NMIX=IMV(2)
+     1  //'ROLIB(3).')
+        IF(NBMIX.GT.NMIX) CALL XABORT('VAL: INCONSISTENT NBMIX(2).')
         JPMAC=LCMGID(IPMAC,'GROUP')
       ENDIF
-      VNORM=1.0
       DO IG=1,NG
         CALL LCMGDL(JPFLU,IG,FLXD)
 *       Perform normalization
@@ -504,8 +607,8 @@
 *             Hexagonal geometry (LXH hexagons)
               LXH=NXD/(3*ISPLH**2)
               NBLOS=LXH*NZD*ISPLH**2
-              CALL VALUE6(IELEM,NUN,LXH,NZD,NBLOS,ISPLH,MXI,MYI,MZI,
-     1        SIDE,MZD,FLXD,MAT,KFLX,NXI,NYI,NZI,SXYZ,VNORM,MATXYZ,
+              CALL VALUE6(IELEM,NUN,NMIX,LXH,NZD,NBLOS,ISPLH,MXI,MYI,
+     1        MZI,SIDE,MZD,FLXD,MAT,KFLX,NXI,NYI,NZI,SXYZ,VNORM,MATXYZ,
      2        FXYZ(1,IG))
             ENDIF
           ELSE IF(ICHX.EQ.3) THEN
@@ -548,8 +651,8 @@
 *             Hexagonal geometry (LXH hexagons)
               LXH=NXD/(3*ISPLH**2)
               NBLOS=LXH*ISPLH**2
-              CALL VALU6B(IELEM,NUN,LXH,NBLOS,ISPLH,MXI,MYI,SIDE,FLXD,
-     1        MAT,KFLX,NXI,NYI,SXYZ,VNORM,MATXYZ,FXYZ(1,IG))
+              CALL VALU6B(IELEM,NUN,NMIX,LXH,NBLOS,ISPLH,MXI,MYI,SIDE,
+     1        FLXD,MAT,KFLX,NXI,NYI,SXYZ,VNORM,MATXYZ,FXYZ(1,IG))
             ENDIF
           ELSE IF(ICHX.EQ.3) THEN
 *           Nodal collocation method (MCFD)
@@ -586,18 +689,13 @@
             CALL XABORT('VAL: INTERPOLATION NOT IMPLEMENTED(3).')
           ENDIF
         ENDIF
-      ENDDO
+      ENDDO ! IG
 *----
 *  Normalize voxel sides in hexagonal cases
 *----
       IF(ITYPE.GE.8) THEN
-        IF(IMPX.GT.0) WRITE(6,'(35H VAL: VOXEL SIDE NORMALIZATION FACT,
-     1  3HOR=,1P,E12.4)') VNORM
-        IF(L3D) THEN
-          SXYZ(:3)=SXYZ(:3)*VNORM
-        ELSE
-          SXYZ(:2)=SXYZ(:2)*VNORM
-        ENDIF
+        IF(IMPX.GT.0) WRITE(6,'(35H VAL: MAXIMUM VOXEL VOLUME NORMALIZ,
+     1  13HATION FACTOR=,1P,E12.4)') MAXVAL(VNORM(:NMIX))
       ENDIF
 *----
 *  Save results
@@ -618,24 +716,40 @@
 *  Save the voxelized flux or compute the voxelized power distribution
 *----
       CALL VALPMA(IPFVW,IPMAC,IPTRK,IPFLU,NXI,NYI,NZI,NG,IMPX,FXYZ,
-     1 VOLERR)
+     1 NMIX,VNORM,VOLERR,IBM_MAX,VOX_XYZ)
 *----
-*  Recover the voxelization accuracy and save it in a cle-2000 variable
+*  Recover cle-2000 variables
 *----
       IF(IPICK.EQ.1) THEN
-        CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
-        IF(INDIC.NE.-2) CALL XABORT('VAL: OUTPUT REAL EXPECTED.')
-        INDIC=2
-        CALL REDPUT(INDIC,NITMA,VOLERR,TEXT12,DFLOT)
-        CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
-        IF((INDIC.NE.3).OR.(TEXT12.NE.';')) THEN
-          CALL XABORT('VAL: ; CHARACTER EXPECTED.')
+   50   CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
+        IF(INDIC.NE.3) CALL XABORT('VAL: CHARACTER VARIABLE EXPECTED.')
+        IF(TEXT12.EQ.'VOX_ERR') THEN
+          CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
+          IF(INDIC.NE.-2) CALL XABORT('VAL: OUTPUT REAL EXPECTED.')
+          INDIC=2
+          CALL REDPUT(INDIC,NITMA,VOLERR,TEXT12,DFLOT)
+        ELSE IF(TEXT12.EQ.'VOX_MIX') THEN
+          CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
+          IF(INDIC.NE.-1) CALL XABORT('VAL: OUTPUT INTEGER EXPECTED.')
+          INDIC=1
+          CALL REDPUT(INDIC,IBM_MAX,FLOT,TEXT12,DFLOT)
+        ELSE IF(TEXT12.EQ.'VOX_POW') THEN
+          CALL REDGET(INDIC,NITMA,FLOT,TEXT12,DFLOT)
+          IF(INDIC.NE.-2) CALL XABORT('VAL: OUTPUT REAL EXPECTED.')
+          INDIC=2
+          CALL REDPUT(INDIC,NITMA,VOX_XYZ(1),TEXT12,DFLOT)
+        ELSE IF(TEXT12.EQ.';') THEN
+          GO TO 60
+        ELSE
+          CALL XABORT('VAL: VOX_ERR, VOX_MIX, VOX_POW OR ; CHARACTER E'
+     1    //'XPECTED.')
         ENDIF
+        GO TO 50
       ENDIF
 *----
 *  Print results
 *----
-      IF(IMPX.GE.1)THEN
+   60 IF(IMPX.GE.1)THEN
         WRITE(6,*) 'Mesh along X-direction'
         WRITE(6,310) (MXI(I),I=1,NXI)
         IF(L2D) THEN
@@ -685,7 +799,7 @@
         DEALLOCATE(MZD)
         DEALLOCATE(ZZ)
       ENDIF
-      DEALLOCATE(KFLX,MAT)
+      DEALLOCATE(VNORM,KFLX,MAT)
       RETURN
   300 FORMAT(/6H VAL: ,A7,28H FLUX NORMALIZATION FACTOR =,1P,E13.5)
   310 FORMAT(1X,1P,12E12.4)
