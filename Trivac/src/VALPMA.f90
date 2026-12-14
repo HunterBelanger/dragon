@@ -379,12 +379,8 @@ SUBROUTINE VALPMA(IPVAL,IPMAC,IPTRK,IPFLU,NXI,NYI,NZI,NGRP,IMPX,FLU_VOX, &
     ENDDO ! J
   ENDDO ! K
   DEALLOCATE(PMIX,PNORM)
-  !----
-  !  Print voxelization accuracy
-  !----
-  IF(IMPX.GT.0) THEN
-    WRITE(6,'(42H VALPMA: Voxelization accuracy on fluxes =,1P,E12.4,2h %)') FLXERR
-    IF(IMAPP.GT.0) WRITE(6,'(42H VALPMA: Voxelization accuracy on powers =,1P,E12.4,2h %)') POWERR
+  IF((IMPX.GT.0).AND.(IMAPP.GT.0)) THEN
+    WRITE(6,'(42H VALPMA: Voxelization accuracy on powers =,1P,E12.4,2h %)') POWERR
   ENDIF
   !----
   !  Find the position of the hot spot
