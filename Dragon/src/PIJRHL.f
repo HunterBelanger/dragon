@@ -118,7 +118,7 @@
             ELSE
               DMU = - NOM / DENOM
             ENDIF
-            IF( DMU.GT.50.0D0 .OR. DMU.LT.0.0D0 ) THEN
+            IF( DMU.GT.50.0D0 .OR. DMU.LT.-0.01D0 ) THEN
               WRITE(HSMG,'(37HPIJRHL: PROBLEM OF ACCELERATION (DMU=,1P,
      >        E11.4,2H).)') DMU
               CALL XABORT(HSMG)
