@@ -12,8 +12,8 @@ modify it under the terms of the GNU Lesser General Public
 License as published by the Free Software Foundation; either
 version 2.1 of the License, or (at your option) any later version.
 */
-#include <stdio.h>
 #include <Python.h>
+#include <stdio.h>
 #include <structmember.h>
 #include <setjmp.h>
 #include "pylcm.h"
@@ -156,13 +156,13 @@ static PyObject *cle2000_exec(cle2000object *self) {
 
      /* Assign the code entry point */
 #if (defined __trivac__)
-     int_32 (*dummod)() = &trimod;
+     int_32 (*dummod)(char *, int_32, char (*)[13], int_32 *, int_32 *, lcm **, char (*)[73]) = &trimod;
      if (self->impx_cle2000 > 0) printf("%s: install trivac library\n", nomsub);
 #elif (defined __dragon__)
-     int_32 (*dummod)() = &dramod;
+     int_32 (*dummod)(char *, int_32, char (*)[13], int_32 *, int_32 *, lcm **, char (*)[73]) = &dramod;
      if (self->impx_cle2000 > 0) printf("%s: install dragon library\n", nomsub);
 #elif (defined __donjon__)
-     int_32 (*dummod)() = &donmod;
+     int_32 (*dummod)(char *, int_32, char (*)[13], int_32 *, int_32 *, lcm **, char (*)[73]) = &donmod;
      if (self->impx_cle2000 > 0) printf("%s: install donjon library\n", nomsub);
 #else
      int_32 (*dummod)() = &ganmod;
