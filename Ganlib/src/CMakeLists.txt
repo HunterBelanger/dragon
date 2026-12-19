@@ -1,0 +1,91 @@
+target_sources(
+  Ganlib
+  PRIVATE cle2000_c.c
+          clecop.c
+          clecst.c
+          clelog.c
+          clemod_c.c
+          cleopn.c
+          clepil.c
+          clestk.c
+          cletim_c.c
+          CLETIM.f90
+          clexrf.c
+          DRV000.f
+          DRVADD.f
+          DRVBAC.f
+          DRVEQU.F
+          DRVGRP.f
+          drviox.c
+          DRVMO1.f
+          DRVMPI.F
+          DRVMPX.f
+          DRVREC.f
+          DRVSTA.f
+          DRVUTL.f
+          filmod.f90
+          GANDRV.F90
+          ganlib.f90
+          ganmod.f90
+          getusage.c
+          hdf5_aux.c
+          kdi_c.c
+          KDIOP.f90
+          KDRCPU.f90
+          kdrdpr.c
+          KDRMEM.f90
+          KDROPN.f90
+          kdrprm.c
+          KDRVER.f
+          KERNEL.f90
+          LCMADD.f
+          LCMAUX.f90
+          LCMCAR.f
+          lcmc_aux.c
+          lcm_c.c
+          LCMEXS.f
+          LCMGCD.f
+          LCMGCL.f
+          LCMLIB.f
+          lcmmod.f90
+          LCMNAN.f
+          LCMNOD.f
+          LCMNOS.f
+          LCMPCD.f
+          LCMPCL.f
+          LCMSTA.f
+          LCMTLC.f90
+          LCMULT.f
+          MSTANP.f
+          MSTCDI.f
+          MSTCPB.f
+          MSTGET.f
+          MSTMOV.f
+          MSTPUT.f
+          MSTR.f
+          objpil.c
+          objstk.c
+          objxrf.c
+          OPNMOD.f90
+          redget_c.c
+          REDGET.f90
+          setara_c.c
+          SNDMPI.F
+          xabort_c.c
+          XABORT.f90
+          XDREED.f90
+          xsm_c.c)
+
+target_sources(
+  Ganlib
+  PUBLIC cle2000.h
+         ganlib.h
+         hdf5_aux.h
+         header.h
+         kdi.h
+         lcm.h
+         xsm.h)
+
+if(DRAGON_USE_HDF5)
+  target_sources(Ganlib PRIVATE hdf5_wrap.f90 DRVUF5.f90)
+endif()
